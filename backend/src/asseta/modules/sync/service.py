@@ -13,6 +13,7 @@ from sqlalchemy import or_, select, text
 from sqlalchemy.orm import Session
 
 from asseta.core.errors import AppError, Conflict, ErrorDetail, NotFound, PermissionDenied
+from asseta.modules.accountability.models import RESEND_ENTITY, SyncOperationResolution
 from asseta.modules.accountability.names import fill_names
 from asseta.modules.customers.dto import CustomerDto
 from asseta.modules.customers.models import Customer
@@ -31,6 +32,7 @@ from asseta.modules.geospatial.sites_service import SiteService
 from asseta.modules.hours.credit_invoices import invoice_dtos, invoice_query, local_today
 from asseta.modules.hours.models import CreditInvoice
 from asseta.modules.hours.service import HoursService
+from asseta.modules.identity.models import AppUser
 from asseta.modules.identity.principal import RequestContext
 from asseta.modules.machine_reports.service import MachineReportService
 from asseta.modules.meter.engine_models import EngineHourReason, EngineHourReasonKind
@@ -64,6 +66,7 @@ from asseta.modules.sync.dto import (
     DeviceRegisterIn,
     DeviceSessionDto,
     PolicySnapshotDto,
+    ResolvedOperationDto,
     SyncData,
     SyncUnbillableReasonDto,
     announced_capabilities,
@@ -71,6 +74,7 @@ from asseta.modules.sync.dto import (
 from asseta.modules.sync.inbox import InboxReader
 from asseta.modules.sync.models import (
     TENANT_DATA_RESET_REVOKE_REASON,
+    ClientOperation,
     DevicePolicySnapshot,
     DeviceSession,
     DeviceStatus,
@@ -448,7 +452,39 @@ class SyncService:
             has_more=has_more,
             data=data,
             policy_snapshots=self.snapshots(device, machine_ids),
+            resolved_operations=self.resolved_operations(),
         )
+
+    def resolved_operations(self) -> list[ResolvedOperationDto]:
+        """The caller's own conflicted / refused operations resolved in the last 90 days (any of their devices), so
+        the phone can take them off its "needs attention" list and say how they were resolved."""
+        rows = self._s.execute(
+            select(SyncOperationResolution, ClientOperation.id)
+            .join(ClientOperation, ClientOperation.id == SyncOperationResolution.operation_id)
+            .join(DeviceSession, DeviceSession.id == ClientOperation.device_session_id)
+            .where(
+                DeviceSession.user_id == self._ctx.user_id,
+                SyncOperationResolution.resolved_at >= self._now - timedelta(days=90),
+            )
+            .order_by(SyncOperationResolution.resolved_at)
+        ).all()
+        users = {r.resolved_by for r, _ in rows if r.resolved_by is not None}
+        names = (
+            dict(self._s.execute(select(AppUser.id, AppUser.display_name).where(AppUser.id.in_(users))).tuples().all())
+            if users
+            else {}
+        )
+        return [
+            ResolvedOperationDto(
+                operation_id=op_id,
+                outcome=r.outcome.value,
+                reason=r.reason,
+                resolved_at=r.resolved_at,
+                resolved_by_name=names.get(r.resolved_by) if r.resolved_by else None,
+                by_resend=r.recaptured_entity_type == RESEND_ENTITY,
+            )
+            for r, op_id in rows
+        ]
 
     def revoke(self, device_session_id: uuid.UUID, reason: str) -> DeviceSession:
         row = self._s.get(DeviceSession, device_session_id)

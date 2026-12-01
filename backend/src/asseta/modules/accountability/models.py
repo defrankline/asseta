@@ -49,6 +49,10 @@ class SyncResolutionOutcome(StrEnum):
     RECAPTURED = "RECAPTURED"  # the information was captured again as another record
 
 
+# `recaptured_entity_type` of a resolution written when the phone sent the corrected record again (`replaces`).
+RESEND_ENTITY = "client_operation"
+
+
 class SyncOperationResolution(UuidPk, Base):
     """The office's outcome for one conflicted/rejected client operation (one per operation, append-only)."""
 

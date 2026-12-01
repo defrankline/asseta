@@ -17,8 +17,10 @@ from pydantic import BaseModel, Field, ValidationError, model_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from asseta.core.audit import AuditService
 from asseta.core.errors import AppError, BusinessRuleViolation, DependencyUnavailable, NotFound
 from asseta.core.outbox import OutboxWriter
+from asseta.modules.accountability.models import RESEND_ENTITY, SyncOperationResolution, SyncResolutionOutcome
 from asseta.modules.accountability.security_events import permission_refused
 from asseta.modules.expenses.dto import ExpenseIn, FuelEventIn
 from asseta.modules.expenses.service import ExpenseService
@@ -341,8 +343,47 @@ class PushService:
             return OperationResultDto(id=op.id, status="QUARANTINED", result=result, error=result["error"])
         status, result = self._dispatch(device, op)
         self._store(device, op, digest, status, result, existing)
+        if op.replaces is not None and status is OperationStatus.ACKED:
+            self._close_replaced(device, op)
         return OperationResultDto.model_validate(
             {"id": op.id, "status": status.value, "result": result, "error": result.get("error")}
+        )
+
+    def _close_replaced(self, device: DeviceSession, op: OperationIn) -> None:
+        """The corrected record of a conflicted / refused operation was accepted: close that one as recaptured. Only
+        the same person's own unresolved operation; anything else is ignored (the new record stands on its own)."""
+        old = self._s.get(ClientOperation, op.replaces)
+        if old is None or old.status not in (OperationStatus.CONFLICT, OperationStatus.REJECTED):
+            return
+        owner = self._s.get(DeviceSession, old.device_session_id)
+        if owner is None or owner.user_id != device.user_id:
+            return
+        if self._s.execute(
+            select(SyncOperationResolution.id).where(SyncOperationResolution.operation_id == old.id)
+        ).first():
+            return
+        self._s.add(
+            SyncOperationResolution(
+                id=uuid.uuid4(),
+                tenant_id=self._tid,
+                operation_id=old.id,
+                outcome=SyncResolutionOutcome.RECAPTURED,
+                reason="Corrected and sent again from the phone",
+                recaptured_entity_type=RESEND_ENTITY,
+                recaptured_entity_id=op.id,
+                resolved_by=self._ctx.user_id,
+                resolved_at=self._now,
+            )
+        )
+        self._s.flush()
+        AuditService(self._s).record(
+            actor=self._ctx.audit_actor("sync"),
+            action="sync.operation.recaptured",
+            entity_type="client_operation",
+            entity_id=old.id,
+            tenant_id=self._tid,
+            after={"outcome": "RECAPTURED", "recaptured": f"{RESEND_ENTITY}:{op.id}", "by_resend": True},
+            reason="Corrected and sent again from the phone",
         )
 
     def _refuse_type(

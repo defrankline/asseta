@@ -11060,6 +11060,11 @@ export interface components {
              */
             protocol_version: number;
             /**
+             * Resolved Operations
+             * @description The caller's conflicted / refused operations resolved in the last 90 days
+             */
+            resolved_operations?: components["schemas"]["ResolvedOperationDto"][];
+            /**
              * Server Time
              * Format: date-time
              */
@@ -17197,6 +17202,11 @@ export interface components {
             payload: {
                 [key: string]: unknown;
             };
+            /**
+             * Replaces
+             * @description A conflicted or refused operation of the same person that this corrected record replaces; once this one is accepted, that one is closed as recaptured
+             */
+            replaces?: string | null;
         };
         /** OperationResultDto */
         OperationResultDto: {
@@ -20441,6 +20451,36 @@ export interface components {
             old_reading: number | string;
             /** Reason */
             reason: string;
+        };
+        /**
+         * ResolvedOperationDto
+         * @description The office's (or the phone's own resend) outcome for one of the caller's conflicted or refused operations.
+         */
+        ResolvedOperationDto: {
+            /**
+             * By Resend
+             * @description Closed because the corrected record was sent again from a phone
+             */
+            by_resend: boolean;
+            /**
+             * Operation Id
+             * Format: uuid
+             */
+            operation_id: string;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "DISMISSED" | "RECAPTURED";
+            /** Reason */
+            reason: string;
+            /**
+             * Resolved At
+             * Format: date-time
+             */
+            resolved_at: string;
+            /** Resolved By Name */
+            resolved_by_name?: string | null;
         };
         /** RevenueDto */
         RevenueDto: {

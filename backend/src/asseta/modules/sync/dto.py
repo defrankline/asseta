@@ -252,6 +252,17 @@ class BootstrapDto(BaseModel):
     policy_snapshots: list[PolicySnapshotDto]
 
 
+class ResolvedOperationDto(BaseModel):
+    """The office's (or the phone's own resend) outcome for one of the caller's conflicted or refused operations."""
+
+    operation_id: uuid.UUID
+    outcome: Literal["DISMISSED", "RECAPTURED"]
+    reason: str
+    resolved_at: datetime
+    resolved_by_name: str | None = None
+    by_resend: bool = Field(description="Closed because the corrected record was sent again from a phone")
+
+
 class ChangesDto(BaseModel):
     protocol_version: int = PROTOCOL_VERSION
     capabilities: list[str] = Field(default_factory=lambda: list(CAPABILITIES))
@@ -261,6 +272,9 @@ class ChangesDto(BaseModel):
     has_more: bool
     data: SyncData
     policy_snapshots: list[PolicySnapshotDto]
+    resolved_operations: list[ResolvedOperationDto] = Field(
+        default_factory=list, description="The caller's conflicted / refused operations resolved in the last 90 days"
+    )
 
 
 OpType = Literal[
@@ -305,6 +319,11 @@ class OperationIn(BaseModel):
     created_at_device: datetime
     depends_on: list[uuid.UUID] = Field(default_factory=list, max_length=20)
     payload: dict[str, Any]
+    replaces: uuid.UUID | None = Field(
+        default=None,
+        description="A conflicted or refused operation of the same person that this corrected record replaces; once "
+        "this one is accepted, that one is closed as recaptured",
+    )
 
 
 class PushIn(BaseModel):
