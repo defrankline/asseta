@@ -623,6 +623,16 @@ class OwnerData(private val repo: OwnerRepository, val tenantId: String, private
     suspend fun recordInvoicePayment(invoiceId: String, body: CreditInvoicePaymentIn, key: String) =
         repo.act { recordCreditInvoicePaymentKeyed(invoiceId, body, key) }
 
+    /** The Credit invoices screen: one page of up to 200, newest issued first (cached). */
+    suspend fun creditInvoicesList(): Load<List<CreditInvoiceDto>> =
+        repo.load(tenantId, "credit_invoices_list", ListSerializer(CreditInvoiceDto.serializer())) {
+            creditInvoices(pageSize = 200).items.sortedByDescending { it.issuedAt }
+        }
+
+    /** A credit invoice as a printable PDF (online only, never cached), for the share sheet. */
+    suspend fun creditInvoicePdf(invoiceId: String): ActionResult<ByteArray> =
+        repo.act { creditInvoicePdf(invoiceId).use { it.bytes() } }
+
     /** Every page of a list (bounded): the screens sum a period, so a first page alone would undercount. */
     private suspend fun <T> pages(fetch: suspend (Int) -> PageDto<T>): List<T> {
         val all = mutableListOf<T>()

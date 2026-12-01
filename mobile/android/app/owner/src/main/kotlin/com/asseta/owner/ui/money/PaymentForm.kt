@@ -28,6 +28,8 @@ import com.asseta.core.domain.owner.MutationCheck
 import com.asseta.core.domain.owner.OwnerAction
 import com.asseta.core.model.sync.CreditInvoiceDto
 import com.asseta.core.model.sync.CreditInvoicePaymentIn
+import com.asseta.core.ui.share.InvoicePdfShare
+import com.asseta.core.ui.share.ShareInvoicePdfAction
 import com.asseta.core.ui.shell.CardRow
 import com.asseta.core.ui.shell.ChoiceChip
 import com.asseta.core.ui.shell.PrimaryAction
@@ -147,6 +149,9 @@ class PaymentViewModel(
     private val zone: ZoneId = ZoneId.systemDefault(),
 ) : ViewModel() {
     val invoices = Section(viewModelScope) { data.creditInvoices() }
+
+    /** "Share invoice PDF" for the chosen invoice (online only). */
+    val pdf = InvoicePdfShare(viewModelScope) { id -> (data.creditInvoicePdf(id) as? ActionResult.Done)?.value }
     private val _draft = MutableStateFlow(PaymentDraft(invoiceId = preselected))
     val draft: StateFlow<PaymentDraft> = _draft.asStateFlow()
     private val _busy = MutableStateFlow(false)
@@ -161,7 +166,9 @@ class PaymentViewModel(
     }
 
     fun edit(change: (PaymentDraft) -> PaymentDraft) {
+        val before = _draft.value.invoiceId
         _draft.update(change)
+        if (_draft.value.invoiceId != before) pdf.clear()
         _error.value = null
     }
 
@@ -221,6 +228,7 @@ fun PaymentScreen(vm: PaymentViewModel, session: OwnerSession, online: Boolean) 
                 }
             }
         }
+        invoice?.let { inv -> item { ShareInvoicePdfAction(vm.pdf, inv.id, inv.invoiceNumber, online, Modifier.padding(top = 12.dp)) } }
         item {
             Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(

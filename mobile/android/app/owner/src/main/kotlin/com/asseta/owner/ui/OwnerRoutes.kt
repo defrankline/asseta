@@ -190,6 +190,12 @@ fun OwnerRoutes(
             }
             if (route == OwnerDestination.Reports) com.asseta.owner.ui.reports.OwnerReportsScreen(vm, features, open) else com.asseta.owner.ui.reports.HoursByReasonScreen(vm)
         }
+        OwnerDestination.CreditInvoices -> {
+            val vm: com.asseta.owner.ui.money.CreditInvoicesViewModel = viewModel(key = "credit-invoices-$t") {
+                com.asseta.owner.ui.money.CreditInvoicesViewModel(data, graph.refreshTriggers("credit_invoice", "customer_payment"))
+            }
+            com.asseta.owner.ui.money.CreditInvoicesScreen(vm, features, online, open)
+        }
         is OwnerDestination.RecordPayment -> {
             val vm: com.asseta.owner.ui.money.PaymentViewModel = viewModel(key = "payment-form-$t-${route.invoiceId}") {
                 com.asseta.owner.ui.money.PaymentViewModel(data, route.invoiceId)

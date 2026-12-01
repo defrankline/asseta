@@ -31,6 +31,7 @@ import {
   CreditInvoiceSummaryGrid,
   CreditRejectionNotice,
 } from './creditInvoices/CreditInvoiceParts';
+import { CreditInvoicePdfButtons } from './creditInvoices/CreditInvoicePdfButtons';
 import { HoursOffNotice, ReasonDialog } from './HoursDialogs';
 import { hoursText, PURCHASE_STATUS_LABELS, PURCHASE_STATUS_TONES } from './hoursDisplay';
 import { requestsOfRecordPath } from '../finance/adjustments/adjustmentDisplay';
@@ -269,6 +270,7 @@ export function HoursPurchaseDetailPage() {
                   <CreditRejectionNotice rejection={d.credit_rejection} timeZone={timeZone} />
                 )}
                 <CreditInvoiceSummaryGrid invoice={d.credit_invoice} currency={d.currency} />
+                <CreditInvoicePdfButtons invoice={d.credit_invoice} />
               </Section>
             )}
             <Section title="Hours">

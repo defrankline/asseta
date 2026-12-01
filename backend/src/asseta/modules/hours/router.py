@@ -28,6 +28,7 @@ from asseta.modules.customers.dto import CustomerDto
 from asseta.modules.customers.models import Customer
 from asseta.modules.finance import permissions as _finance_permissions  # noqa: F401  (declares finance codes)
 from asseta.modules.finance.common import period_conditions, tenant_settings
+from asseta.modules.finance.deposit_models import CompanyDepositAccount, DepositAccountType
 from asseta.modules.fleet.models import Machine
 from asseta.modules.fleet.photos import PhotoUrlDto, get_object_store
 from asseta.modules.hours.approvals import HoursApprovals, proposal_query, reason_code_query, request_query
@@ -69,6 +70,7 @@ from asseta.modules.hours.dto import (
     WalkInCustomerDto,
     WalkInCustomerIn,
 )
+from asseta.modules.hours.invoice_pdf import credit_invoice_pdf
 from asseta.modules.hours.ledger import PurchaseQueue
 from asseta.modules.hours.models import (
     CreditArrangement,
@@ -1018,6 +1020,56 @@ def list_credit_invoices(
     rows, total = paginate(session, stmt, paging)
     items = invoice_dtos(session, ctx.tenant_id, now, list(rows), with_payments=False)
     return Page(items=items, total=total, page=paging.page, page_size=paging.page_size)
+
+
+@router.get(
+    "/credit-invoices/{invoice_id}.pdf",
+    response_class=Response,
+    responses={200: {"content": {"application/pdf": {}}, "description": "The credit invoice as a PDF"}},
+    operation_id="downloadCreditInvoicePdf",
+)
+def credit_invoice_pdf_download(invoice_id: uuid.UUID, session: DbSession, now: Now, ctx: Read) -> Response:
+    """The credit invoice as a PDF to print or send to the customer."""
+    assert ctx.tenant_id is not None
+    svc = CreditInvoiceService(session, ctx, now)
+    dto = fill_names(session, svc.dto(svc.invoice(invoice_id)))
+    tenant = session.get(Tenant, ctx.tenant_id)
+    user = session.get(AppUser, ctx.user_id)
+    accounts = list(
+        session.execute(
+            select(CompanyDepositAccount)
+            .where(
+                CompanyDepositAccount.is_active.is_(True),
+                CompanyDepositAccount.currency == dto.currency,
+                CompanyDepositAccount.account_type != DepositAccountType.CASH_OFFICE,
+            )
+            .order_by(CompanyDepositAccount.name)
+        ).scalars()
+    )
+    env = ReportEnv(
+        tenant_settings(session, ctx.tenant_id).timezone,
+        tenant.display_name if tenant else str(ctx.tenant_id),
+        now,
+        user.display_name if user else str(ctx.user_id),
+    )
+    content = credit_invoice_pdf(dto, tenant, session.get(Customer, dto.customer_id), accounts, env)
+    AuditService(session).record(
+        actor=ctx.audit_actor(),
+        action="hours.credit_invoice_exported",
+        entity_type="credit_invoice",
+        entity_id=invoice_id,
+        tenant_id=ctx.tenant_id,
+        after={"format": "pdf", "invoice_number": dto.invoice_number},
+    )
+    session.flush()
+    return Response(
+        content,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'attachment; filename="{dto.invoice_number}.pdf"',
+            "Cache-Control": "no-store",
+        },
+    )
 
 
 @router.get("/credit-invoices/{invoice_id}", response_model=CreditInvoiceDto, operation_id="getCreditInvoice")

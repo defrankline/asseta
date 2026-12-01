@@ -234,6 +234,13 @@ fun MoneyScreen(vm: MoneyViewModel, features: OwnerFeatures, onOpen: (OwnerDesti
                     }
                 }
             }
+            item {
+                ShellCard(padding = false, modifier = Modifier.padding(top = 12.dp)) {
+                    CardRow(CreditInvoicesTexts.ROW, last = true, onClick = { onOpen(OwnerDestination.CreditInvoices) }) {
+                        Text("›", fontSize = 20.sp, color = palette.secondaryText)
+                    }
+                }
+            }
         }
         item {
             Row(Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {

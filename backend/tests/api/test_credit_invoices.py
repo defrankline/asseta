@@ -203,3 +203,20 @@ def test_a_cancelled_order_cancels_its_invoice(api: Api) -> None:
     assert inv["status"] == "CANCELLED" and Decimal(inv["balance"]) == 0
     r = f.accountant.post(f"{T}/credit-invoices/{inv['id']}/payments", _invoice_payment(api, RATE, "BANK"))
     assert code(r) == "INVOICE_CANCELLED", r.text
+
+
+def test_credit_invoice_pdf_to_print_or_send(api: Api) -> None:
+    f = setup_finance(api)
+    p = ok(
+        f.accountant.post(f"{T}/hours-purchases", _sale(f, 5, [_pay(api, 2 * RATE, "BANK"), _credit(3 * RATE)])), 201
+    )
+    inv = p["credit_invoice"]
+    ok(f.accountant.post(f"{T}/credit-invoices/{inv['id']}/payments", _invoice_payment(api, RATE, "BANK")), 201)
+    r = f.owner.get(f"{T}/credit-invoices/{inv['id']}.pdf")
+    assert r.status_code == 200, r.text
+    assert r.headers["content-type"] == "application/pdf"
+    assert f'filename="{inv["invoice_number"]}.pdf"' in r.headers["content-disposition"]
+    assert r.content.startswith(b"%PDF") and len(r.content) > 1000
+    audit = tenant_sql(f.tid, "SELECT count(*) FROM audit_event WHERE action = 'hours.credit_invoice_exported'")
+    assert audit[0][0] == 1
+    assert f.owner.get(f"{T}/credit-invoices/{uuid.uuid4()}.pdf").status_code == 404

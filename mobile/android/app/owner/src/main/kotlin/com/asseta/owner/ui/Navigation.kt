@@ -54,6 +54,7 @@ object OwnerNavigation {
         OwnerDestination.Revenue -> com.asseta.owner.ui.reports.RevenueTexts.TITLE
         is OwnerDestination.MachineReport -> "Machine report"
         is OwnerDestination.RecordPayment -> com.asseta.owner.ui.money.PaymentTexts.TITLE
+        OwnerDestination.CreditInvoices -> com.asseta.owner.ui.money.CreditInvoicesTexts.TITLE
         OwnerDestination.Fleet -> "Fleet map"
         is OwnerDestination.Machine -> "Machine"
         OwnerDestination.More -> "Home"

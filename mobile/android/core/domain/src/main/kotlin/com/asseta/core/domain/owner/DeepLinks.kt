@@ -32,6 +32,9 @@ sealed interface OwnerDestination {
     /** One machine report, with approve / reject while it waits (MACHINE_REPORT_SUBMITTED). */
     data class MachineReport(val reportId: String) : OwnerDestination
 
+    /** Every credit invoice (All / Unpaid / Paid), each with "Share invoice PDF"; unpaid ones open Record payment. */
+    data object CreditInvoices : OwnerDestination
+
     /** Record a payment of a credit invoice ([invoiceId] preselected when known). */
     data class RecordPayment(val invoiceId: String? = null) : OwnerDestination
     /** Alerts list, scrolled to / highlighting [alertId] when known. */

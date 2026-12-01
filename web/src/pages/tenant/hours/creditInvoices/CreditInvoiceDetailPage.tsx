@@ -30,6 +30,7 @@ import { RejectCreditDialog } from '../PurchaseActionDialogs';
 import { CreditInvoiceStatus, CreditRejectionNotice } from './CreditInvoiceParts';
 import { invoicePaymentStatusText } from './creditInvoiceDisplay';
 import { RecordInvoicePaymentDialog } from './RecordInvoicePaymentDialog';
+import { useCreditInvoicePdf } from './useCreditInvoicePdf';
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -109,6 +110,7 @@ export function CreditInvoiceDetailPage() {
   const canOpenPayments = hasPermission(PERMISSIONS.tenantFinanceRead);
   const canDecideCredit = useCanMutate(PERMISSIONS.tenantHoursCreditActivate) && hours.on;
   const me = useMyUserId();
+  const pdf = useCreditInvoicePdf();
   const [paying, setPaying] = useState(false);
   const [rejecting, setRejecting] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
@@ -148,6 +150,22 @@ export function CreditInvoiceDetailPage() {
                     hidden: !canDecideCredit || !rejectable,
                     onClick: () => {
                       setRejecting(true);
+                    },
+                  },
+                  {
+                    key: 'pdf',
+                    label: 'Download PDF',
+                    disabled: pdf.busy(inv),
+                    onClick: () => {
+                      pdf.download(inv);
+                    },
+                  },
+                  {
+                    key: 'print',
+                    label: 'Print',
+                    disabled: pdf.busy(inv),
+                    onClick: () => {
+                      pdf.print(inv);
                     },
                   },
                 ]}

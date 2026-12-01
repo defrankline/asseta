@@ -85,6 +85,18 @@ class TenantApiTest {
     }
 
     @Test
+    fun `credit invoice pdf is fetched with the tenant header and returned as bytes`() = runTest {
+        val pdf = "%PDF-1.4 test"
+        server.enqueue(MockResponse.Builder().addHeader("Content-Type", "application/pdf").body(pdf).build())
+        val bytes = api.creditInvoicePdf(tenant).use { it.bytes() }
+        assertEquals(pdf, String(bytes))
+        val request = server.takeRequest()
+        assertEquals("GET", request.method)
+        assertEquals("/api/v1/tenant/credit-invoices/$tenant.pdf", request.url.encodedPath)
+        assertEquals(tenant, request.headers[AssetaHeaders.TENANT_ID])
+    }
+
+    @Test
     fun `realtime frames`() {
         val json = NetworkFactory.json
         assertEquals("asseta.v1, bearer.abc", RealtimeProtocol.protocolHeader("abc"))

@@ -117,6 +117,11 @@ public struct SupervisorOnline: Sendable {
             "\(Self.tenant)/expenses/\(expenseID.lowercased)/receipts/\(attachmentID.lowercased)/url")).url
     }
 
+    /// The printable credit invoice (PDF bytes) to share with the customer; throws when offline or refused.
+    public func creditInvoicePDF(_ invoiceID: UUID) async throws -> Data {
+        try await client.send(CreditInvoicePDF.request(invoiceID)).data
+    }
+
     private func store(_ items: [NotificationDTO]) throws {
         let json = String(decoding: try AssetaJSON.encoder().encode(NotificationCache(items: items, fetchedAt: now())), as: UTF8.self)
         try store.syncState.setValue(json, for: SyncKey.notifications, tenant: tenantKey)

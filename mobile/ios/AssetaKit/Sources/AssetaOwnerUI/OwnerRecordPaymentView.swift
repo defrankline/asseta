@@ -18,6 +18,7 @@ struct OwnerRecordPaymentView: View {
     @State private var busy = false
     @State private var error: String?
     @State private var done: String?
+    @State private var pdf = InvoicePDFSharer()
 
     init(model: OwnerModel, preselected: UUID?) {
         self.model = model
@@ -39,6 +40,10 @@ struct OwnerRecordPaymentView: View {
                     if let blocked { Text(blocked.message).font(.system(size: 13)).foregroundStyle(Shell.muted) }
                     SectionLabel(T.invoice).padding(.top, 4)
                     invoiceList(open)
+                    if let invoice {
+                        InvoicePDFOutlineButton(busy: pdf.busy) { Task { await sharePDF(invoice) } }
+                        if let message = pdf.error { Text(message).font(.system(size: 13)).foregroundStyle(Shell.badText) }
+                    }
                     FieldBox(T.amountLabel(invoice?.currency)) {
                         TextField("", text: $draft.amount).keyboardType(.decimalPad)
                             .accessibilityIdentifier("payment-amount")
@@ -74,6 +79,16 @@ struct OwnerRecordPaymentView: View {
         .onChange(of: draft.note) { _, v in if v.count > 1000 { draft.note = String(v.prefix(1000)) } }
         .onChange(of: draft) { _, _ in error = nil }
         .task(id: model.changeTick) { await reload() }
+        .invoicePDFShareSheet(pdf)
+    }
+
+    /// "Share invoice PDF": online only; downloads the invoice and opens the share sheet.
+    private func sharePDF(_ invoice: CreditInvoiceDTO) async {
+        let repository = model.repository
+        await pdf.share(invoiceNumber: invoice.invoiceNumber, isOnline: model.isOnline && repository != nil, download: {
+            guard let repository else { throw URLError(.notConnectedToInternet) }
+            return try await repository.send(CreditInvoicePDF.request(invoice.id)).data
+        }, report: { model.handle($0) })
     }
 
     @ViewBuilder private func invoiceList(_ open: [CreditInvoiceDTO]) -> some View {

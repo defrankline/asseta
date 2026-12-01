@@ -10,6 +10,7 @@ import type { FetchPage } from '../../../../components/data/useServerPage';
 import { MoneyText } from '../../../../components/display/MoneyText';
 import { PageHeader } from '../../../../components/feedback/PageHeader';
 import { StaticSelectFilter } from '../../../../components/forms/StaticSelectFilter';
+import { RowActionsMenu } from '../../../../components/lifecycle/RowActionsMenu';
 import { creditInvoicePath } from '../../../../navigation/hoursRoutes';
 import { initialFilter } from '../../../../navigation/urlFilters';
 import { CustomerFilter } from '../../shared/financePickers';
@@ -21,11 +22,13 @@ import { hoursText } from '../hoursDisplay';
 import { useHoursPolicy } from '../useHoursPolicy';
 import { CreditInvoiceStatus } from './CreditInvoiceParts';
 import { CREDIT_INVOICE_STATUS_OPTIONS, OVERDUE_OPTIONS } from './creditInvoiceDisplay';
+import { useCreditInvoicePdf } from './useCreditInvoicePdf';
 
 /** Credit invoices: the credit part of each order, with what is paid, the balance and the due date. */
 export function CreditInvoicesPage() {
   const navigate = useNavigate();
   const hours = useHoursPolicy();
+  const pdf = useCreditInvoicePdf();
   const [params, setParams] = useSearchParams();
   const { dateFrom, dateTo } = urlPeriod(params);
   const [customer, setCustomer] = useState<CustomerDto | null>(null);
@@ -71,6 +74,34 @@ export function CreditInvoicesPage() {
     },
     { id: 'due', header: 'Due', sortField: 'due_date', render: (i) => i.due_date },
     { id: 'status', header: 'Status', render: (i) => <CreditInvoiceStatus invoice={i} /> },
+    {
+      id: 'actions',
+      header: '',
+      align: 'right',
+      render: (i) => (
+        <RowActionsMenu
+          label={i.invoice_number}
+          actions={[
+            {
+              key: 'pdf',
+              label: 'Download PDF',
+              disabled: pdf.busy(i),
+              onClick: () => {
+                pdf.download(i);
+              },
+            },
+            {
+              key: 'print',
+              label: 'Print',
+              disabled: pdf.busy(i),
+              onClick: () => {
+                pdf.print(i);
+              },
+            },
+          ]}
+        />
+      ),
+    },
   ];
   return (
     <>

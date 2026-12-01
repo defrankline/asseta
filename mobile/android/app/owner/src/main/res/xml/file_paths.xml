@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Files the Owner app hands to another app: only the customer hours statement PDF (app cache, overwritten). -->
+<!-- Files the Owner app hands to another app: the customer hours statement PDF and credit invoice PDFs (app cache, overwritten). -->
 <paths>
     <cache-path name="statements" path="statements/" />
+    <cache-path name="invoices" path="invoices/" />
 </paths>

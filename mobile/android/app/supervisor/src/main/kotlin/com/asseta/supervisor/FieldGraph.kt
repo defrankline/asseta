@@ -131,6 +131,9 @@ class FieldGraph(context: Context, val container: AssetaAppContainer) {
      */
     suspend fun fleetMap(): List<com.asseta.core.model.owner.MachineMapDto> = tenantApi.fleetMap()
 
+    /** A credit invoice as a printable PDF (online only, `tenant.hours.read`), for the share sheet. */
+    suspend fun creditInvoicePdf(invoiceId: String): ByteArray = tenantApi.creditInvoicePdf(invoiceId).use { it.bytes() }
+
     val ocr by lazy { MeterOcr(appContext) }
     val gps by lazy { GpsLocator(appContext) }
 

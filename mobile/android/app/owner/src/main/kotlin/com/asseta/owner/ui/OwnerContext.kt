@@ -189,6 +189,7 @@ data class OwnerFeatures(val permissions: Set<String>, val disabled: Set<String>
         OwnerDestination.Dashboard -> if (overview) d else OwnerDestination.Home
         is OwnerDestination.MachineReport -> if (machineReports) d else OwnerDestination.Notifications()
         is OwnerDestination.RecordPayment -> if (recordInvoicePayments) d else OwnerDestination.Money
+        OwnerDestination.CreditInvoices -> if (customerHours) d else OwnerDestination.Money
         // Customer hours (DEC-031 P4): switched off or not readable -> the dashboard, as before these screens existed.
         is OwnerDestination.HoursPurchase, is OwnerDestination.HoursStatement ->
             if (customerHours) d else OwnerDestination.Accountability

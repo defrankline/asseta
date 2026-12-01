@@ -164,6 +164,7 @@ struct InvoicePaymentFormView: View {
     @State private var receivedAt = Date()
     @State private var photos: [(evidence: StoredEvidence, data: Data)] = []
     @State private var error: String?
+    @State private var pdf = InvoicePDFSharer()
 
     init(model: FieldModel, invoiceID: UUID?) {
         self.model = model
@@ -194,6 +195,16 @@ struct InvoicePaymentFormView: View {
                     }
                     DatePicker(FieldAccountabilityTexts.hoursReceived, selection: $receivedAt, in: ...Date())
                 } footer: { Text(T.payFooter) }
+                if let invoice {
+                    Section {
+                        Button { Task { await sharePDF(invoice) } } label: { InvoicePDFShareLabel(busy: pdf.busy) }
+                            .disabled(pdf.busy)
+                            .accessibilityIdentifier("pay.sharePDF")
+                        if let message = pdf.error {
+                            Text(message).font(.footnote).foregroundStyle(.red).accessibilityIdentifier("pay.sharePDF.error")
+                        }
+                    }
+                }
                 if method != "CASH" {
                     EvidencePhotosSection(model: model, photos: $photos, error: $error, title: T.salePhoto)
                 }
@@ -216,7 +227,17 @@ struct InvoicePaymentFormView: View {
                 Button("OK") { error = nil }
             } message: { Text(error ?? "") }
         }
+        .invoicePDFShareSheet(pdf)
         .interactiveDismissDisabled()
+    }
+
+    /// "Share invoice PDF": online only; downloads the invoice and opens the share sheet.
+    private func sharePDF(_ invoice: OpenCreditInvoice) async {
+        let online = model.online
+        await pdf.share(invoiceNumber: invoice.invoice.invoiceNumber, isOnline: model.isOnline && online != nil) {
+            guard let online else { throw URLError(.notConnectedToInternet) }
+            return try await online.creditInvoicePDF(invoice.id)
+        }
     }
 
     private func check(_ invoice: OpenCreditInvoice) -> Result<(amount: Decimal, reference: String?), AccountabilityRules.Problems> {

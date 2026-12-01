@@ -34,7 +34,7 @@
             </intent-filter>
         </activity>
 
-        <!-- Hands the customer hours statement PDF to the phone's PDF viewer (read-only grant). -->
+        <!-- Hands the customer hours statement PDF to the phone's PDF viewer and a credit invoice PDF to the share sheet (read-only grant). -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

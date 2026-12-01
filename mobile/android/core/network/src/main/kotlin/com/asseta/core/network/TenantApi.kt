@@ -757,6 +757,11 @@ interface TenantApi {
     @GET("api/v1/tenant/credit-invoices/{id}")
     suspend fun creditInvoice(@Path("id") id: String): com.asseta.core.model.sync.CreditInvoiceDto
 
+    /** downloadCreditInvoicePdf (tenant.hours.read): the printable invoice for the customer ("<invoice_number>.pdf"). */
+    @retrofit2.http.Streaming
+    @GET("api/v1/tenant/credit-invoices/{invoice_id}.pdf")
+    suspend fun creditInvoicePdf(@Path("invoice_id") invoiceId: String): okhttp3.ResponseBody
+
     /** recordCreditInvoicePayment (tenant.hours.invoice_payment): returns the invoice. */
     @POST("api/v1/tenant/credit-invoices/{id}/payments")
     suspend fun recordCreditInvoicePayment(@Path("id") id: String, @Body body: com.asseta.core.model.sync.CreditInvoicePaymentIn): com.asseta.core.model.sync.CreditInvoiceDto

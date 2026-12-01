@@ -19,9 +19,15 @@ const mocks = vi.hoisted(() => ({
   get: vi.fn<typeof creditInvoiceService.get>(),
   recordPayment: vi.fn<typeof creditInvoiceService.recordPayment>(),
   customerHours: vi.fn<typeof creditInvoiceService.customerHours>(),
+  downloadPdf: vi.fn<typeof creditInvoiceService.downloadPdf>(),
 }));
+const fileMocks = vi.hoisted(() => ({ saveBlob: vi.fn() }));
 vi.mock('../../../../api/services/creditInvoiceService', () => ({
   creditInvoiceService: mocks,
+}));
+vi.mock('../../../../components/data/exportFile', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../../../components/data/exportFile')>()),
+  saveBlob: fileMocks.saveBlob,
 }));
 vi.mock('../../../../api/services/hoursService', () => ({
   hoursService: { uploadEvidence: vi.fn() },
@@ -102,6 +108,8 @@ function openDetail(perms: string[]) {
 beforeEach(() => {
   mocks.list.mockReset().mockResolvedValue(page([{ ...INVOICE, overdue: true, days_overdue: 3 }]));
   mocks.get.mockReset().mockResolvedValue(INVOICE);
+  mocks.downloadPdf.mockReset();
+  fileMocks.saveBlob.mockReset();
   mocks.recordPayment.mockReset().mockResolvedValue({ ...INVOICE, status: 'PAID', balance: '0' });
   mocks.customerHours.mockReset().mockResolvedValue([
     {
@@ -126,6 +134,62 @@ describe('Credit invoices list', () => {
     expect(within(row).getByText('Overdue 3 d')).toBeInTheDocument();
     expect(within(row).getByText('2026-12-01')).toBeInTheDocument();
     expect(mocks.list.mock.calls[0]?.[0].sort).toBe('due_date');
+  });
+});
+
+describe('Credit invoice PDF', () => {
+  const pdf = new Blob(['%PDF'], { type: 'application/pdf' });
+
+  it('downloads the PDF from the row actions, named after the invoice', async () => {
+    mocks.downloadPdf.mockResolvedValue({ blob: pdf, filename: 'CI-2026-00001.pdf' });
+    renderWithProviders(<CreditInvoicesPage />, { tenantPermissions: [READ] });
+    await userEvent.click(await screen.findByRole('button', { name: 'Actions for CI-2026-00001' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Download PDF' }));
+    await waitFor(() => {
+      expect(fileMocks.saveBlob).toHaveBeenCalledWith(pdf, 'CI-2026-00001.pdf');
+    });
+    expect(mocks.downloadPdf).toHaveBeenCalledWith('i1', 'CI-2026-00001');
+  });
+
+  it('downloads from the invoice page and shows a plain error when it fails', async () => {
+    mocks.downloadPdf.mockRejectedValueOnce(
+      new ApiError({ status: 500, code: 'X', message: 'boom', correlationId: null }),
+    );
+    openDetail([READ]);
+    await userEvent.click(await screen.findByRole('button', { name: 'Download PDF' }));
+    expect(await screen.findByText(/Could not get the PDF of CI-2026-00001/)).toBeInTheDocument();
+    expect(fileMocks.saveBlob).not.toHaveBeenCalled();
+    mocks.downloadPdf.mockResolvedValue({ blob: pdf, filename: 'CI-2026-00001.pdf' });
+    await userEvent.click(screen.getByRole('button', { name: 'Download PDF' }));
+    await waitFor(() => {
+      expect(fileMocks.saveBlob).toHaveBeenCalledWith(pdf, 'CI-2026-00001.pdf');
+    });
+  });
+
+  it('prints by opening the PDF in a new tab', async () => {
+    mocks.downloadPdf.mockResolvedValue({ blob: pdf, filename: 'CI-2026-00001.pdf' });
+    const tab = { location: { href: '' }, close: vi.fn() };
+    const open = vi.spyOn(window, 'open').mockReturnValue(tab as unknown as Window);
+    const createUrl = vi.fn(() => 'blob:invoice');
+    const revokeUrl = vi.fn();
+    const savedCreate = Reflect.get(URL, 'createObjectURL') as unknown;
+    const savedRevoke = Reflect.get(URL, 'revokeObjectURL') as unknown;
+    URL.createObjectURL = createUrl;
+    URL.revokeObjectURL = revokeUrl;
+    try {
+      openDetail([READ]);
+      await userEvent.click(await screen.findByRole('button', { name: 'Print' }));
+      await waitFor(() => {
+        expect(tab.location.href).toBe('blob:invoice');
+      });
+      expect(open).toHaveBeenCalledWith('', '_blank');
+      expect(createUrl).toHaveBeenCalledWith(pdf);
+      expect(mocks.downloadPdf).toHaveBeenCalledWith('i1', 'CI-2026-00001');
+    } finally {
+      open.mockRestore();
+      Reflect.set(URL, 'createObjectURL', savedCreate);
+      Reflect.set(URL, 'revokeObjectURL', savedRevoke);
+    }
   });
 });
 

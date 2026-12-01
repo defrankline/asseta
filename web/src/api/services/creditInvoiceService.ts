@@ -6,7 +6,11 @@ import type {
   CreditRejectionDto,
   CustomerHoursSummaryDto,
 } from '../hoursTypes';
+import { http } from '../client';
+import { requestContext } from '../requestContext';
 import { creditRejectionSchema } from './hoursSchemas';
+import type { PdfFile } from './hoursStatementService';
+import { exportError, filenameFromDisposition } from './reportService';
 import type { Page } from '../types';
 import { PAYMENT_METHODS } from './financeSchemas';
 import { bool, id, int, nullableId, nullableText, oneOf, text } from './schemaKit';
@@ -121,6 +125,30 @@ export const creditInvoiceService = {
       'credit invoice',
       idempotencyKey,
     );
+  },
+  /**
+   * GET /tenant/credit-invoices/{id}.pdf (downloadCreditInvoicePdf): the printable invoice for the
+   * customer, named `<invoice number>.pdf`.
+   */
+  async downloadPdf(invoiceId: string, invoiceNumber: string): Promise<PdfFile> {
+    const response = await http.get<Blob>(`${T}/credit-invoices/${seg(invoiceId)}.pdf`, {
+      responseType: 'blob',
+      tenantScoped: true,
+      validateStatus: () => true,
+    });
+    if (response.status < 200 || response.status >= 300) {
+      const error = await exportError(response.status, response.data);
+      if (error.status === 401) requestContext.onUnauthorized();
+      throw error;
+    }
+    const disposition: unknown = response.headers['content-disposition'];
+    return {
+      blob: response.data,
+      filename: filenameFromDisposition(
+        typeof disposition === 'string' ? disposition : null,
+        `${invoiceNumber}.pdf`,
+      ),
+    };
   },
   /** GET /tenant/customer-hours (listCustomerHours): bought / used / left and credit owed per customer. */
   customerHours(customerId?: string, signal?: AbortSignal): Promise<CustomerHoursSummaryDto[]> {

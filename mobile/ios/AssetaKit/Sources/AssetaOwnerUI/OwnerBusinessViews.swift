@@ -255,6 +255,7 @@ struct OwnerMoneyView: View {
     @State private var invoices = Loader<Page<CreditInvoiceDTO>>()
     @State private var expenses = Loader<Page<ExpenseDTO>>()
     @State private var paying: PaymentTarget?
+    @State private var showInvoices = false
 
     var body: some View {
         let f = model.features
@@ -290,6 +291,7 @@ struct OwnerMoneyView: View {
         .navigationDestination(item: $paying) { target in
             OwnerRecordPaymentView(model: model, preselected: target.invoiceID)
         }
+        .navigationDestination(isPresented: $showInvoices) { OwnerCreditInvoicesView(model: model) }
     }
 
     @ViewBuilder private func soldCard(_ sold: SoldByMethod, currency: String) -> some View {
@@ -366,6 +368,15 @@ struct OwnerMoneyView: View {
         } else if let error = invoices.error {
             ShellNote(error)
         }
+        Button { showInvoices = true } label: {
+            CardRow(CreditInvoiceListParity.entry, last: true) {
+                Image(systemName: "chevron.right").foregroundStyle(Shell.muted)
+            }
+            .background(Shell.card, in: RoundedRectangle(cornerRadius: 18))
+        }
+        .buttonStyle(.plain)
+        .padding(.top, 8)
+        .accessibilityIdentifier("money.creditInvoices")
     }
 
     private func reload() async {

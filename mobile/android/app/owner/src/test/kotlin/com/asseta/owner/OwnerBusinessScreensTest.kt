@@ -16,6 +16,10 @@ import com.asseta.owner.ui.common.ScreenState
 import com.asseta.owner.ui.customers.CustomersPresentation
 import com.asseta.owner.ui.machines.MachinesPresentation
 import com.asseta.owner.ui.machines.MachinesTexts
+import com.asseta.owner.ui.money.CreditInvoicesPresentation
+import com.asseta.owner.ui.money.CreditInvoicesTexts
+import com.asseta.owner.ui.money.CreditInvoicesViewModel
+import com.asseta.owner.ui.money.InvoiceFilter
 import com.asseta.owner.ui.money.MoneyPresentation
 import com.asseta.owner.ui.money.PayMethod
 import com.asseta.owner.ui.money.PaymentDraft
@@ -68,10 +72,10 @@ class OwnerBusinessScreensTest {
 
     private fun invoice(
         id: String = ID1, number: String = "INV-0042", amount: String = "3800000", paid: String = "1800000", balance: String = "2000000",
-        status: String = "PART_PAID", overdue: Boolean = false, customer: String = ID2, due: String = "2026-11-30",
+        status: String = "PART_PAID", overdue: Boolean = false, customer: String = ID2, due: String = "2026-11-30", issued: String = "2026-11-16T15:20:00Z",
     ) = """{"id":"$id","invoice_number":"$number","purchase_id":"$ID2","customer_id":"$customer","customer_name":"Msasani Bay","machine_id":"$ID2",
         "currency":"TZS","hours":"40","unit_price":"95000","amount":"$amount","paid":"$paid","paid_verified":"0","balance":"$balance",
-        "payment_terms_days":14,"issued_at":"2026-11-16T15:20:00Z","due_date":"$due","status":"$status","overdue":$overdue,"days_overdue":0,
+        "payment_terms_days":14,"issued_at":"$issued","due_date":"$due","status":"$status","overdue":$overdue,"days_overdue":0,
         "created_by":null}"""
 
     private fun inv(s: String = invoice()) = json.decodeFromString(CreditInvoiceDto.serializer(), s)
@@ -270,6 +274,94 @@ class OwnerBusinessScreensTest {
         assertTrue(PaymentTexts.refusal("INVOICE_PAID", "x").contains("already paid"))
         assertTrue(PaymentTexts.refusal("INVOICE_CANCELLED", "x").contains("cancelled"))
         assertTrue(PaymentTexts.refusal("PAYMENT_NOT_PERMITTED", "x").contains("bank or mobile money"))
+    }
+
+    @Test
+    fun `share invoice pdf downloads the chosen invoice, offline and failure show a neutral message`() {
+        val h = OwnerHarness()
+        val pdfPaths = Collections.synchronizedList(mutableListOf<String>())
+        val fail = java.util.concurrent.atomic.AtomicBoolean(false)
+        h.server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                if (request.url.encodedPath.endsWith(".pdf")) {
+                    pdfPaths += request.url.encodedPath
+                    if (fail.get()) return MockResponse.Builder().code(500).body("""{"error":{"code":"X","message":"x","correlation_id":"c"}}""").build()
+                    return MockResponse.Builder().code(200).addHeader("Content-Type", "application/pdf").body("%PDF-1.4").build()
+                }
+                return MockResponse.Builder().code(200).body(Samples.page(invoice())).build()
+            }
+        }
+        try {
+            val vm = PaymentViewModel(h.data, ID1)
+            vm.invoices.state.settled()
+            vm.pdf.start(ID1, "INV-0042", online = false)
+            assertEquals(com.asseta.core.ui.share.InvoicePdfTexts.OFFLINE, vm.pdf.state.value.message)
+            assertTrue(pdfPaths.isEmpty())
+            vm.pdf.start(ID1, "INV-0042", online = true)
+            val ready = vm.pdf.state.await { it.bytes != null || it.message != null }
+            assertEquals("%PDF-1.4", String(ready.bytes!!))
+            assertEquals("INV-0042.pdf", com.asseta.core.ui.share.InvoicePdf.fileName(ready.invoiceNumber))
+            assertEquals("/api/v1/tenant/credit-invoices/$ID1.pdf", pdfPaths.single())
+            vm.pdf.handled()
+            fail.set(true)
+            vm.pdf.start(ID1, "INV-0042", online = true)
+            assertEquals("The invoice could not be downloaded. Try again.", vm.pdf.state.await { it.message != null }.message)
+        } finally {
+            h.close()
+        }
+    }
+
+    @Test
+    fun `credit invoices list filters all unpaid paid, shares any invoice pdf, unpaid rows open the payment`() {
+        val paid = json.decodeFromString(CreditInvoiceDto.serializer(), invoice(id = ID2, number = "INV-0041", paid = "3800000", balance = "0", status = "PAID", issued = "2026-11-01T08:00:00Z"))
+        val part = json.decodeFromString(CreditInvoiceDto.serializer(), invoice())
+        val unpaid = json.decodeFromString(CreditInvoiceDto.serializer(), invoice(id = "u3", number = "INV-0043", paid = "0", balance = "3800000", status = "UNPAID", issued = "2026-11-20T08:00:00Z"))
+        val cancelled = json.decodeFromString(CreditInvoiceDto.serializer(), invoice(id = "c4", number = "INV-0044", status = "CANCELLED", issued = "2026-11-25T08:00:00Z"))
+        val all = listOf(paid, part, unpaid, cancelled)
+        assertEquals(4, CreditInvoicesPresentation.rows(all, InvoiceFilter.ALL).size)
+        assertEquals(setOf("INV-0042", "INV-0043"), CreditInvoicesPresentation.rows(all, InvoiceFilter.UNPAID).map { it.invoiceNumber }.toSet())
+        assertEquals(listOf("INV-0041"), CreditInvoicesPresentation.rows(all, InvoiceFilter.PAID).map { it.invoiceNumber })
+        assertEquals(listOf("All", "Unpaid", "Paid"), InvoiceFilter.entries.map { it.label })
+        assertEquals(OwnerDestination.RecordPayment(ID1), CreditInvoicesPresentation.payment(part, canRecord = true))
+        assertNull(CreditInvoicesPresentation.payment(part, canRecord = false))
+        assertNull(CreditInvoicesPresentation.payment(paid, canRecord = true))
+        assertNull(CreditInvoicesPresentation.payment(cancelled, canRecord = true))
+        assertEquals("Amount TZS 3,800,000 · balance TZS 2,000,000", CreditInvoicesTexts.amounts(part))
+        assertEquals("No credit invoices yet.", InvoiceFilter.ALL.empty)
+        assertEquals("No invoices match this filter.", InvoiceFilter.PAID.empty)
+        assertEquals(listOf("INV-0044", "INV-0043", "INV-0042", "INV-0041"), CreditInvoicesPresentation.rows(all, InvoiceFilter.ALL).map { it.invoiceNumber })
+
+        val h = OwnerHarness()
+        val pdfPaths = Collections.synchronizedList(mutableListOf<String>())
+        h.server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                if (request.url.encodedPath.endsWith(".pdf")) {
+                    pdfPaths += request.url.encodedPath
+                    return MockResponse.Builder().code(200).addHeader("Content-Type", "application/pdf").body("%PDF-paid").build()
+                }
+                assertEquals("200", request.url.queryParameter("page_size"))
+                return MockResponse.Builder().code(200).body(Samples.page(invoice(), invoice(id = ID2, number = "INV-0041", paid = "3800000", balance = "0", status = "PAID"))).build()
+            }
+        }
+        try {
+            val vm = CreditInvoicesViewModel(h.data, kotlinx.coroutines.flow.emptyFlow())
+            assertEquals(2, vm.invoices.state.settled().data!!.size)
+            vm.select(InvoiceFilter.PAID)
+            assertEquals(InvoiceFilter.PAID, vm.filter.value)
+            vm.pdf.start(ID2, "INV-0041", online = false)
+            assertEquals("Connect to the internet to share the invoice.", vm.pdf.state.value.message)
+            vm.pdf.start(ID2, "INV-0041", online = true)
+            val ready = vm.pdf.state.await { it.bytes != null || it.message != null }
+            assertEquals("%PDF-paid", String(ready.bytes!!))
+            assertEquals(ID2, ready.invoiceId)
+            assertEquals("/api/v1/tenant/credit-invoices/$ID2.pdf", pdfPaths.single())
+        } finally {
+            h.close()
+        }
+        val features = OwnerFeatures(setOf("tenant.hours.read"))
+        assertEquals(OwnerDestination.CreditInvoices, features.route(OwnerDestination.CreditInvoices))
+        assertEquals(OwnerDestination.Money, OwnerFeatures(setOf("tenant.finance.read")).route(OwnerDestination.CreditInvoices))
+        assertEquals("Credit invoices", com.asseta.owner.ui.OwnerNavigation.title(OwnerDestination.CreditInvoices))
     }
 
     // --- Reports ----------------------------------------------------------------------------------------------------

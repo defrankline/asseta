@@ -33,6 +33,8 @@ import com.asseta.core.sync.data.MachineReportView
 import com.asseta.core.sync.usecase.InvoicePaymentRequest
 import com.asseta.core.ui.session.LocalSessionActions
 import com.asseta.core.ui.session.PasswordChangeText
+import com.asseta.core.ui.share.InvoicePdfShare
+import com.asseta.core.ui.share.ShareInvoicePdfAction
 import com.asseta.core.ui.shell.CardRow
 import com.asseta.core.ui.shell.ChoiceChip
 import com.asseta.core.ui.shell.PrimaryAction
@@ -83,12 +85,17 @@ class InvoicePaymentViewModel(private val field: FieldGraph, private val tenantI
     val access: StateFlow<FieldAccess?> = _access.asStateFlow()
     val view: StateFlow<MachineReportView> = field.machineReports.observe(tenantId).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MachineReportView())
 
+    /** "Share invoice PDF" for the chosen invoice (online only). */
+    val pdf = InvoicePdfShare(viewModelScope) { id -> field.creditInvoicePdf(id) }
+
     init {
         viewModelScope.launch { _access.value = field.accountability.access(tenantId, permissions) }
     }
 
     fun edit(change: (InvoicePaymentForm) -> InvoicePaymentForm) {
+        val before = form.value.invoiceId
         form.update(change)
+        if (form.value.invoiceId != before) pdf.clear()
         _save.update { it.copy(messages = emptyList()) }
     }
 
@@ -121,6 +128,7 @@ fun InvoicePaymentScreen(vm: InvoicePaymentViewModel, onDone: () -> Unit) {
     val save by vm.save.collectAsStateWithLifecycle()
     val view by vm.view.collectAsStateWithLifecycle()
     val access by vm.access.collectAsStateWithLifecycle()
+    val online = rememberOnline()
     LaunchedEffect(save.saved) { if (save.saved) onDone() }
     val editable = !save.saving && !save.saved
     val open = view.openInvoices()
@@ -146,6 +154,9 @@ fun InvoicePaymentScreen(vm: InvoicePaymentViewModel, onDone: () -> Unit) {
                 }
                 DateTimeField(FieldAccountabilityTexts.RECEIVED, form.atMs, { v -> vm.edit { it.copy(atMs = v) } }, editable, notAfter = System.currentTimeMillis())
             }
+        }
+        open.firstOrNull { it.first.id == form.invoiceId }?.first?.let { inv ->
+            ShareInvoicePdfAction(vm.pdf, inv.id, inv.invoiceNumber, online)
         }
         Column(Modifier.padding(horizontal = 20.dp)) { save.messages.forEach { Text(it, color = palette.offline) } }
         val amount = form.amount.replace(',', '.').toBigDecimalOrNull()
