@@ -92,11 +92,34 @@ public enum ApprovalsTexts {
     public static let creditRejected = "Credit rejected. The invoice is cancelled and the seller is told why."
     public static let rejectReasonMin = 3
 
+    /// A refused approval the owner can fix by setting (or raising) the customer's credit limit.
+    public static func limitFixes(_ code: String?) -> Bool { code == "NO_CREDIT_ARRANGEMENT" || code == "CREDIT_LIMIT_EXCEEDED" }
+    public static let setLimit = "Set credit limit"
+    public static let setLimitTitle = "Credit limit"
+    public static let setLimitLabel = "Credit limit"
+    public static let setLimitConfirm = "Set and approve"
+    public static let limitLoading = "Checking what the customer owes…"
+    public static let limitReason = "Set by the owner from the approvals list"
+    public static func setLimitMessage(_ customer: String, owes: String, sale: String, current: String?) -> String {
+        "\(customer) owes \(owes) on credit now and this sale adds \(sale)."
+            + (current.map { " Their current limit is \($0)." } ?? " They have no credit limit yet.")
+            + " The new limit applies at once and replaces any current one."
+    }
+    public static func limitTooLow(_ needed: String) -> String { "To approve this sale the limit must be at least \(needed)." }
+    public static func limitSetRefusal(_ code: String?, fallback: String) -> String {
+        switch code {
+        case "CREDIT_NOT_ALLOWED": "Credit is switched off for this company."
+        case "CUSTOMER_INACTIVE": "This customer is deactivated."
+        case "HOURS_DISABLED": "Customer hours are switched off for this company."
+        default: fallback
+        }
+    }
+
     /// Refusals of a credit approval in plain words (else `fallback`).
     public static func creditRefusal(_ code: String?, fallback: String) -> String {
         switch code {
         case "SEGREGATION_OF_DUTIES": "You recorded this sale, so you can't approve its credit. Someone else must."
-        case "NO_CREDIT_ARRANGEMENT": "This customer has no approved credit limit. Set one up on the web first."
+        case "NO_CREDIT_ARRANGEMENT": "This customer has no credit limit yet."
         case "CREDIT_LIMIT_EXCEEDED": "This would take the customer over their credit limit."
         case "EXCEEDS_UNACTIVATED_HOURS": "Fewer hours are waiting than this; the list has been refreshed."
         case "CREDIT_NOT_ALLOWED": "Credit is switched off for this company."
@@ -187,6 +210,19 @@ public enum CreditSales {
     }
 
     /// The person who recorded the sale may not approve its credit (the server refuses it too).
+    /// What approving adds to the customer's credit (iOS approves the credit part: its hours at the order's rate).
+    public static func approvalValue(_ p: HoursPurchaseDTO) -> Decimal {
+        let rate = p.effectiveRate?.value ?? 0
+        guard rate > 0 else { return p.creditAmount?.value ?? 0 }
+        var exact = creditHours(p) * rate
+        var value = Decimal()
+        NSDecimalRound(&value, &exact, 0, .up)
+        return value
+    }
+
+    /// The smallest limit that lets this sale be approved: what is owed on credit now plus this sale.
+    public static func neededLimit(_ p: HoursPurchaseDTO, exposure: Decimal) -> Decimal { exposure + approvalValue(p) }
+
     public static func recordedBy(_ p: HoursPurchaseDTO, me: UUID?) -> Bool {
         guard let me, let by = p.createdBy else { return false }
         return by == me
@@ -226,7 +262,24 @@ public struct CreditExposureDTO: Codable, Hashable, Sendable {
     }
 }
 
+/// `CreditLimitSetIn` (setCreditLimitByOwner).
+struct CreditLimitSetIn: Codable, Sendable {
+    let customerID: UUID
+    let limitAmount: DecimalString
+    let reason: String
+    let currency: String?
+    enum CodingKeys: String, CodingKey { case reason, currency, customerID = "customer_id", limitAmount = "limit_amount" }
+}
+
 extension OwnerAPI {
+    /// `POST /credit-arrangements/owner-limit` (`tenant.credit_limit.set`, owner only): the limit applies at once.
+    public static func setCreditLimit(customer: UUID, amount: Decimal, currency: String?) throws -> APIRequest<CreditArrangementResult> {
+        try .mutation(.post, "\(tenant)/credit-arrangements/owner-limit",
+                      body: CreditLimitSetIn(customerID: customer, limitAmount: DecimalString(amount),
+                                             reason: ApprovalsTexts.limitReason, currency: currency),
+                      idempotencyKey: UUID())
+    }
+
     /// `GET /customers/{id}/credit-exposure` (`tenant.hours.read`).
     public static func customerCreditExposure(_ customerID: UUID) -> APIRequest<CreditExposureDTO> {
         .get("\(tenant)/customers/\(customerID.lowercased)/credit-exposure")
@@ -243,4 +296,10 @@ extension SnapshotKey {
 extension OwnerFeatures {
     /// Credit sales are listed (hours on and `tenant.hours.credit_activate`); Android `creditSales`.
     public var creditSales: Bool { creditActivate }
+}
+
+/// The created arrangement (only its id and status are read).
+public struct CreditArrangementResult: Codable, Hashable, Sendable {
+    public let id: UUID
+    public let status: String
 }

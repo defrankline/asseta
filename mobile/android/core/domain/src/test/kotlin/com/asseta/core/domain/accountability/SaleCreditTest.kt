@@ -23,11 +23,11 @@ class SaleCreditTest {
         HoursSaleDraft(walkIn, if (walkIn) null else "c1", "Joe", "", "m1", "20", lines.toList(), "")
 
     @Test
-    fun `credit is offered with the capability and field_credit_sales, or to credit approvers, never to walk-ins`() {
+    fun `credit is offered with the capability and field_credit_sales, or to credit approvers, walk-ins included`() {
         val a = FieldAccess(caps, perms, hours = hours)
         assertTrue(a.creditSales)
         assertEquals(PaymentMethod.entries, a.saleMethods(walkIn = false))
-        assertEquals(listOf(PaymentMethod.CASH, PaymentMethod.BANK, PaymentMethod.MOBILE_MONEY), a.saleMethods(walkIn = true))
+        assertEquals(PaymentMethod.entries, a.saleMethods(walkIn = true))
         assertFalse(FieldAccess(caps - SyncCapabilities.OP_HOURS_SALE_CREDIT, perms, hours = hours).creditSales)
         val off = hours.copy(fieldCreditSales = false)
         assertFalse(FieldAccess(caps, perms, hours = off).creditSales)
@@ -38,22 +38,19 @@ class SaleCreditTest {
     }
 
     @Test
-    fun `an existing walk-in customer never buys on credit either`() {
+    fun `a walk-in customer on record may buy on credit too`() {
         val a = FieldAccess(caps, perms, hours = hours)
         val draft = sale(false, PaymentLine(PaymentMethod.CREDIT, "100")).copy(customerWalkIn = true)
-        assertTrue(draft.noCredit)
-        assertEquals(listOf(PaymentMethod.CASH, PaymentMethod.BANK, PaymentMethod.MOBILE_MONEY), a.saleMethods(draft.noCredit))
-        assertEquals(listOf(AccountabilityMessages.CREDIT_WALK_IN),
-            (AccountabilityRules.hoursSale(draft, true, true, creditAllowed = true) as FormCheck.Invalid).messages)
-        assertEquals("To save: change payment 1 to cash.", AccountabilityRules.hoursSaleBlockers(draft, true, true, creditAllowed = true))
-        // A registered customer (kind missing = registered) may still buy on credit; cash is fine for a walk-in.
+        assertFalse(draft.noCredit)
+        assertEquals(PaymentMethod.entries, a.saleMethods(draft.noCredit))
+        assertTrue(AccountabilityRules.hoursSale(draft, true, true, creditAllowed = true) is FormCheck.Valid)
         assertFalse(sale(false).noCredit)
         assertTrue(AccountabilityRules.hoursSale(sale(false, PaymentLine(PaymentMethod.CREDIT, "100")), true, true, creditAllowed = true) is FormCheck.Valid)
         assertTrue(AccountabilityRules.hoursSale(draft.copy(payments = listOf(PaymentLine(PaymentMethod.CASH, "100"))), true, true, creditAllowed = true) is FormCheck.Valid)
     }
 
     @Test
-    fun `a credit part is amount only, one per sale and registered customers only`() {
+    fun `a credit part is amount only and one per sale, for walk-ins too`() {
         val ok = AccountabilityRules.hoursSale(sale(false, PaymentLine(PaymentMethod.CASH, "1000000"), PaymentLine(PaymentMethod.CREDIT, "900000", "x")),
             walkInAllowed = true, noncashAllowed = true, creditAllowed = true)
         val parts = (ok as FormCheck.Valid).value.payments
@@ -61,14 +58,13 @@ class SaleCreditTest {
         assertNull(parts[1].reference)
 
         val walkIn = AccountabilityRules.hoursSale(sale(true, PaymentLine(PaymentMethod.CREDIT, "100")), true, true, creditAllowed = true)
-        assertEquals(listOf(AccountabilityMessages.CREDIT_WALK_IN), (walkIn as FormCheck.Invalid).messages)
+        assertTrue(walkIn is FormCheck.Valid)
         val notAllowed = AccountabilityRules.hoursSale(sale(false, PaymentLine(PaymentMethod.CREDIT, "100")), true, true, creditAllowed = false)
         assertEquals(listOf(AccountabilityMessages.CREDIT_OFF), (notAllowed as FormCheck.Invalid).messages)
         val two = sale(false, PaymentLine(PaymentMethod.CREDIT, "100"), PaymentLine(PaymentMethod.CREDIT, "50"))
         assertEquals(listOf(AccountabilityMessages.ONE_CREDIT), (AccountabilityRules.hoursSale(two, true, true, creditAllowed = true) as FormCheck.Invalid).messages)
         assertEquals("To save: keep one credit part.", AccountabilityRules.hoursSaleBlockers(two, true, true, creditAllowed = true))
-        assertEquals("To save: change payment 1 to cash.",
-            AccountabilityRules.hoursSaleBlockers(sale(true, PaymentLine(PaymentMethod.CREDIT, "100")), true, true, creditAllowed = true))
+        assertNull(AccountabilityRules.hoursSaleBlockers(sale(true, PaymentLine(PaymentMethod.CREDIT, "100")), true, true, creditAllowed = true))
         // Bank and mobile-money references are optional; credit never has one.
         assertTrue(AccountabilityRules.hoursSale(sale(false, PaymentLine(PaymentMethod.BANK, "1")), true, true, creditAllowed = true) is FormCheck.Valid)
     }

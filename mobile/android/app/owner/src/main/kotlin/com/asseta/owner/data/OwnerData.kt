@@ -593,6 +593,13 @@ class OwnerData(private val repo: OwnerRepository, val tenantId: String, private
     suspend fun approveCredit(purchaseId: String, hours: String, reason: String, key: String) =
         repo.act { activateHoursOnCreditKeyed(purchaseId, CreditActivationIn(hours, reason.trim()), key) }
 
+    /** The customer's credit limit and what they owe on credit now (online). */
+    suspend fun creditExposure(customerId: String) = repo.act { customerCreditExposure(customerId) }
+
+    /** The owner sets [customerId]'s credit limit to [amount] at once (replaces any current limit). */
+    suspend fun setCreditLimit(customerId: String, amount: String, currency: String?) =
+        repo.act { setCreditLimitByOwner(com.asseta.core.model.owner.CreditLimitSetIn(customerId, amount, ApprovalLimitTexts.REASON, currency)) }
+
     /** Reject the credit part of a sale ([key]: one per attempt): its invoice is cancelled, its hours never usable. */
     suspend fun rejectCredit(purchaseId: String, reason: String, key: String) =
         repo.act { rejectHoursCreditKeyed(purchaseId, CreditRejectionIn(reason.trim()), key) }
@@ -679,4 +686,9 @@ class OwnerData(private val repo: OwnerRepository, val tenantId: String, private
         /** Released payments looked up on one purchase. */
         const val MAX_PAYMENT_LOOKUPS = 25
     }
+}
+
+/** Reason recorded with a limit the owner sets from the approvals list (audit log and adjustments ledger). */
+object ApprovalLimitTexts {
+    const val REASON = "Set by the owner from the approvals list"
 }

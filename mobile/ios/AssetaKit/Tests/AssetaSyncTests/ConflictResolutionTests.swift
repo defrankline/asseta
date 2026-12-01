@@ -307,34 +307,24 @@ struct ConflictResolutionTests {
         #expect(field.kind == "WALK_IN")
     }
 
-    @Test func creditIsNotOfferedToAWalkInOnRecord() {
+    @Test func creditIsOfferedToAWalkInOnRecord() {
         let d = sale(customer: Self.walkInCustomer, method: "CREDIT")
-        guard case let .failure(problems) = AccountabilityRules.hoursSale(d, walkInAllowed: true, creditAllowed: true,
-                                                                         customerWalkIn: true) else {
-            Issue.record("credit to a walk-in passed")
-            return
+        if case .failure = AccountabilityRules.hoursSale(d, walkInAllowed: true, creditAllowed: true, customerWalkIn: true) {
+            Issue.record("credit to a walk-in on record refused")
         }
-        #expect(problems.messages.contains(MachineReportTexts.saleErrCreditWalkIn))
-        #expect(AccountabilityRules.hoursSaleBlockers(d, walkInAllowed: true, creditAllowed: true, customerWalkIn: true)
-            == "To save: change payment 1 to cash.")
-        // A registered customer may still buy on credit.
-        if case .failure = AccountabilityRules.hoursSale(d, walkInAllowed: true, creditAllowed: true) { Issue.record("registered refused") }
+        #expect(AccountabilityRules.hoursSaleBlockers(d, walkInAllowed: true, creditAllowed: true, customerWalkIn: true) == nil)
         #expect(AccountabilityRules.withoutCredit(d.payments).map(\.method) == ["CASH"])
         let access = FieldAccess(capabilities: Set(Self.capabilities), permissions: AccountabilityTests.permissions,
                                  hours: CustomerHoursPolicyValues(enabled: true, walkInAllowed: true, transferRequiresApproval: true,
                                                                   fieldCreditSales: true))
         #expect(access.saleMethods(walkIn: false).contains("CREDIT"))
-        #expect(!access.saleMethods(walkIn: true).contains("CREDIT"))
+        #expect(access.saleMethods(walkIn: true).contains("CREDIT"))
     }
 
-    @Test func recorderRefusesCreditForAWalkInOnRecord() async throws {
+    @Test func recorderAcceptsCreditForAWalkInOnRecord() async throws {
         let (h, _) = try await harness()
-        #expect(throws: FieldRecorderError.invalid(MachineReportTexts.saleErrCreditWalkIn)) {
-            try h.recorder.recordHoursSale(sale(customer: Self.walkInCustomer, method: "CREDIT"), walkInAllowed: true, cashHolderID: nil,
-                                           evidence: [], receivedAt: h.clock.wallNow, creditAllowed: true)
-        }
-        let cash = try h.recorder.recordHoursSale(sale(customer: Self.walkInCustomer), walkInAllowed: true, cashHolderID: nil,
-                                                  evidence: [], receivedAt: h.clock.wallNow, creditAllowed: true)
-        #expect(cash.opType == "HOURS_PURCHASE")
+        let credit = try h.recorder.recordHoursSale(sale(customer: Self.walkInCustomer, method: "CREDIT"), walkInAllowed: true, cashHolderID: nil,
+                                                    evidence: [], receivedAt: h.clock.wallNow, creditAllowed: true)
+        #expect(credit.opType == "HOURS_PURCHASE")
     }
 }

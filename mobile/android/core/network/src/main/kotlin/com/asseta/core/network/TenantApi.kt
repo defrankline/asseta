@@ -792,6 +792,10 @@ interface TenantApi {
     @GET("api/v1/tenant/customers/{customer_id}/credit-exposure")
     suspend fun customerCreditExposure(@Path("customer_id") customerId: String): com.asseta.core.model.owner.CreditExposureDto
 
+    /** setCreditLimitByOwner (tenant.credit_limit.set; owner only): the limit applies at once, no second approver. */
+    @POST("api/v1/tenant/credit-arrangements/owner-limit")
+    suspend fun setCreditLimitByOwner(@Body body: com.asseta.core.model.owner.CreditLimitSetIn): kotlinx.serialization.json.JsonObject
+
     /** activateHoursOnCredit with an Idempotency-Key (one per approval attempt, so a retry never activates twice). */
     @POST("api/v1/tenant/hours-purchases/{id}/credit-activations")
     suspend fun activateHoursOnCreditKeyed(

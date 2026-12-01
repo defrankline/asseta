@@ -44,6 +44,7 @@ from asseta.modules.hours.dto import (
     CreditInvoiceDto,
     CreditInvoicePaymentIn,
     CreditInvoiceStatus,
+    CreditLimitSetIn,
     CreditRejectionIn,
     CustomerHoursSummaryDto,
     CustomerRegistrationIn,
@@ -92,6 +93,7 @@ from asseta.modules.hours.permissions import (
     CANCEL_REQUEST,
     CREDIT_ACTIVATE,
     CREDIT_APPROVE,
+    CREDIT_LIMIT_SET,
     CREDIT_PROPOSE,
     DISCOUNT_APPROVE,
     DISCOUNT_PROPOSE,
@@ -359,6 +361,19 @@ def propose_credit(
     body: CreditArrangementIn, session: DbSession, now: Now, ctx: Annotated[RequestContext, Depends(CREDIT_PROPOSE)]
 ) -> CreditArrangementDto:
     return HoursApprovals(session, ctx, now).propose_credit(body)
+
+
+@router.post(
+    "/credit-arrangements/owner-limit",
+    response_model=CreditArrangementDto,
+    status_code=201,
+    operation_id="setCreditLimitByOwner",
+)
+@named
+def set_credit_limit(
+    body: CreditLimitSetIn, session: DbSession, now: Now, ctx: Annotated[RequestContext, Depends(CREDIT_LIMIT_SET)]
+) -> CreditArrangementDto:
+    return HoursApprovals(session, ctx, now).set_credit_limit(body)
 
 
 @router.get(

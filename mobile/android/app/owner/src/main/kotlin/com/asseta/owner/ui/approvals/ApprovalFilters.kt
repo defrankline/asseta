@@ -70,12 +70,32 @@ object ApprovalsTexts {
     /** "Hours approved on credit" etc.: refusals of a credit approval in plain words. */
     fun creditRefusal(code: String?, fallback: String): String = when (code) {
         "SEGREGATION_OF_DUTIES" -> "You recorded this sale, so you can't approve its credit. Someone else must."
-        "NO_CREDIT_ARRANGEMENT" -> "This customer has no approved credit limit. Set one up on the web first."
+        "NO_CREDIT_ARRANGEMENT" -> "This customer has no credit limit yet."
         "CREDIT_LIMIT_EXCEEDED" -> "This would take the customer over their credit limit."
         "EXCEEDS_UNACTIVATED_HOURS" -> "Fewer hours are waiting than this; the list has been refreshed."
         "CREDIT_NOT_ALLOWED" -> "Credit is switched off for this company."
         "PURCHASE_CANCELLED" -> "This order was cancelled."
         "CANCELLATION_PENDING" -> "A cancellation is already waiting for this order."
+        else -> fallback
+    }
+
+    /** A refused approval the owner can fix by setting (or raising) the customer's credit limit. */
+    fun limitFixes(code: String?): Boolean = code == "NO_CREDIT_ARRANGEMENT" || code == "CREDIT_LIMIT_EXCEEDED"
+
+    const val SET_LIMIT = "Set credit limit"
+    const val SET_LIMIT_TITLE = "Credit limit"
+    const val SET_LIMIT_LABEL = "Credit limit"
+    const val SET_LIMIT_CONFIRM = "Set limit and approve"
+    const val LIMIT_LOADING = "Checking what the customer owes…"
+    fun setLimitMessage(customer: String, owes: String, sale: String, current: String?): String =
+        "$customer owes $owes on credit now and this sale adds $sale." +
+            (current?.let { " Their current limit is $it." } ?: " They have no credit limit yet.") +
+            " The new limit applies at once and replaces any current one."
+    fun limitTooLow(needed: String): String = "To approve this sale the limit must be at least $needed."
+    fun limitSetRefusal(code: String?, fallback: String): String = when (code) {
+        "CREDIT_NOT_ALLOWED" -> "Credit is switched off for this company."
+        "CUSTOMER_INACTIVE" -> "This customer is deactivated."
+        "HOURS_DISABLED" -> "Customer hours are switched off for this company."
         else -> fallback
     }
 
@@ -132,6 +152,15 @@ object CreditSales {
             s.limitLeft?.let { "limit left ${Figures.compact(Figures.dec(it))}" },
         ).joinToString(" · ")
     }
+
+    /** What approving adds to the customer's credit: the waiting hours at the order's rate (the credit part if unknown). */
+    fun approvalValue(p: OwnerHoursPurchaseDto): BigDecimal {
+        val rate = Figures.dec(p.effectiveRate)
+        return if (rate.signum() > 0) awaitingHours(p).multiply(rate).setScale(0, RoundingMode.UP) else Figures.dec(p.creditAmount)
+    }
+
+    /** The smallest limit that lets this sale be approved: what is owed on credit now plus this sale. */
+    fun neededLimit(p: OwnerHoursPurchaseDto, exposure: BigDecimal): BigDecimal = exposure.add(approvalValue(p))
 
     /** The person who recorded the sale may not approve its credit (the server refuses it too). */
     fun recordedBy(p: OwnerHoursPurchaseDto, me: String?): Boolean =

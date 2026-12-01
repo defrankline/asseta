@@ -35,6 +35,5 @@ export const SALE_ERROR_HINTS: Readonly<Record<string, string>> = {
   CREDIT_SALES_NOT_ALLOWED:
     'Your company does not let field staff sell on credit. Take the money now, or ask the office.',
   CREDIT_NOT_ALLOWED: 'Your company has switched credit off. Take the money now.',
-  WALK_IN_NO_CREDIT: 'Walk-in customers pay now; credit is for registered customers.',
   PAYMENTS_EXCEED_TOTAL: 'The payments add up to more than the total. Lower an amount.',
 };

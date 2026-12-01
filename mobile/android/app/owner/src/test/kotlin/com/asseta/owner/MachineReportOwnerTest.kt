@@ -224,6 +224,17 @@ class MachineReportOwnerTest {
     }
 
     @Test
+    fun `the owner can fix a missing or low limit and the suggested limit covers what is owed plus this sale`() {
+        assertTrue(ApprovalsTexts.limitFixes("NO_CREDIT_ARRANGEMENT"))
+        assertTrue(ApprovalsTexts.limitFixes("CREDIT_LIMIT_EXCEEDED"))
+        assertFalse(ApprovalsTexts.limitFixes("SEGREGATION_OF_DUTIES"))
+        val p = order(purchase(awaiting = "20"))
+        assertEquals(0, BigDecimal("1900000").compareTo(CreditSales.approvalValue(p)))          // 20 h x 95,000
+        assertEquals(0, BigDecimal("2550000").compareTo(CreditSales.neededLimit(p, BigDecimal("650000"))))
+        assertEquals("tenant.credit_limit.set", com.asseta.core.domain.owner.OwnerAction.SET_CREDIT_LIMIT.permission)
+    }
+
+    @Test
     fun `reject credit needs a reason, posts it and explains refusals`() {
         val h = OwnerHarness()
         val posts = Collections.synchronizedList(mutableListOf<Pair<String, String>>())

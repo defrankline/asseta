@@ -31,3 +31,12 @@ data class CreditExposureDto(
     val exposure: String,
     val available: String? = null,
 )
+
+/** `CreditLimitSetIn` (setCreditLimitByOwner): the owner's limit, in effect from today, replacing any current one. */
+@Serializable
+data class CreditLimitSetIn(
+    @SerialName("customer_id") val customerId: String,
+    @SerialName("limit_amount") val limitAmount: String,
+    val reason: String,
+    val currency: String? = null,
+)

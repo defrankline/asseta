@@ -296,7 +296,7 @@ describe('RecordPurchaseDialog credit line', () => {
     expect(body).not.toHaveProperty('job');
   });
 
-  it('keeps credit for registered customers (walk-ins pay now)', async () => {
+  it('offers credit to a new walk-in customer too', async () => {
     const user = userEvent.setup();
     open([RECORD, ACTIVATE], false, { walkIn: true });
     await user.click(screen.getByLabelText('New walk-in customer'));
@@ -307,7 +307,7 @@ describe('RecordPurchaseDialog credit line', () => {
     await screen.findByText('Total: TZS 570,000 (6 h × 95,000/h)');
     await user.click(screen.getByRole('button', { name: 'Next' }));
     await screen.findByRole('button', { name: 'Add payment' });
-    expect(await methodOptions(user, 0)).toEqual(['Cash']);
+    expect(await methodOptions(user, 0)).toEqual(['Cash', 'Credit']);
   });
 
   it('explains a refused credit sale in plain words', async () => {

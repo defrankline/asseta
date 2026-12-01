@@ -8,12 +8,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -83,7 +85,8 @@ data class ExpenseQueue(val requests: List<ApprovalRequestDto>, val expenses: Ma
 }
 
 /** A credit sale decision in progress or refused ([purchaseId] the order it belongs to). */
-data class CreditError(val purchaseId: String, val message: String)
+/** [canSetLimit]: the refusal is a missing or too low credit limit, which the owner can set from the card. */
+data class CreditError(val purchaseId: String, val message: String, val canSetLimit: Boolean = false)
 
 /**
  * Everything waiting for a decision (design OwnerApprovals): machine reports, credit sales and expense requests (the
@@ -184,9 +187,31 @@ class ApprovalsViewModel(
                     credit?.refresh()
                 }
                 is ActionResult.Refused -> {
-                    _creditError.value = CreditError(p.id, ApprovalsTexts.creditRefusal(r.code, r.error.message))
+                    _creditError.value = CreditError(p.id, ApprovalsTexts.creditRefusal(r.code, r.error.message), ApprovalsTexts.limitFixes(r.code))
                     if (r.reload || r.code == "EXCEEDS_UNACTIVATED_HOURS" || r.code == "PURCHASE_CANCELLED") credit?.refresh()
                 }
+            }
+            _creditBusy.value = null
+        }
+    }
+
+    /** The customer's credit exposure (for the Set credit limit dialog). */
+    suspend fun creditExposure(customerId: String) = data.creditExposure(customerId)
+
+    /** The owner sets the customer's credit limit to [amount] (at once, no second approver), then approves [sale]. */
+    fun setLimitAndApprove(sale: CreditSale, amount: String) {
+        val p = sale.purchase
+        if (_creditBusy.value != null) return
+        _creditBusy.value = p.id
+        _creditError.value = null
+        viewModelScope.launch {
+            when (val r = data.setCreditLimit(p.customerId, amount, p.currency)) {
+                is ActionResult.Done -> {
+                    _creditBusy.value = null
+                    approveCredit(sale)
+                    return@launch
+                }
+                is ActionResult.Refused -> _creditError.value = CreditError(p.id, ApprovalsTexts.limitSetRefusal(r.code, r.error.message))
             }
             _creditBusy.value = null
         }
@@ -239,6 +264,7 @@ fun ApprovalsScreen(vm: ApprovalsViewModel, session: OwnerSession, online: Boole
     val creditError by vm.creditError.collectAsStateWithLifecycle()
     val message by vm.message.collectAsStateWithLifecycle()
     var rejecting by remember { mutableStateOf<CreditSale?>(null) }
+    var settingLimit by remember { mutableStateOf<CreditSale?>(null) }
     val zone = ZoneId.systemDefault()
     val now = nowMs()
     val visitGapHours = ReportPresentation.visitGapHours(vm.reminder?.state?.collectAsStateWithLifecycle()?.value?.data)
@@ -276,7 +302,7 @@ fun ApprovalsScreen(vm: ApprovalsViewModel, session: OwnerSession, online: Boole
                             item(key = "cs-${sale.purchase.id}") {
                                 // Reject asks for the reason (the credit invoice is cancelled); Approve credit makes the waiting
                                 // hours usable at once.
-                                CreditSaleCard(sale, session, online, st, busy, creditError, now, zone, { vm.approveCredit(sale) }) {
+                                CreditSaleCard(sale, session, online, st, busy, creditError, now, zone, { vm.approveCredit(sale) }, { settingLimit = sale }) {
                                     rejecting = sale
                                 }
                                 CardGap()
@@ -339,6 +365,9 @@ fun ApprovalsScreen(vm: ApprovalsViewModel, session: OwnerSession, online: Boole
         }
     }
     rejecting?.let { sale -> RejectCreditDialog(sale, onDismiss = { rejecting = null }) { reason -> vm.rejectCredit(sale, reason) } }
+    settingLimit?.let { sale ->
+        SetCreditLimitDialog(sale, vm::creditExposure, onDismiss = { settingLimit = null }) { amount -> vm.setLimitAndApprove(sale, amount) }
+    }
 }
 
 @Composable
@@ -352,6 +381,7 @@ private fun CreditSaleCard(
     nowMs: Long,
     zone: ZoneId,
     onApprove: () -> Unit,
+    onSetLimit: () -> Unit,
     onReject: () -> Unit,
 ) {
     val p = sale.purchase
@@ -372,6 +402,10 @@ private fun CreditSaleCard(
         }
         error?.takeIf { it.purchaseId == p.id }?.let {
             Text(it.message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive })
+            // The owner fixes a missing or too low limit right here (owner-only permission; online only).
+            if (it.canSetLimit && session.can(OwnerAction.SET_CREDIT_LIMIT, online, state.snapshot?.source) !is MutationCheck.Blocked) {
+                TextButton(onSetLimit, enabled = busy == null, modifier = Modifier.testTag("credit-set-limit")) { Text(ApprovalsTexts.SET_LIMIT) }
+            }
         }
     }
 }

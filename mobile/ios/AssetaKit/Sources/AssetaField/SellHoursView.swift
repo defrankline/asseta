@@ -56,9 +56,9 @@ struct SellHoursView: View {
         let a = model.access
         let price = HoursPricing.price(model.hoursPrices, machineID: draft.machineID, customerID: draft.customerID,
                                        walkIn: draft.walkIn, hoursText: draft.hoursText)
-        // A walk-in, new or already on record (kind WALK_IN), never buys on credit.
-        let customerWalkIn = !draft.walkIn && AccountabilityRules.isWalkInCustomer(model.customers, id: draft.customerID)
-        let credit = a.creditSales && !draft.walkIn && !customerWalkIn
+        // Walk-ins, new or on record, may buy on credit like anyone (owner decision 2026-12-01).
+        let customerWalkIn = false
+        let credit = a.creditSales
         let valid = { if case .success = AccountabilityRules.hoursSale(draft, walkInAllowed: a.walkIn, noncashAllowed: a.noncashPayments,
                                                                          price: price, creditAllowed: credit,
                                                                          customerWalkIn: customerWalkIn) { true } else { false } }()

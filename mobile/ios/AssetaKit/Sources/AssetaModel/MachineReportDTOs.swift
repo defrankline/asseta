@@ -27,6 +27,8 @@ public enum MachineReportPermission {
     public static let invoicePayment = "tenant.hours.invoice_payment"
     /// Activate hours on credit (office); holders may always record a CREDIT line.
     public static let creditActivate = "tenant.hours.credit_activate"
+    /// The owner sets a customer's credit limit at once, without a second approver (owner only).
+    public static let creditLimitSet = "tenant.credit_limit.set"
 }
 
 /// `ReportLineKind`.

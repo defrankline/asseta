@@ -73,11 +73,13 @@ def test_field_staff_record_credit_only_when_the_company_allows_it(api: Api) -> 
     assert office["credit_invoice"]["status"] == "UNPAID"
 
 
-def test_credit_is_for_registered_customers_one_line_and_within_the_total(api: Api) -> None:
+def test_credit_is_one_line_and_within_the_total(api: Api) -> None:
     f = setup_finance(api)
     walk_in = _sale(f, 2, [_credit(2 * RATE)], walk_in={"name": "Passer-by", "phone": "+255700000001"})
     r = f.accountant.post(f"{T}/hours-purchases", walk_in)
-    assert r.status_code == 422 and code(r) == "WALK_IN_NO_CREDIT", r.text
+    assert r.status_code == 201 and r.json()["credit_invoice"]["status"] == "UNPAID", (
+        r.text
+    )  # walk-ins may buy on credit
     r = f.accountant.post(f"{T}/hours-purchases", _sale(f, 2, [_credit(RATE), _credit(RATE)]))
     assert r.status_code == 422 and code(r) == "VALIDATION_FAILED", r.text
     r = f.accountant.post(f"{T}/hours-purchases", _sale(f, 2, [_pay(api, RATE, "BANK"), _credit(2 * RATE)]))

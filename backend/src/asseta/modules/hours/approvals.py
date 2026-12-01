@@ -21,7 +21,7 @@ from asseta.core.search import ilike_any
 from asseta.core.signals import sod_violation
 from asseta.modules.adjustments.models import AdjustmentEntryStatus, AdjustmentType, AdjustmentUnit
 from asseta.modules.adjustments.posting import AdjustmentPosting, post_adjustment
-from asseta.modules.customers.models import Customer, CustomerKind
+from asseta.modules.customers.models import Customer
 from asseta.modules.finance.common import currency_or_default
 from asseta.modules.finance.references import HOURS_TRANSFER, reference
 from asseta.modules.fleet.models import Machine, MachineStatus
@@ -32,6 +32,7 @@ from asseta.modules.hours.dto import (
     CreditArrangementIn,
     CreditArrangementUpdateIn,
     CreditExposureDto,
+    CreditLimitSetIn,
     DecisionIn,
     DiscountDto,
     DiscountIn,
@@ -484,10 +485,7 @@ class HoursApprovals:
         self._require_enabled()
         if not self.engine.policy.credit_allowed:
             raise BusinessRuleViolation("Credit is not allowed by tenant policy", code="CREDIT_NOT_ALLOWED")
-        if self._customer(body.customer_id).kind is CustomerKind.WALK_IN:
-            raise BusinessRuleViolation(
-                "Credit is for registered customers; register the customer first", code="WALK_IN_NO_CREDIT"
-            )
+        self._customer(body.customer_id)  # recorded walk-ins may have credit too (owner decision, 2026-12-01)
         evidence = require_evidence(self._s, self.engine.policy.credit_evidence_required, body.evidence_attachment_ids)
         row = CreditArrangement(
             id=uuid.uuid4(),
@@ -515,6 +513,68 @@ class HoursApprovals:
             "tenant.hours.credit_approve",
             f"Credit arrangement of {row.currency} {row.limit_amount} to approve",
         )
+        return dto
+
+    def set_credit_limit(self, body: CreditLimitSetIn) -> CreditArrangementDto:
+        """The owner's limit takes effect at once (tenant.credit_limit.set; no second approver, by the owner's
+        decision). Approved arrangements in effect today or later for the same customer and currency are revoked
+        and replaced; everything is audited and posted to the adjustments ledger like an approved proposal."""
+        self._require_enabled()
+        if not self.engine.policy.credit_allowed:
+            raise BusinessRuleViolation("Credit is not allowed by tenant policy", code="CREDIT_NOT_ALLOWED")
+        self._customer(body.customer_id)  # recorded walk-ins may have credit too (owner decision, 2026-12-01)
+        currency = currency_or_default(self._s, self._tid, body.currency)
+        today = self._now.date()
+        replaced = (
+            self._s.execute(
+                select(CreditArrangement)
+                .where(
+                    CreditArrangement.customer_id == body.customer_id,
+                    CreditArrangement.currency == currency,
+                    CreditArrangement.status == ProposalStatus.APPROVED,
+                    or_(CreditArrangement.effective_to.is_(None), CreditArrangement.effective_to >= today),
+                )
+                .with_for_update()
+            )
+            .scalars()
+            .all()
+        )
+        for old in replaced:
+            self.revoke_proposal(
+                CreditArrangement,
+                old.id,
+                f"Replaced by a credit limit of {currency} {body.limit_amount} set by the owner",
+            )
+        note = "Set by the owner without a second approver"
+        row = CreditArrangement(
+            id=uuid.uuid4(),
+            tenant_id=self._tid,
+            customer_id=body.customer_id,
+            limit_amount=body.limit_amount,
+            currency=currency,
+            effective_from=today,
+            effective_to=None,
+            reason=body.reason,
+            status=ProposalStatus.APPROVED,
+            proposed_by=self._ctx.user_id,
+            proposed_at=self._now,
+            decided_by=self._ctx.user_id,
+            decided_at=self._now,
+            decision_note=note,
+            evidence_attachment_ids=[],
+        )
+        self._s.add(row)
+        self._s.flush()
+        dto = CreditArrangementDto.model_validate(row)
+        self._record(
+            "hours.arrangement.set_by_owner",
+            "credit_arrangement",
+            row.id,
+            None,
+            dto.model_dump(mode="json"),
+            body.reason,
+        )
+        self._post_credit(row, AdjustmentEntryStatus.APPROVED, note)
         return dto
 
     def update_credit(self, row_id: uuid.UUID, body: CreditArrangementUpdateIn) -> CreditArrangementDto:

@@ -179,6 +179,16 @@ class CreditArrangementIn(BaseModel):
         return self
 
 
+class CreditLimitSetIn(BaseModel):
+    """The owner sets a customer's credit limit, in effect from today with no end date, without a second approver.
+    It replaces any approved arrangement in effect or starting later (those are revoked)."""
+
+    customer_id: uuid.UUID
+    limit_amount: PositiveAmount
+    currency: CurrencyCode | None = Field(default=None, description="Defaults to the tenant currency")
+    reason: Reason
+
+
 class CreditArrangementUpdateIn(BaseModel):
     limit_amount: PositiveAmount
     effective_from: date

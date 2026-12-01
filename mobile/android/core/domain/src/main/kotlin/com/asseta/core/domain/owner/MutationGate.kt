@@ -13,6 +13,9 @@ enum class OwnerAction(val permission: String) {
     /** ADR-008: make a credit sale's hours usable within the customer's credit arrangement (never the recorder). */
     ACTIVATE_CREDIT("tenant.hours.credit_activate"),
 
+    /** The owner sets a customer's credit limit at once, without a second approver (owner-only permission). */
+    SET_CREDIT_LIMIT("tenant.credit_limit.set"),
+
     /** ADR-008: record a payment (full or part) of a credit invoice. */
     RECORD_INVOICE_PAYMENT("tenant.hours.invoice_payment"),
 

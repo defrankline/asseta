@@ -99,6 +99,13 @@ struct OwnerShellApprovalsParityTests {
         #expect(ApprovalsTexts.creditRefusal("CREDIT_LIMIT_EXCEEDED", fallback: "x") == "This would take the customer over their credit limit.")
         #expect(ApprovalsTexts.creditRefusal("OTHER", fallback: "x") == "x")
         #expect(OwnerAPI.customerCreditExposure(Self.me).path.hasSuffix("/customers/\(Self.me.uuidString.lowercased())/credit-exposure"))
+        // The owner can fix a missing or too low limit in the app: 40 h at 95,000 adds 3,800,000 to what is owed.
+        #expect(ApprovalsTexts.limitFixes("NO_CREDIT_ARRANGEMENT") && ApprovalsTexts.limitFixes("CREDIT_LIMIT_EXCEEDED"))
+        #expect(!ApprovalsTexts.limitFixes("SEGREGATION_OF_DUTIES"))
+        #expect(CreditSales.approvalValue(p) == 3_800_000)
+        #expect(CreditSales.neededLimit(p, exposure: 650_000) == 4_450_000)
+        let set = try OwnerAPI.setCreditLimit(customer: Self.me, amount: 4_450_000, currency: "TZS")
+        #expect(set.path.hasSuffix("/credit-arrangements/owner-limit"))
     }
 
     @Test func rejectCreditAsksAReasonAndExplainsRefusals() throws {

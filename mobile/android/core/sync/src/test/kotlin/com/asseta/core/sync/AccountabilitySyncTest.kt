@@ -244,11 +244,11 @@ class AccountabilitySyncTest : SyncTestBase() {
     }
 
     @Test
-    fun aWalkInCannotBuyOnCredit() = runBlocking {
+    fun aWalkInMayBuyOnCredit() = runBlocking {
         fake.capabilities = fake.capabilities.orEmpty() + SyncCapabilities.OP_HOURS_SALE_CREDIT
         synced()
         val walkIn = sale(walkIn = true, method = PaymentMethod.CREDIT).copy(creditAllowed = true)
-        assertTrue(AccountabilityMessages.CREDIT_WALK_IN in (accountability.hoursSale(walkIn) as FinanceResult.Invalid).messages)
+        assertFalse(accountability.hoursSale(walkIn) is FinanceResult.Invalid)
     }
 
     @Test

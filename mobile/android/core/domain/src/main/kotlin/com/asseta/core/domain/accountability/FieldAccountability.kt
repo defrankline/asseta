@@ -179,14 +179,15 @@ data class FieldAccess(
         get() = sellHours && supports(SyncCapabilities.OP_HOURS_SALE_CREDIT) && (hours?.fieldCreditSales == true || can(HOURS_CREDIT_ACTIVATE))
 
     /**
-     * The payment methods the sale form offers: Cash always; Bank and Mobile money per policy; Credit for registered
-     * customers only ([walkIn]: a new walk-in or an existing customer of kind WALK_IN).
+     * The payment methods the sale form offers: Cash always; Bank and Mobile money per policy; Credit per policy for
+     * every recorded customer, walk-ins included (owner decision 2026-12-01: a credit sale always records the customer).
      */
+    @Suppress("UNUSED_PARAMETER")
     fun saleMethods(walkIn: Boolean): List<PaymentMethod> = PaymentMethod.entries.filter {
         when (it) {
             PaymentMethod.CASH -> true
             PaymentMethod.BANK, PaymentMethod.MOBILE_MONEY -> noncashPayments
-            PaymentMethod.CREDIT -> creditSales && !walkIn
+            PaymentMethod.CREDIT -> creditSales
         }
     }
 
@@ -327,8 +328,8 @@ data class HoursSaleDraft(
     /** The chosen existing customer is a walk-in (sync `kind` WALK_IN): like a new walk-in, never on credit. */
     val customerWalkIn: Boolean = false,
 ) {
-    /** A walk-in customer, new or already on record: credit is for registered customers only. */
-    val noCredit: Boolean get() = walkIn || (customerWalkIn && !customerId.isNullOrBlank())
+    /** Walk-in customers (new or on record) may buy on credit too since 2026-12-01; kept for callers. */
+    val noCredit: Boolean get() = false
 }
 
 /** A checked payment part (`PurchasePaymentIn`). */

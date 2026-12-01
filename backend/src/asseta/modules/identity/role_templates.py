@@ -203,6 +203,7 @@ DECISION_PERMISSIONS = frozenset(
         "tenant.adjustment.decide",
         "tenant.approval.expense",
         "tenant.case.resolve",
+        "tenant.credit_limit.set",
         "tenant.finance.adjustment_approve",
         "tenant.finance.retention_approve",
         "tenant.finance.variance_close",

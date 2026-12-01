@@ -56,7 +56,8 @@ public struct FieldAccess: Sendable, Equatable {
             && (hours?.fieldCreditSales == true || can(MachineReportPermission.creditActivate))
     }
     /// The methods offered for a sale to a registered customer (`walkIn` false) or a walk-in (never credit).
-    public func saleMethods(walkIn: Bool) -> [String] { saleMethods + (creditSales && !walkIn ? ["CREDIT"] : []) }
+    /// Credit per policy for every recorded customer, walk-ins included (owner decision 2026-12-01).
+    public func saleMethods(walkIn _: Bool) -> [String] { saleMethods + (creditSales ? ["CREDIT"] : []) }
     /// ADR-008 machine reports (OP_MACHINE_REPORT, `tenant.machine_report.submit`).
     public var machineReport: Bool { supports(SyncCapability.machineReport) && can(MachineReportPermission.submit) }
     /// Payments of credit invoices in the field (OP_CREDIT_INVOICE_PAYMENT, `tenant.hours.invoice_payment`).
@@ -248,7 +249,6 @@ public enum AccountabilityRules {
             let reference = trimmed(line.reference, max: maxReference)
             if line.method == "CREDIT" {
                 if !creditAllowed { add(MachineReportTexts.saleErrCreditOff) }
-                if d.walkIn || customerWalkIn { add(MachineReportTexts.saleErrCreditWalkIn) }
                 return amount.map { PaymentPart(method: line.method, amount: $0, reference: nil) }
             }
             if line.method != "CASH" {
@@ -297,7 +297,7 @@ public enum AccountabilityRules {
         }
         // A credit part that may not be sold turns into "change payment n to cash" (as Android).
         let credit = numbers { $0.method == "CREDIT" }
-        if !creditAllowed || d.walkIn || customerWalkIn {
+        if !creditAllowed {
             if !credit.isEmpty { todo.append(T.hoursTodoCash(credit)) }
         } else if credit.count > 1 {
             todo.append(MachineReportTexts.saleTodoOneCredit)
@@ -465,10 +465,6 @@ extension FieldRecorder {
             let json = entity.flatMap { try? JSONValue.parse($0.json) }
             let active = json?["is_active"]?.boolValue != false
             guard entity != nil, active else { throw FieldRecorderError.notAllowed(FieldAccountabilityTexts.customerGone) }
-            // A walk-in customer never buys on credit (the server refuses it as WALK_IN_NO_CREDIT).
-            if json?["kind"]?.stringValue == CustomerKind.walkIn, draft.payments.contains(where: { $0.method == "CREDIT" }) {
-                throw FieldRecorderError.invalid(MachineReportTexts.saleErrCreditWalkIn)
-            }
         }
         guard let machineID = draft.machineID, try store.syncState.entity(type: "machine", id: machineID, tenantID: tenantID) != nil else {
             throw FieldRecorderError.notAllowed(FieldAccountabilityTexts.machineMissing)

@@ -525,17 +525,49 @@ def test_offline_walk_in_purchase_is_applied_exactly_once(api: Api) -> None:
     assert p["source"] == "SYNC" and p["status"] == "AWAITING_PAYMENT"  # offline never bypasses verification
 
 
-def test_only_registered_customers_buy_on_credit(api: Api) -> None:
+def test_recorded_walk_in_customers_may_buy_on_credit(api: Api) -> None:
     f = _setup(api)
     p = purchase(api, f.manager, f, "3", walk_in={"name": "Roadside customer", "phone": "+255700000009"})
     walk_in_id = p["customer_id"]
-    # No credit limit for a walk-in customer, and no hours activated on credit for one.
-    limit = f.manager.post(
-        "/api/v1/tenant/credit-arrangements",
-        {"customer_id": walk_in_id, "limit_amount": str(5 * RATE), "effective_from": "2026-01-01", "reason": "Trust"},
+    # A walk-in is recorded with a name and phone, so it can get a credit limit and hours on credit like anyone.
+    limit = f.owner.post(
+        "/api/v1/tenant/credit-arrangements/owner-limit",
+        {"customer_id": walk_in_id, "limit_amount": str(5 * RATE), "reason": "Known contractor"},
     )
-    assert limit.status_code == 422 and _code(limit) == "WALK_IN_NO_CREDIT", limit.text
+    assert limit.status_code == 201, limit.text
     activation = f.accountant.post(
         f"/api/v1/tenant/hours-purchases/{p['id']}/credit-activations", {"hours": "2", "reason": "Trusted"}
     )
-    assert activation.status_code == 422 and _code(activation) == "WALK_IN_NO_CREDIT", activation.text
+    assert activation.status_code == 200, activation.text
+
+
+def test_owner_sets_a_credit_limit_at_once_and_a_new_one_replaces_it(api: Api) -> None:
+    f = _setup(api)
+    p = purchase(api, f.manager, f, "10")
+    url = "/api/v1/tenant/credit-arrangements/owner-limit"
+    body = {"customer_id": f.customer_id, "limit_amount": str(5 * RATE), "reason": "Set from the approvals list"}
+    # Owner only: a manager (who may propose and approve others' proposals) cannot skip the second approver.
+    assert f.manager.post(url, body).status_code == 403
+    first = f.owner.post(url, body)
+    assert first.status_code == 201, first.text
+    assert first.json()["status"] == "APPROVED" and first.json()["effective_from"] == api.clock.now.date().isoformat()
+    ok = f.owner.post(
+        f"/api/v1/tenant/hours-purchases/{p['id']}/credit-activations", {"hours": "4", "reason": "Owner ok"}
+    )
+    assert ok.status_code == 200, ok.text
+    over = f.owner.post(
+        f"/api/v1/tenant/hours-purchases/{p['id']}/credit-activations", {"hours": "2", "reason": "Owner ok"}
+    )
+    assert over.status_code == 422 and _code(over) == "CREDIT_LIMIT_EXCEEDED"
+
+    # Raising it replaces the old limit: one approved arrangement, the old one revoked.
+    second = f.owner.post(url, {**body, "limit_amount": str(10 * RATE)})
+    assert second.status_code == 201, second.text
+    rows = f.owner.get(f"/api/v1/tenant/credit-arrangements?customer_id={f.customer_id}").json()["items"]
+    assert sorted(r["status"] for r in rows) == ["APPROVED", "REVOKED"]
+    exposure = f.owner.get(f"/api/v1/tenant/customers/{f.customer_id}/credit-exposure").json()
+    assert Decimal(exposure["limit_amount"]) == 10 * RATE and Decimal(exposure["available"]) == 6 * RATE
+    more = f.owner.post(
+        f"/api/v1/tenant/hours-purchases/{p['id']}/credit-activations", {"hours": "6", "reason": "Owner ok"}
+    )
+    assert more.status_code == 200, more.text

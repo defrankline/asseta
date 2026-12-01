@@ -560,10 +560,6 @@ class HoursService:
             )
         if not policy.credit_allowed or ActivationBasis.CREDIT not in policy.activation_basis:
             raise BusinessRuleViolation("Credit is switched off by tenant policy", code="CREDIT_NOT_ALLOWED")
-        if body.walk_in is not None:
-            raise BusinessRuleViolation(
-                "A walk-in customer cannot buy on credit; register the customer first", code="WALK_IN_NO_CREDIT"
-            )
 
     def create_purchase(self, body: HoursPurchaseIn, source: str = "API") -> HoursPurchaseDto:
         if body.client_id is not None:
@@ -602,10 +598,6 @@ class HoursService:
             if not site.is_active:
                 raise BusinessRuleViolation("Job site is deactivated", code="SITE_INACTIVE")
         credit_line = body.credit_part()
-        if credit_line is not None and customer.kind is CustomerKind.WALK_IN:
-            raise BusinessRuleViolation(
-                "A walk-in customer cannot buy on credit; register the customer first", code="WALK_IN_NO_CREDIT"
-            )
         card, discount, pct, effective_rate, amount = self._price(machine, customer.id, body.hours)
         parts = body.payment_parts()
         paid = sum((p.amount or amount for p in parts), Decimal(0))

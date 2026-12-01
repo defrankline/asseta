@@ -36,6 +36,8 @@ public struct OwnerFeatures: Equatable, Sendable {
     public var reportsApprove: Bool { permissions.contains(MachineReportPermission.approve) }
     /// Approve the credit part of an order (`tenant.hours.credit_activate`).
     public var creditActivate: Bool { customerHours && permissions.contains(MachineReportPermission.creditActivate) }
+    /// Set a customer's credit limit at once from a refused credit sale (`tenant.credit_limit.set`, owner only).
+    public var creditLimitSet: Bool { customerHours && permissions.contains(MachineReportPermission.creditLimitSet) }
     /// Record a payment of a credit invoice (`tenant.hours.invoice_payment`).
     public var invoicePayment: Bool { customerHours && permissions.contains(MachineReportPermission.invoicePayment) }
     /// Fuel is on for the company (`FUEL` not switched off): off hides every fuel entry.

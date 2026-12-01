@@ -211,11 +211,8 @@ class HoursSaleViewModel(field: FieldGraph, tenantId: String, permissions: Set<S
     fun draft(f: HoursSaleForm = form.value, a: FieldAccess? = access.value): HoursSaleDraft =
         f.draft().copy(customerWalkIn = !f.walkIn && isWalkInCustomer(f.customerId))
 
-    /** Choosing a customer; a walk-in already on record never buys on credit, so a credit line turns back into cash. */
-    fun selectCustomer(id: String?) = edit { f ->
-        val walkIn = isWalkInCustomer(id)
-        f.copy(customerId = id, payments = if (walkIn) f.payments.map { l -> if (l.method == PaymentMethod.CREDIT) l.copy(method = PaymentMethod.CASH) else l } else f.payments)
-    }
+    /** Choosing a customer (walk-ins on record may buy on credit like anyone). */
+    fun selectCustomer(id: String?) = edit { f -> f.copy(customerId = id) }
 
     fun edit(change: (HoursSaleForm) -> HoursSaleForm) {
         form.update { change(it).following(prices.value) }

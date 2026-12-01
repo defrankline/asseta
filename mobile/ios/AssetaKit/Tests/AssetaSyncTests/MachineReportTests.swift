@@ -183,7 +183,7 @@ struct MachineReportTests {
         let field = FieldAccess(capabilities: caps, permissions: AccountabilityTests.permissions, hours: policyOn)
         #expect(field.creditSales)
         #expect(field.saleMethods(walkIn: false) == ["CASH", "BANK", "MOBILE_MONEY", "CREDIT"])
-        #expect(field.saleMethods(walkIn: true) == ["CASH", "BANK", "MOBILE_MONEY"])
+        #expect(field.saleMethods(walkIn: true) == ["CASH", "BANK", "MOBILE_MONEY", "CREDIT"])
         #expect(!FieldAccess(capabilities: caps, permissions: AccountabilityTests.permissions, hours: policyOff).creditSales)
         let office = AccountabilityTests.permissions.union([MachineReportPermission.creditActivate])
         #expect(FieldAccess(capabilities: caps, permissions: office, hours: policyOff).creditSales)
@@ -239,10 +239,9 @@ struct MachineReportTests {
         var walkIn = d
         walkIn.walkIn = true
         walkIn.walkInName = "Asha"
-        guard case let .failure(w) = AccountabilityRules.hoursSale(walkIn, walkInAllowed: true, creditAllowed: true) else {
-            Issue.record("walk-in credit accepted"); return
+        if case let .failure(w) = AccountabilityRules.hoursSale(walkIn, walkInAllowed: true, creditAllowed: true) {
+            #expect(!w.messages.contains(MachineReportTexts.saleErrCreditWalkIn))  // walk-ins may buy on credit
         }
-        #expect(w.messages.contains(MachineReportTexts.saleErrCreditWalkIn))
         var twice = d
         twice.payments.append(PaymentLine(method: "CREDIT", amountText: "1"))
         guard case let .failure(t) = AccountabilityRules.hoursSale(twice, walkInAllowed: true, creditAllowed: true) else {

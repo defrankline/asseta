@@ -17,6 +17,12 @@ CREDIT_PROPOSE = requires("tenant.hours.credit", S.TENANT, "Propose, edit and wi
 CREDIT_APPROVE = requires(
     "tenant.hours.credit_approve", S.TENANT, "Approve, reject or revoke credit arrangements (not your own)"
 )
+# Owner only: no non-owner template includes "tenant.credit_limit." and it is an approver-controlled permission.
+CREDIT_LIMIT_SET = requires(
+    "tenant.credit_limit.set",
+    S.TENANT,
+    "Set a customer's credit limit at once, without a second approver (owner decision, audited)",
+)
 CREDIT_ACTIVATE = requires(
     "tenant.hours.credit_activate", S.TENANT, "Activate purchased hours on credit within an approved arrangement"
 )

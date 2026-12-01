@@ -14,9 +14,10 @@ struct OwnerApprovalsHubView: View {
     let push: (AnyHashable) -> Void
     @State private var filter: ApprovalFilter = .all
     @State private var busy: UUID?
-    @State private var creditError: (id: UUID, message: String)?
+    @State private var creditError: (id: UUID, message: String, canSetLimit: Bool)?
     @State private var message: String?
     @State private var rejecting: CreditSale?
+    @State private var settingLimit: CreditSale?
 
     var body: some View {
         let counts = queues.counts
@@ -53,6 +54,12 @@ struct OwnerApprovalsHubView: View {
         .task(id: model.changeTick) { await queues.reload(model) }
         .sheet(item: $rejecting) { sale in
             RejectCreditSheet(sale: sale) { reason in Task { await rejectCredit(sale.purchase, reason: reason) } }
+        }
+        .sheet(item: $settingLimit) { sale in
+            SetCreditLimitSheet(sale: sale, loadExposure: { customer in
+                guard let repository = model.repository else { throw CancellationError() }
+                return try await repository.send(OwnerAPI.customerCreditExposure(customer))
+            }) { amount in Task { await setLimitAndApprove(sale, amount: amount) } }
         }
     }
 
@@ -151,6 +158,13 @@ struct OwnerApprovalsHubView: View {
             }
             if let creditError, creditError.id == order.id {
                 Text(creditError.message).font(.system(size: 12)).foregroundStyle(Shell.badText)
+                // The owner fixes a missing or too low limit right here (owner-only permission; online only).
+                if creditError.canSetLimit,
+                   model.mutationBlock(permitted: model.features.creditLimitSet, showingCachedData: queues.credit.isFromCache) == nil {
+                    Button(ApprovalsTexts.setLimit) { if busy == nil { settingLimit = sale } }
+                        .font(.system(size: 14, weight: .semibold)).foregroundStyle(Shell.accent)
+                        .accessibilityIdentifier("approvals.credit.setLimit")
+                }
             }
         }
     }
@@ -255,12 +269,32 @@ struct OwnerApprovalsHubView: View {
             await queues.reload(model)
         } catch {
             let code = (error as? APIError)?.code
-            creditError = (order.id, ApprovalsTexts.creditRefusal(code, fallback: DecisionErrorText.message(for: error)))
+            creditError = (order.id, ApprovalsTexts.creditRefusal(code, fallback: DecisionErrorText.message(for: error)),
+                           ApprovalsTexts.limitFixes(code))
             model.handle(error)
             if ApprovalsTexts.creditReloads(code) || DecisionErrorText.needsReload(error) {
                 await queues.reload(model)
             }
         }
+    }
+
+    /// The owner sets the customer's credit limit (at once, no second approver), then approves the sale.
+    private func setLimitAndApprove(_ sale: CreditSale, amount: Decimal) async {
+        let order = sale.purchase
+        guard let repository = model.repository, busy == nil else { return }
+        busy = order.id
+        creditError = nil
+        do {
+            _ = try await repository.send(OwnerAPI.setCreditLimit(customer: order.customerID, amount: amount, currency: order.currency))
+        } catch {
+            let code = (error as? APIError)?.code
+            creditError = (order.id, ApprovalsTexts.limitSetRefusal(code, fallback: DecisionErrorText.message(for: error)), false)
+            model.handle(error)
+            busy = nil
+            return
+        }
+        busy = nil
+        await approveCredit(order)
     }
 
     /// Rejects the credit part with the reason given (owner decision), one Idempotency-Key per attempt.
@@ -276,7 +310,7 @@ struct OwnerApprovalsHubView: View {
             await queues.reload(model)
         } catch {
             let code = (error as? APIError)?.code
-            creditError = (order.id, ApprovalsTexts.creditRejectRefusal(code, fallback: DecisionErrorText.message(for: error)))
+            creditError = (order.id, ApprovalsTexts.creditRejectRefusal(code, fallback: DecisionErrorText.message(for: error)), false)
             model.handle(error)
             if ApprovalsTexts.creditRejectReloads(code) || DecisionErrorText.needsReload(error) {
                 await queues.reload(model)

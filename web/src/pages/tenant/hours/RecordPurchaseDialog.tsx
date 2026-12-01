@@ -188,9 +188,8 @@ function PaymentLineFields({
           SALE_METHOD_CHOICES[
             saleMethodChoice(
               nonCashAllowed,
-              // One credit line per sale, registered customers only.
+              // One credit line per sale; walk-ins (recorded with name and phone) may buy on credit too.
               creditOffered &&
-                values.customer_mode === 'EXISTING' &&
                 (line.method === 'CREDIT' || values.payments.every((l) => l.method !== 'CREDIT')),
             )
           ]
