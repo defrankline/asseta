@@ -21,7 +21,7 @@ from asseta.core.search import ilike_any
 from asseta.core.signals import sod_violation
 from asseta.modules.adjustments.models import AdjustmentEntryStatus, AdjustmentType, AdjustmentUnit
 from asseta.modules.adjustments.posting import AdjustmentPosting, post_adjustment
-from asseta.modules.customers.models import Customer
+from asseta.modules.customers.models import Customer, CustomerKind
 from asseta.modules.finance.common import currency_or_default
 from asseta.modules.finance.references import HOURS_TRANSFER, reference
 from asseta.modules.fleet.models import Machine, MachineStatus
@@ -484,7 +484,10 @@ class HoursApprovals:
         self._require_enabled()
         if not self.engine.policy.credit_allowed:
             raise BusinessRuleViolation("Credit is not allowed by tenant policy", code="CREDIT_NOT_ALLOWED")
-        self._customer(body.customer_id)
+        if self._customer(body.customer_id).kind is CustomerKind.WALK_IN:
+            raise BusinessRuleViolation(
+                "Credit is for registered customers; register the customer first", code="WALK_IN_NO_CREDIT"
+            )
         evidence = require_evidence(self._s, self.engine.policy.credit_evidence_required, body.evidence_attachment_ids)
         row = CreditArrangement(
             id=uuid.uuid4(),

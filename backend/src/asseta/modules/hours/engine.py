@@ -14,6 +14,7 @@ from asseta.core.errors import BusinessRuleViolation, NotFound
 from asseta.core.money import quantize
 from asseta.core.outbox import OutboxWriter
 from asseta.core.signals import sod_violation
+from asseta.modules.customers.models import Customer, CustomerKind
 from asseta.modules.finance.models import CustomerPayment, SettlementStatus
 from asseta.modules.hours.ledger import (
     ZERO,
@@ -201,6 +202,11 @@ class HoursEngine:
             raise BusinessRuleViolation("Credit activation is switched off by tenant policy", code="CREDIT_NOT_ALLOWED")
         if purchase.cancelled_at is not None:
             raise BusinessRuleViolation("The purchase is cancelled", code="PURCHASE_CANCELLED")
+        customer = self._s.get(Customer, purchase.customer_id)
+        if customer is not None and customer.kind is CustomerKind.WALK_IN:
+            raise BusinessRuleViolation(
+                "Credit is for registered customers; register the customer first", code="WALK_IN_NO_CREDIT"
+            )
         if self.rejected_credit_amount(purchase) > 0:
             raise BusinessRuleViolation("The credit of this order was rejected", code="CREDIT_REJECTED")
         if purchase.created_by is not None and purchase.created_by == self._actor.user_id:

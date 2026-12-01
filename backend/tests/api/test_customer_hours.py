@@ -523,3 +523,19 @@ def test_offline_walk_in_purchase_is_applied_exactly_once(api: Api) -> None:
     assert tuple(counts) == (1, 1, 1)
     p = f.owner.get("/api/v1/tenant/hours-purchases").json()["items"][0]
     assert p["source"] == "SYNC" and p["status"] == "AWAITING_PAYMENT"  # offline never bypasses verification
+
+
+def test_only_registered_customers_buy_on_credit(api: Api) -> None:
+    f = _setup(api)
+    p = purchase(api, f.manager, f, "3", walk_in={"name": "Roadside customer", "phone": "+255700000009"})
+    walk_in_id = p["customer_id"]
+    # No credit limit for a walk-in customer, and no hours activated on credit for one.
+    limit = f.manager.post(
+        "/api/v1/tenant/credit-arrangements",
+        {"customer_id": walk_in_id, "limit_amount": str(5 * RATE), "effective_from": "2026-01-01", "reason": "Trust"},
+    )
+    assert limit.status_code == 422 and _code(limit) == "WALK_IN_NO_CREDIT", limit.text
+    activation = f.accountant.post(
+        f"/api/v1/tenant/hours-purchases/{p['id']}/credit-activations", {"hours": "2", "reason": "Trusted"}
+    )
+    assert activation.status_code == 422 and _code(activation) == "WALK_IN_NO_CREDIT", activation.text
