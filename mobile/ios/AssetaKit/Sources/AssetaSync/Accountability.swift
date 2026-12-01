@@ -220,9 +220,11 @@ public enum AccountabilityRules {
     /// `noncashAllowed`: the tenant lets field staff record bank and mobile-money parts (CUSTOMER_HOURS
     /// `field_noncash_payments`); `price`: the offline total, which the parts may not exceed.
     /// `creditAllowed`: a CREDIT line may be recorded (``FieldAccess/creditSales``): registered customers only, at most one,
-    /// amount only (no reference).
+    /// amount only (no reference). `customerWalkIn`: the chosen existing customer is a walk-in (kind `WALK_IN`), who, like a
+    /// new walk-in, never buys on credit.
     public static func hoursSale(_ d: HoursSaleDraft, walkInAllowed: Bool, noncashAllowed: Bool = false,
-                                 price: HoursSalePrice = .hidden, creditAllowed: Bool = false) -> Check<HoursSaleValues> {
+                                 price: HoursSalePrice = .hidden, creditAllowed: Bool = false,
+                                 customerWalkIn: Bool = false) -> Check<HoursSaleValues> {
         var m: [String] = []
         var name: String?, phone: String?
         if d.walkIn {
@@ -246,7 +248,7 @@ public enum AccountabilityRules {
             let reference = trimmed(line.reference, max: maxReference)
             if line.method == "CREDIT" {
                 if !creditAllowed { add(MachineReportTexts.saleErrCreditOff) }
-                if d.walkIn { add(MachineReportTexts.saleErrCreditWalkIn) }
+                if d.walkIn || customerWalkIn { add(MachineReportTexts.saleErrCreditWalkIn) }
                 return amount.map { PaymentPart(method: line.method, amount: $0, reference: nil) }
             }
             if line.method != "CASH" {
@@ -268,9 +270,10 @@ public enum AccountabilityRules {
     /// Every rule of ``hoursSale(_:walkInAllowed:noncashAllowed:price:)`` that keeps Save off, as one plain line
     /// ("To save: enter the reference for payments 2 and 3."); nil when the sale can be saved (same as Android).
     public static func hoursSaleBlockers(_ d: HoursSaleDraft, walkInAllowed: Bool, noncashAllowed: Bool = false,
-                                         price: HoursSalePrice = .hidden, creditAllowed: Bool = false) -> String? {
+                                         price: HoursSalePrice = .hidden, creditAllowed: Bool = false,
+                                         customerWalkIn: Bool = false) -> String? {
         if case .success = hoursSale(d, walkInAllowed: walkInAllowed, noncashAllowed: noncashAllowed, price: price,
-                                     creditAllowed: creditAllowed) { return nil }
+                                     creditAllowed: creditAllowed, customerWalkIn: customerWalkIn) { return nil }
         typealias T = FieldAccountabilityTexts
         var todo: [String] = []
         if d.walkIn {
@@ -294,7 +297,7 @@ public enum AccountabilityRules {
         }
         // A credit part that may not be sold turns into "change payment n to cash" (as Android).
         let credit = numbers { $0.method == "CREDIT" }
-        if !creditAllowed || d.walkIn {
+        if !creditAllowed || d.walkIn || customerWalkIn {
             if !credit.isEmpty { todo.append(T.hoursTodoCash(credit)) }
         } else if credit.count > 1 {
             todo.append(MachineReportTexts.saleTodoOneCredit)
@@ -444,7 +447,7 @@ extension FieldRecorder {
     @discardableResult
     public func recordHoursSale(_ draft: HoursSaleDraft, walkInAllowed: Bool, cashHolderID: UUID?, evidence: [[StoredEvidence]],
                                 receivedAt: Date, clientID: UUID = UUID(), noncashAllowed: Bool = false,
-                                creditAllowed: Bool = false) throws -> ClientOperation {
+                                creditAllowed: Bool = false, replaces: UUID? = nil) throws -> ClientOperation {
         try requireCapability(SyncCapability.hoursPurchase)
         // A CREDIT line needs a server that takes it (else it would be refused as an unknown method).
         if draft.payments.contains(where: { $0.method == "CREDIT" }) { try requireCapability(SyncCapability.hoursSaleCredit) }
@@ -459,8 +462,13 @@ extension FieldRecorder {
         }
         if !draft.walkIn, let customer = draft.customerID {
             let entity = try store.syncState.entity(type: "customer", id: customer, tenantID: tenantID)
-            let active = entity.flatMap { try? JSONValue.parse($0.json) }?["is_active"]?.boolValue != false
+            let json = entity.flatMap { try? JSONValue.parse($0.json) }
+            let active = json?["is_active"]?.boolValue != false
             guard entity != nil, active else { throw FieldRecorderError.notAllowed(FieldAccountabilityTexts.customerGone) }
+            // A walk-in customer never buys on credit (the server refuses it as WALK_IN_NO_CREDIT).
+            if json?["kind"]?.stringValue == CustomerKind.walkIn, draft.payments.contains(where: { $0.method == "CREDIT" }) {
+                throw FieldRecorderError.invalid(MachineReportTexts.saleErrCreditWalkIn)
+            }
         }
         guard let machineID = draft.machineID, try store.syncState.entity(type: "machine", id: machineID, tenantID: tenantID) != nil else {
             throw FieldRecorderError.notAllowed(FieldAccountabilityTexts.machineMissing)
@@ -493,7 +501,8 @@ extension FieldRecorder {
                                                customerID: draft.walkIn ? nil : draft.customerID, walkIn: walkIn,
                                                jobSiteID: nil, note: values.note, payment: payment, payments: split ? parts : nil)
             return try enqueue(.hoursPurchase, entityType: "hours_purchase", entityID: clientID, payload: payload,
-                               dependsOn: [], attachments: locals.flatMap { $0 }.map { ($0, .evidenceUploads) }, createdAt: receivedAt)
+                               dependsOn: [], attachments: locals.flatMap { $0 }.map { ($0, .evidenceUploads) }, createdAt: receivedAt,
+                               replaces: replaces)
         }
     }
 

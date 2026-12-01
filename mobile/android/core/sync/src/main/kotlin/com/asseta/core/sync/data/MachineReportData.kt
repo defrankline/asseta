@@ -108,7 +108,8 @@ data class MachineReportView(
 
     /** Open credit invoices less what this phone already queued against them (balance never below 0). */
     fun openInvoices(): List<Pair<CreditInvoiceDto, BigDecimal>> = invoices.map { inv ->
-        val queued = invoicePayments.filter { it.payload.invoiceId == inv.id && it.status != ClientOperationStatus.ACKED && it.status != ClientOperationStatus.FAILED }
+        val queued = invoicePayments.filter { it.payload.invoiceId == inv.id && it.status != ClientOperationStatus.ACKED && it.status != ClientOperationStatus.FAILED &&
+            it.status != ClientOperationStatus.CONFLICT }
             .fold(BigDecimal.ZERO) { s, p -> s + (p.payload.amount.toBigDecimalOrNull() ?: BigDecimal.ZERO) }
         inv to ((inv.balance.toBigDecimalOrNull() ?: BigDecimal.ZERO) - queued).max(BigDecimal.ZERO)
     }.filter { it.second.signum() > 0 }

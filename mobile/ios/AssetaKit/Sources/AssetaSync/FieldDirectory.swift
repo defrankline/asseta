@@ -13,6 +13,17 @@ public struct OutboxItem: Sendable, Equatable, Identifiable {
     public let waitingFor: String?
     public var id: UUID { operation.id }
 
+    /// Why the server did not accept it, in plain words (never a raw code); nil for others.
+    public var problem: String? {
+        operation.status == .conflict || operation.status == .failed ? ConflictTexts.problem(operation) : nil
+    }
+
+    /// How a closed record was resolved ("Resolved by the office (Neema): …", "Sent again"); nil while open.
+    public var resolutionText: String? { ConflictTexts.resolution(operation) }
+
+    /// "Edit and send again" is offered (a form exists for it).
+    public var resend: ResendSource? { ResendSource(operation) }
+
     public var title: String {
         let type = OperationType(rawValue: operation.opType)
         if let type, let title = FieldAccountabilityTexts.operationTitle(type, payload: try? JSONValue.parse(operation.payloadJSON)) {
@@ -48,6 +59,21 @@ public struct SyncOverview: Sendable, Equatable {
     public let clockStatus: ClockStatus
     /// Unsynced work other accounts left on this phone: held until that account signs in again.
     public var heldAccounts: [HeldAccount] = []
+    /// Refused records the office resolved in the last 7 days, or that were sent again from this phone, newest first.
+    public var resolved: [OutboxItem] = []
+
+    /// How long a resolved record stays in the Resolved group.
+    public static let resolvedWindow: TimeInterval = 7 * 24 * 3600
+
+    /// The Resolved group: removed records stay hidden; resolutions older than ``resolvedWindow`` drop off.
+    public static func resolvedItems(_ closed: [ClientOperation], now: Date) -> [ClientOperation] {
+        closed.filter { op in
+            guard op.localMark != .removed else { return false }
+            if let r = op.resolution { return now.timeIntervalSince(r.resolvedAt) <= resolvedWindow }
+            return op.localMark == .sentAgain
+        }
+        .sorted { ($0.resolution?.resolvedAt ?? $0.createdAtDevice) > ($1.resolution?.resolvedAt ?? $1.createdAtDevice) }
+    }
 
     public var unsyncedCount: Int { counts.filter { $0.key != .acked }.values.reduce(0, +) }
 }
@@ -127,7 +153,9 @@ public struct FieldDirectory: Sendable {
             lastSuccessAt: date(SyncKey.lastSuccessAt), nextAttemptAt: date(SyncKey.nextSyncAt),
             consecutiveFailures: int(SyncKey.failures), serverClockSkewAlert: int(SyncKey.clockSkewAlert) == 1,
             offlineGrantUntil: offlineGrantUntil(), clockStatus: clockStatus(),
-            heldAccounts: try mine.map { try store.outbox.heldAccounts(tenantID: tenantID, excluding: $0) } ?? [])
+            heldAccounts: try mine.map { try store.outbox.heldAccounts(tenantID: tenantID, excluding: $0) } ?? [],
+            resolved: SyncOverview.resolvedItems(try store.outbox.closedOperations(tenantID: tenantID, owner: mine), now: clock.wallNow)
+                .map { OutboxItem(operation: $0, serverState: nil, waitingFor: nil) })
     }
 }
 

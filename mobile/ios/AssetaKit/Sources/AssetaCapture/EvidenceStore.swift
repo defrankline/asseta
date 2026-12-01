@@ -7,6 +7,13 @@ public struct StoredEvidence: Sendable, Equatable {
     public let sha256: String
     public let sizeBytes: Int64
     public let contentType: String
+
+    public init(fileName: String, sha256: String, sizeBytes: Int64, contentType: String) {
+        self.fileName = fileName
+        self.sha256 = sha256
+        self.sizeBytes = sizeBytes
+        self.contentType = contentType
+    }
 }
 
 public enum EvidenceError: Error, Equatable, Sendable {

@@ -92,7 +92,7 @@ struct SupervisorShellParityTests {
         let reports = FieldActivity.reportRows(reports: [], operations: ops, machineCode: { _ in "EX-01" })
         #expect(reports.map(\.title) == ["EX-01 report · 120 h", "EX-01 report"])
         #expect(reports.map(\.pill) == ["Waiting to sync", "Not synced"])
-        #expect(reports[1].extra == "This invoice is already paid. The payment is kept for review.")
+        #expect(reports[1].extra == "This invoice is already paid.")
         let recent = FieldActivity.recent(reports: [], operations: ops, machineCode: { _ in "EX-01" }, customerName: { _ in nil },
                                           money: { "\($0)" })
         #expect(recent.count == 4)
@@ -147,9 +147,9 @@ struct SupervisorShellParityTests {
         #expect(MachineReportTexts.saleBalance("270,000") == "Part paid · balance 270,000")
         #expect(MachineReportTexts.saleErrCreditOff == "Credit sales are recorded by the office.")
         #expect(FieldAccountabilityTexts.conflictText("CREDIT_SALES_NOT_ALLOWED")
-            == "Your company records credit sales at the office. The sale is kept for review.")
+            == "Your company records credit sales at the office.")
         #expect(FieldAccountabilityTexts.conflictText("PAYMENTS_EXCEED_TOTAL")
-            == "The payments add up to more than the sale. The sale is kept for review.")
+            == "The payments add up to more than the sale.")
     }
 
     @Test func sellHoursStatusTellsMoneyFromCredit() {

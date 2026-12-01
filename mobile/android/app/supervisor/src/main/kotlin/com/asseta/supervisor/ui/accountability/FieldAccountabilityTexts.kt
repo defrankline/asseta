@@ -106,6 +106,8 @@ object FieldAccountabilityTexts {
     const val SECTION_CUSTOMER = "Customer"
     const val REGISTERED = "Registered"
     const val WALK_IN = "Walk-in"
+    /** A customer in the sale's picker; a walk-in already on record is marked (never sold on credit). */
+    fun customerOption(name: String, walkIn: Boolean) = if (walkIn) "$name · walk-in" else name
     const val CUSTOMER = "Customer"
     const val CUSTOMER_EMPTY = "Customers appear here after a sync."
     const val WALK_IN_NAME = "Customer name"
@@ -436,10 +438,12 @@ object FieldAccountabilityTexts {
         "REMITTANCE_ACCOUNT_MISMATCH" -> "The account you chose does not match how the money was handed over. Record the handover again."
         "DEPOSIT_ACCOUNT_CURRENCY_MISMATCH" -> "The account you chose holds a different currency. Record the handover again with another account."
         // ADR-008: credit sales, machine reports and credit-invoice payments.
-        "CREDIT_SALES_NOT_ALLOWED" -> "Your company records credit sales at the office. The sale is kept for review."
-        "CREDIT_NOT_ALLOWED" -> "Your company does not sell on credit now. The sale is kept for review."
-        "WALK_IN_NO_CREDIT" -> "A walk-in customer cannot buy on credit. The sale is kept for review."
-        "PAYMENTS_EXCEED_TOTAL" -> "The payments add up to more than the sale. The sale is kept for review."
+        "CREDIT_SALES_NOT_ALLOWED" -> "Your company records credit sales at the office."
+        "CREDIT_NOT_ALLOWED" -> "Your company does not sell on credit now."
+        "WALK_IN_NO_CREDIT" -> "Credit is for registered customers. Change the payment to cash, bank or mobile money, or choose a registered customer."
+        "PAYMENTS_EXCEED_TOTAL" -> "The payments add up to more than the sale."
+        "DUPLICATE_PAYMENT_REFERENCE" ->
+            "This bank or mobile-money reference was already used on another payment. Check the slip, or leave the reference empty."
         else -> com.asseta.supervisor.ui.report.ReportTexts.conflict(code)
     }
 

@@ -18,9 +18,12 @@ public struct FieldCustomerDTO: Codable, Hashable, Sendable, Identifiable {
     public let paymentTermsDays: Int
     public let isActive: Bool
     public let version: Int
+    /// `REGISTERED` or `WALK_IN` (kept when the customer is written into the synced list); nil means registered.
+    public let kind: String?
 
     public init(id: UUID, code: String, name: String, taxID: String? = nil, contactName: String? = nil, contactPhone: String? = nil,
-                contactEmail: String? = nil, paymentTermsDays: Int = 30, isActive: Bool = true, version: Int = 1) {
+                contactEmail: String? = nil, paymentTermsDays: Int = 30, isActive: Bool = true, version: Int = 1,
+                kind: String? = nil) {
         self.id = id
         self.code = code
         self.name = name
@@ -31,10 +34,11 @@ public struct FieldCustomerDTO: Codable, Hashable, Sendable, Identifiable {
         self.paymentTermsDays = paymentTermsDays
         self.isActive = isActive
         self.version = version
+        self.kind = kind
     }
 
     enum CodingKeys: String, CodingKey {
-        case id, code, name, version
+        case id, code, name, version, kind
         case taxID = "tax_id", contactName = "contact_name", contactPhone = "contact_phone", contactEmail = "contact_email"
         case paymentTermsDays = "payment_terms_days", isActive = "is_active"
     }
@@ -51,6 +55,7 @@ public struct FieldCustomerDTO: Codable, Hashable, Sendable, Identifiable {
         paymentTermsDays = try c.decodeIfPresent(Int.self, forKey: .paymentTermsDays) ?? CustomerRules.defaultTerms
         isActive = try c.decodeIfPresent(Bool.self, forKey: .isActive) ?? true
         version = try c.decodeIfPresent(Int.self, forKey: .version) ?? 1
+        kind = try c.decodeIfPresent(String.self, forKey: .kind)
     }
 }
 

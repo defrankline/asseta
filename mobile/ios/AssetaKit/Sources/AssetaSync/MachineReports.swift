@@ -387,7 +387,7 @@ extension FieldRecorder {
     @discardableResult
     public func recordCreditInvoicePayment(_ invoice: OpenCreditInvoice, amountText: String, method: String, reference: String,
                                            note: String, evidence: [StoredEvidence], noncashAllowed: Bool, cashHolderID: UUID?,
-                                           receivedAt: Date, clientID: UUID = UUID()) throws -> ClientOperation {
+                                           receivedAt: Date, clientID: UUID = UUID(), replaces: UUID? = nil) throws -> ClientOperation {
         try requireCapability(SyncCapability.creditInvoicePayment)
         let checked: (amount: Decimal, reference: String?)
         switch CreditPaymentRules.check(amountText: amountText, balance: invoice.balance, method: method, reference: reference,
@@ -409,7 +409,7 @@ extension FieldRecorder {
                 note: AccountabilityRules.trimmed(note, max: AccountabilityRules.maxNote))
             return try enqueue(.creditInvoicePayment, entityType: "credit_invoice_payment", entityID: clientID, payload: payload,
                                dependsOn: [], attachments: locals.map { ($0, .evidenceUploads) }, createdAt: receivedAt,
-                               operationID: clientID)
+                               operationID: clientID, replaces: replaces)
         }
     }
 }

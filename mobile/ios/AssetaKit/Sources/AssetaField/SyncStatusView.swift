@@ -5,19 +5,24 @@ import AssetaStore
 import AssetaSync
 import SwiftUI
 
-/// Everything not yet synced: pending, rejected (with error code), conflicts (with the server's
-/// state) and items held because the subscription is read-only.
+/// Everything not yet synced: pending, rejected and conflicts (in plain words, with "Edit and send again" and "Remove
+/// from this phone"), items held because the subscription is read-only, and what the office resolved lately.
 struct SyncStatusView: View {
     let model: FieldModel
+    /// The refused record being corrected ("Edit and send again").
+    @State private var editing: ResendSource?
+    /// The refused record the supervisor asked to remove (confirmation shown).
+    @State private var removing: ClientOperation?
 
     var body: some View {
         List {
             summary
-            group("Needs attention: rejected", .failed, footer: "The server refused these. The original evidence stays on this phone. Retry after fixing the cause, or ask your administrator.")
-            group("Needs attention: conflicts", .conflict, footer: "The record changed on the server (for example a report was already waiting, or the machine was reassigned). Nothing was overwritten; your record is kept for review.")
+            group(ConflictTexts.rejectedTitle, .failed, footer: ConflictTexts.rejectedFooter)
+            group(ConflictTexts.conflictsTitle, .conflict, footer: ConflictTexts.conflictsFooter)
             group("Held: subscription read-only", .quarantined, footer: "Your company's subscription is read-only. These are kept by the server and re-sent automatically after reactivation.")
             group("Waiting to sync", .pending, footer: nil)
             group("Sending", .sent, footer: nil)
+            resolvedGroup
             ForEach(model.overview?.heldAccounts ?? [], id: \.subject) { held in
                 Section {
                     Text("\(held.count) item(s) not synced yet").font(.subheadline)
@@ -47,6 +52,27 @@ struct SyncStatusView: View {
         }
         .navigationTitle("Sync status")
         .refreshable { await model.sync(force: true) }
+        .alert(ConflictTexts.removeConfirm, isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } })) {
+            Button(ConflictTexts.cancel, role: .cancel) { removing = nil }
+            Button(ConflictTexts.removeAction, role: .destructive) {
+                if let op = removing { model.removeFromPhone(op) }
+                removing = nil
+            }
+        }
+        .fullScreenCover(item: Binding(get: { editing?.form == .hoursSale ? editing : nil }, set: { editing = $0 })) { source in
+            NavigationStack {
+                SellHoursView(model: model, close: { editing = nil }, resend: source)
+            }
+        }
+        .sheet(item: Binding(get: { editing?.form == .hoursSale ? nil : editing }, set: { editing = $0 })) { source in
+            switch source.form {
+            case .cashCollection: CashCollectionFormView(model: model, resend: source)
+            case .cashHandover: CashHandoverFormView(model: model, resend: source)
+            case .invoicePayment: InvoicePaymentFormView(model: model, invoiceID: nil, resend: source)
+            case .hoursSale: EmptyView()
+            }
+        }
+        .onChange(of: editing == nil) { _, closed in if closed { model.refresh() } }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button("Sync now") { Task { await model.sync(force: true) } }.disabled(model.isSyncing)
@@ -92,22 +118,55 @@ struct SyncStatusView: View {
                         }
                         Text(item.operation.createdAtDevice.formatted(date: .abbreviated, time: .standard))
                             .font(.caption).foregroundStyle(.secondary)
-                        if let code = item.operation.errorCode, status != .pending {
-                            // Plain words for the accountability conflicts (strings doc `field.conflict.*`).
-                            Text(FieldAccountabilityTexts.conflictText(code) ?? "\(code): \(item.operation.lastError ?? "")")
-                                .font(.caption).foregroundStyle(Palette.offline)
+                        if let problem = item.problem {
+                            // Plain words only: the mapped text, or the server's message without its code.
+                            Text(problem).font(.caption).foregroundStyle(Palette.offline)
                         }
-                        if let state = item.serverState { Text("Server state: \(state)").font(.caption.monospaced()) }
                         if let waiting = item.waitingFor { Text(waiting).font(.caption).foregroundStyle(.secondary) }
                         if status == .pending, let next = item.operation.nextAttemptAt, next > Date() {
                             Text("Retry after \(next.formatted(date: .omitted, time: .standard))").font(.caption)
                         }
-                        if status == .failed {
-                            Button("Retry") { model.retry(item.operation) }.font(.caption.bold())
+                        if status == .failed || status == .conflict {
+                            actions(item, status: status)
                         }
                     }
                 }
             } header: { Text("\(title) (\(items.count))") } footer: { footer.map(Text.init) }
+        }
+    }
+
+    /// Retry (rejected only), "Edit and send again" (where a form exists) and "Remove from this phone".
+    @ViewBuilder private func actions(_ item: OutboxItem, status: ClientOperationStatus) -> some View {
+        HStack(spacing: 16) {
+            if status == .failed {
+                Button("Retry") { model.retry(item.operation) }
+            }
+            if let source = item.resend {
+                Button(ConflictTexts.editAndSend) { editing = source }
+                    .accessibilityIdentifier("sync.resend")
+            }
+            Button(ConflictTexts.remove, role: .destructive) { removing = item.operation }
+                .accessibilityIdentifier("sync.remove")
+        }
+        .font(.caption.bold())
+        .buttonStyle(.borderless)
+        .padding(.top, 2)
+    }
+
+    /// Records the office resolved in the last 7 days, or that were sent again from this phone.
+    @ViewBuilder private var resolvedGroup: some View {
+        let items = model.overview?.resolved ?? []
+        if !items.isEmpty {
+            Section {
+                ForEach(items) { item in
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(item.title).font(.subheadline)
+                        Text(item.operation.createdAtDevice.formatted(date: .abbreviated, time: .standard))
+                            .font(.caption).foregroundStyle(.secondary)
+                        if let text = item.resolutionText { Text(text).font(.caption) }
+                    }
+                }
+            } header: { Text("\(ConflictTexts.resolvedTitle) (\(items.count))") } footer: { Text(ConflictTexts.resolvedFooter) }
         }
     }
 }

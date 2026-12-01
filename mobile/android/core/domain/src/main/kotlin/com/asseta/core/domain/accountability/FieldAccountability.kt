@@ -178,7 +178,10 @@ data class FieldAccess(
     val creditSales: Boolean
         get() = sellHours && supports(SyncCapabilities.OP_HOURS_SALE_CREDIT) && (hours?.fieldCreditSales == true || can(HOURS_CREDIT_ACTIVATE))
 
-    /** The payment methods the sale form offers: Cash always; Bank and Mobile money per policy; Credit for registered customers. */
+    /**
+     * The payment methods the sale form offers: Cash always; Bank and Mobile money per policy; Credit for registered
+     * customers only ([walkIn]: a new walk-in or an existing customer of kind WALK_IN).
+     */
     fun saleMethods(walkIn: Boolean): List<PaymentMethod> = PaymentMethod.entries.filter {
         when (it) {
             PaymentMethod.CASH -> true
@@ -321,7 +324,12 @@ data class HoursSaleDraft(
     val hoursText: String,
     val payments: List<PaymentLine>,
     val note: String,
-)
+    /** The chosen existing customer is a walk-in (sync `kind` WALK_IN): like a new walk-in, never on credit. */
+    val customerWalkIn: Boolean = false,
+) {
+    /** A walk-in customer, new or already on record: credit is for registered customers only. */
+    val noCredit: Boolean get() = walkIn || (customerWalkIn && !customerId.isNullOrBlank())
+}
 
 /** A checked payment part (`PurchasePaymentIn`). */
 data class PaymentPart(val method: PaymentMethod, val amount: BigDecimal, val reference: String?)
@@ -390,7 +398,7 @@ object AccountabilityRules {
             val reference = line.reference.trim().take(MAX_REFERENCE).ifEmpty { null }
             if (line.method == PaymentMethod.CREDIT) {
                 if (!creditAllowed) lineProblems += AccountabilityMessages.CREDIT_OFF
-                if (d.walkIn) lineProblems += AccountabilityMessages.CREDIT_WALK_IN
+                if (d.noCredit) lineProblems += AccountabilityMessages.CREDIT_WALK_IN
             } else if (line.method != PaymentMethod.CASH) {
                 if (!noncashAllowed) lineProblems += AccountabilityMessages.NONCASH_OFF
             }
@@ -435,7 +443,7 @@ object AccountabilityRules {
         if (!noncashAllowed) {
             numbers { it.method.needsReference }.takeIf { it.isNotEmpty() }?.let { todo += AccountabilityMessages.todoCash(it) }
         }
-        if (!creditAllowed || d.walkIn) {
+        if (!creditAllowed || d.noCredit) {
             numbers { it.method == PaymentMethod.CREDIT }.takeIf { it.isNotEmpty() }?.let { todo += AccountabilityMessages.todoCash(it) }
         } else if (d.payments.count { it.method == PaymentMethod.CREDIT } > 1) {
             todo += AccountabilityMessages.TODO_ONE_CREDIT

@@ -22,6 +22,7 @@ import org.robolectric.RobolectricTestRunner
  * v6 -> v7 adds the supervisor inbox table `inbox_record` (server copies of the supervisor's own records).
  * v7 -> v8 adds the nullable job request columns (`cancellation_reason`, `requested_by_staff_id`, `request_note`).
  * v9 -> v10 (ADR-008) drops the job, job-reading and work-log tables and the `job_id` columns, keeping unsynced work.
+ * v10 -> v11 adds the outbox columns for "Edit and send again", "Remove from this phone" and the office's resolutions.
  */
 @RunWith(RobolectricTestRunner::class)
 class MigrationTest {
@@ -387,6 +388,45 @@ class MigrationTest {
                 assertEquals(listOf("j"), ops.dispatchable("t", "u", 10).map { it.id })
                 room.evidenceDao().markAttachmentComplete("a1", "srv-1")
                 assertEquals(listOf("c", "j"), ops.dispatchable("t", "u", 10).map { it.id })
+            }
+        } finally {
+            room.close()
+        }
+    }
+
+    @Test
+    fun migrate10To11KeepsConflictsAndAddsResolutionColumns() {
+        helper.createDatabase(DB, 10).use { db ->
+            db.execSQL(
+                """INSERT INTO client_operation (id, tenant_id, op_type, entity_type, entity_id, payload_json, depends_on,
+                   created_at_device, status, attempt_count, last_error, server_revision, error_code, owner_sub) VALUES
+                   ('c', 't', 'HOURS_PURCHASE', 'hours_purchase', 'x', '{}', NULL, 1, 'CONFLICT', 1, 'm', NULL, 'WALK_IN_NO_CREDIT', 'u'),
+                   ('p', 't', 'EXPENSE', 'expense', 'y', '{}', NULL, 2, 'PENDING', 0, NULL, NULL, NULL, 'u')""",
+            )
+        }
+        helper.runMigrationsAndValidate(DB, 11, true).use { db ->
+            db.query("SELECT replaces, resent_as, closed_at, removed_locally, resolution_outcome, resolved_by_resend, error_code FROM client_operation WHERE id = 'c'").use { c ->
+                c.moveToFirst()
+                assertEquals(true, c.isNull(0) && c.isNull(1) && c.isNull(2) && c.isNull(4))
+                assertEquals(0, c.getInt(3))
+                assertEquals(0, c.getInt(5))
+                assertEquals("WALK_IN_NO_CREDIT", c.getString(6))
+            }
+        }
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val room = Room.databaseBuilder(context, AssetaDatabase::class.java, DB).allowMainThreadQueries()
+            .addMigrations(*AssetaMigrations.all(LEGACY)).build()
+        try {
+            runBlocking {
+                val ops = room.clientOperationDao()
+                assertEquals(listOf("c", "p"), ops.observeUnsynced("t", "u").first().map { it.id })
+                // Removed from this phone: out of the unsynced list and the counts, and not among the resolved ones.
+                assertEquals(1, ops.removeLocally("c", 5))
+                assertEquals(listOf("p"), ops.observeUnsynced("t", "u").first().map { it.id })
+                assertEquals(emptyList<String>(), ops.observeClosed("t", "u", 0).first().map { it.id })
+                // A pending operation can never be removed or closed.
+                assertEquals(0, ops.removeLocally("p", 5))
+                assertEquals(0, ops.applyResolution("p", "DISMISSED", "r", 5, null, false))
             }
         } finally {
             room.close()

@@ -255,7 +255,12 @@ class CashFormViewModel(
     private val tenantId: String,
     kind: String,
     private val permissions: Set<String> = emptySet(),
+    /** "Edit and send again" on a conflicted or refused collection / handover: prefilled from it, replaced on save. */
+    private val resendOf: String? = null,
 ) : ViewModel() {
+    /** The server's problem with the record being sent again, in plain words (null on a new record). */
+    val problem = MutableStateFlow<String?>(null)
+    private var prefilled = false
     private val clientId = UUID.randomUUID().toString()
     /** Shared by every part of a split handover (generated once per visit). */
     private val splitId = UUID.randomUUID().toString()
@@ -303,14 +308,25 @@ class CashFormViewModel(
     val me = MutableStateFlow<String?>(null)
 
     init {
-        viewModelScope.launch { repo.baseCurrency(tenantId)?.let { c -> form.update { it.copy(currency = c) } } }
+        viewModelScope.launch { repo.baseCurrency(tenantId)?.let { c -> form.update { if (prefilled && it.currency.isNotEmpty()) it else it.copy(currency = c) } } }
+        resendOf?.let { id ->
+            viewModelScope.launch {
+                val source = field.resend.load(id) ?: return@launch
+                problem.value = com.asseta.supervisor.ui.FieldTexts.problem(source.errorCode, source.operation.lastError)
+                prefilled = true
+                form.update { f ->
+                    if (f.kind == COLLECTION) com.asseta.supervisor.ui.ResendPrefill.cashCollection(source.payload, f)
+                    else com.asseta.supervisor.ui.ResendPrefill.cashHandover(source.payload, com.asseta.supervisor.ui.ResendPrefill.photos(source.photos), f)
+                }
+            }
+        }
         viewModelScope.launch {
             me.value = field.accountability.myStaffId(tenantId)
             val access = field.accountability.access(tenantId, permissions)
             remittance.value = RemittanceAccess(access.remittanceDetails, access.remittanceRequirements, access.depositAccounts,
                 access.collectionLink, access.collectionLinkRequired, access.partialReason)
             defaultMethod = access.defaultRemittanceMethod
-            form.update { f -> if (f.depositAccountId == null && !f.split) f.copy(method = defaultMethod) else f }
+            form.update { f -> if (!prefilled && f.depositAccountId == null && !f.split) f.copy(method = defaultMethod) else f }
             if (access.recordForOthers) {
                 holders.value = com.asseta.supervisor.ui.accountability.custodianOptions(field.accountability.cache.value.custodians, me.value)
             }
@@ -346,10 +362,12 @@ class CashFormViewModel(
                 COLLECTION -> field.finance.cashCollection(
                     CashCollectionRequest(tenantId, clientId, f.customerId, f.amount, f.currency, f.reference, f.note, at, holder(),
                         purchaseId = f.purchaseId, purchaseOperationId = purchaseLinks.value.firstOrNull { it.id == f.purchaseId }?.operationId,
-                        linkRequired = remittance.value.linkRequired),
+                        linkRequired = remittance.value.linkRequired, replaces = resendOf),
                 )
                 HANDOVER if f.split -> field.finance.cashHandoverSplit(
-                    RemittanceForm.splitRequests(tenantId, splitId, f, at, holder(), remittance.value, partialMode()),
+                    // Sent again as a split: the first part replaces the old record.
+                    RemittanceForm.splitRequests(tenantId, splitId, f, at, holder(), remittance.value, partialMode())
+                        .mapIndexed { i, part -> if (i == 0) part.copy(replaces = resendOf) else part },
                 )
                 HANDOVER -> {
                     val r = remittance.value
@@ -359,7 +377,7 @@ class CashFormViewModel(
                         CashHandoverRequest(tenantId, clientId, f.amount, f.currency, "", f.note, at, holder(), details,
                             partialReason = f.partialReason.takeIf { mode != PartialReasonMode.NONE }.orEmpty(),
                             partialReasonId = f.partialReasonId.takeIf { mode != PartialReasonMode.NONE },
-                            partialReasonRequired = mode == PartialReasonMode.REQUIRED),
+                            partialReasonRequired = mode == PartialReasonMode.REQUIRED, replaces = resendOf),
                     )
                 }
                 else -> field.finance.fuelEvent(
@@ -393,6 +411,7 @@ fun CashFormScreen(vm: CashFormViewModel, onDone: () -> Unit) {
     val remittance by vm.remittance.collectAsStateWithLifecycle()
     val links by vm.purchaseLinks.collectAsStateWithLifecycle()
     val partialReasons by vm.partialReasons.collectAsStateWithLifecycle()
+    val problem by vm.problem.collectAsStateWithLifecycle()
     val editable = !save.saved && !save.saving
     // Recorders may record for another cash holder when the company allows it (operators hold cash without a login).
     val holderPicker: @Composable () -> Unit = {
@@ -403,6 +422,7 @@ fun CashFormScreen(vm: CashFormViewModel, onDone: () -> Unit) {
     }
     val now = System.currentTimeMillis()
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        problem?.let { com.asseta.supervisor.ui.NoticeCard(com.asseta.supervisor.ui.FieldTexts.RESEND_TITLE, it, isError = true) }
         when (form.kind) {
             CashFormViewModel.COLLECTION -> {
                 Section(null) {

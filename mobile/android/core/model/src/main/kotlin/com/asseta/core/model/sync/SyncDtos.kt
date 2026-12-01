@@ -117,7 +117,27 @@ data class ChangesDto(
     @SerialName("has_more") val hasMore: Boolean,
     val data: SyncData,
     @SerialName("policy_snapshots") val policySnapshots: List<PolicySnapshotDto>,
+    /** The caller's conflicted / refused operations resolved in the last 90 days (empty from older servers). */
+    @SerialName("resolved_operations") val resolvedOperations: List<ResolvedOperationDto> = emptyList(),
 )
+
+/** The office's (or the phone's own resend) outcome for one of the caller's conflicted or refused operations. */
+@Serializable
+data class ResolvedOperationDto(
+    @SerialName("operation_id") val operationId: String,
+    /** [DISMISSED] or [RECAPTURED]. */
+    val outcome: String,
+    val reason: String,
+    @SerialName("resolved_at") val resolvedAt: String,
+    @SerialName("resolved_by_name") val resolvedByName: String? = null,
+    /** Closed because the corrected record was sent again from a phone. */
+    @SerialName("by_resend") val byResend: Boolean = false,
+) {
+    companion object {
+        const val DISMISSED = "DISMISSED"
+        const val RECAPTURED = "RECAPTURED"
+    }
+}
 
 @Serializable
 data class OperationIn(
@@ -126,6 +146,8 @@ data class OperationIn(
     @SerialName("created_at_device") val createdAtDevice: String,
     @SerialName("depends_on") val dependsOn: List<String> = emptyList(),
     val payload: JsonObject,
+    /** The person's own conflicted / refused operation this corrected record replaces (closed as RECAPTURED on ACK). */
+    val replaces: String? = null,
 )
 
 @Serializable

@@ -30,8 +30,27 @@ public struct CustomerDTO: Codable, Hashable, Sendable, Identifiable {
     public let name: String
     /// Deltas carry deactivated customers with `is_active=false` (bootstrap ships active ones only).
     public let isActive: Bool?
+    /// `REGISTERED` or `WALK_IN`; nil (older servers) means registered.
+    public let kind: String?
 
-    enum CodingKeys: String, CodingKey { case id, code, name, isActive = "is_active" }
+    public init(id: UUID, code: String, name: String, isActive: Bool? = nil, kind: String? = nil) {
+        self.id = id
+        self.code = code
+        self.name = name
+        self.isActive = isActive
+        self.kind = kind
+    }
+
+    /// A walk-in customer (kind `WALK_IN`): never buys on credit.
+    public var isWalkIn: Bool { kind == CustomerKind.walkIn }
+
+    enum CodingKeys: String, CodingKey { case id, code, name, isActive = "is_active", kind }
+}
+
+/// `CustomerKind` of the contract.
+public enum CustomerKind {
+    public static let registered = "REGISTERED"
+    public static let walkIn = "WALK_IN"
 }
 
 // MARK: - Policy

@@ -27,7 +27,7 @@ struct OperationRow: View {
             Text(operation.createdAtDevice.formatted(date: .abbreviated, time: .standard))
                 .font(.caption).foregroundStyle(.secondary)
             if let code = operation.errorCode, operation.status != .pending {
-                Text(FieldAccountabilityTexts.conflictText(code) ?? "\(code): \(operation.lastError ?? "")").font(.caption).foregroundStyle(Palette.offline)
+                Text(ConflictTexts.problem(code: code, message: operation.lastError) ?? "").font(.caption).foregroundStyle(Palette.offline)
             }
         }
     }

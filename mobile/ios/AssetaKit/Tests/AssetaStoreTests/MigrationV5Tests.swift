@@ -44,20 +44,22 @@ struct MigrationV5Tests {
         let store = LocalStore(database: db)
         try store.adoptLegacyData(owner: legacy)
         try store.adoptLegacyData(owner: AccountIdentity(subject: "someone-else")) // idempotent: already owned
-        let migrated = try #require(try store.outbox.operation(id: op))
-        #expect(migrated.ownerSubject == legacy.subject)
-        #expect(migrated.ownerLabel == legacy.label)
+        #expect(try db.query("SELECT name FROM schema_migration ORDER BY version") { $0.string(0) }.last == "per_user_field_data")
         #expect(try store.attachments.attachment(id: file)?.ownerSubject == legacy.subject)
         #expect(try store.syncState.value(SyncStateStore.ownerKey, tenant: tenant.lowercased) == legacy.subject)
         #expect(try store.syncState.value("work_log_running.\(legacy.subject).\(job.lowercased)", tenant: tenant.lowercased)
             == #"{"x":1}"#)
+        // Today's outbox repository reads the later (additive) columns too.
+        #expect(try Migrator.asseta.migrate(db) == AssetaSchema.migrations.count)
+        let migrated = try #require(try store.outbox.operation(id: op))
+        #expect(migrated.ownerSubject == legacy.subject)
+        #expect(migrated.ownerLabel == legacy.label)
         // The same user keeps working: nothing is reset and the queued work is still sent.
         #expect(try !store.syncState.claim(tenantID: tenant, owner: legacy.subject))
         #expect(try store.syncState.value("cursor", tenant: tenant.lowercased) == "53")
         #expect(try store.outbox.readyToSend(tenantID: tenant, owner: legacy.subject, now: Date(), limit: 10).map(\.id) == [handover])
         #expect(try store.attachments.pendingUploads(tenantID: tenant, owner: legacy.subject, now: Date()).map(\.id) == [file])
         #expect(try store.outbox.readyToSend(tenantID: tenant, owner: "next-user", now: Date(), limit: 10).isEmpty)
-        #expect(try db.query("SELECT name FROM schema_migration ORDER BY version") { $0.string(0) }.last == "per_user_field_data")
     }
 
     @Test func withNobodySignedInTheWorkIsHeldForAnUnknownPreviousAccount() throws {

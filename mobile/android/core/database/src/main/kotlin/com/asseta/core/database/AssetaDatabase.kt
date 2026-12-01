@@ -31,6 +31,7 @@ import androidx.room.TypeConverters
         AutoMigration(from = 7, to = 8),
         AutoMigration(from = 8, to = 9),
         AutoMigration(from = 9, to = 10, spec = AssetaMigrations.V9ToV10::class),
+        AutoMigration(from = 10, to = 11),
     ],
 )
 @TypeConverters(Converters::class)
@@ -44,7 +45,7 @@ abstract class AssetaDatabase : RoomDatabase() {
     abstract fun inboxDao(): InboxDao
 
     companion object {
-        const val VERSION = 10
+        const val VERSION = 11
         const val FILE_NAME = "asseta.db"
     }
 }

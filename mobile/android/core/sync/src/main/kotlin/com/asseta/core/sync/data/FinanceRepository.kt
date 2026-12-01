@@ -40,7 +40,8 @@ import java.math.BigDecimal
 import java.time.Instant
 
 /** A synced customer usable in pickers (active only). */
-data class CustomerOption(val id: String, val code: String, val name: String, val contactName: String?)
+/** A customer for the pickers; [walkIn]: a walk-in customer (never buys on credit). */
+data class CustomerOption(val id: String, val code: String, val name: String, val contactName: String?, val walkIn: Boolean = false)
 
 /** One field-finance record of this device, derived from its outbox operation (the device's own copy). */
 data class FinanceRecord(
@@ -87,7 +88,7 @@ class FinanceRepository(
         db().fieldDataDao().observeReferences(tenantId, ServerDataWriter.KIND_CUSTOMER).map { rows ->
             rows.mapNotNull { runCatching { json.decodeFromString(CustomerDto.serializer(), it.json) }.getOrNull() }
                 .filter { it.isActive }
-                .map { CustomerOption(it.id, it.code, it.name, it.contactName) }
+                .map { CustomerOption(it.id, it.code, it.name, it.contactName, it.isWalkIn) }
                 .sortedBy { it.name.lowercase() }
         }
 

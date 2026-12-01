@@ -138,17 +138,21 @@ public enum SupervisorShellTexts {
     // Settings
     public static func version(_ version: String) -> String { "Asseta Supervisor \(version)" }
 
-    /// Server refusals of an hours sale or a credit-invoice payment kept for review (sync status, Inbox); nil for others.
+    /// Server refusals of an hours sale, a payment or a credit-invoice payment (sync status, Inbox); nil for others. No
+    /// "kept for review" tail: the sync status screen offers "Edit and send again" and "Remove from this phone".
     public static func conflict(_ code: String?) -> String? {
         switch code {
-        case "CREDIT_SALES_NOT_ALLOWED": "Your company records credit sales at the office. The sale is kept for review."
-        case "CREDIT_NOT_ALLOWED": "Your company does not sell on credit now. The sale is kept for review."
-        case "WALK_IN_NO_CREDIT": "A walk-in customer cannot buy on credit. The sale is kept for review."
-        case "PAYMENTS_EXCEED_TOTAL": "The payments add up to more than the sale. The sale is kept for review."
-        case "INVOICE_PAID": "This invoice is already paid. The payment is kept for review."
-        case "INVOICE_OVERPAYMENT": "The payment is more than the invoice still owes. It is kept for review."
-        case "INVOICE_CANCELLED": "This invoice was cancelled. The payment is kept for review."
-        case "INVOICE_NOT_FOUND": "This invoice is no longer on record. The payment is kept for review."
+        case "DUPLICATE_PAYMENT_REFERENCE":
+            "This bank or mobile-money reference was already used on another payment. Check the slip, or leave the reference empty."
+        case "WALK_IN_NO_CREDIT":
+            "Credit is for registered customers. Change the payment to cash, bank or mobile money, or choose a registered customer."
+        case "CREDIT_SALES_NOT_ALLOWED": "Your company records credit sales at the office."
+        case "CREDIT_NOT_ALLOWED": "Your company does not sell on credit now."
+        case "PAYMENTS_EXCEED_TOTAL": "The payments add up to more than the sale."
+        case "INVOICE_PAID": "This invoice is already paid."
+        case "INVOICE_OVERPAYMENT": "The payment is more than the invoice still owes."
+        case "INVOICE_CANCELLED": "This invoice was cancelled."
+        case "INVOICE_NOT_FOUND": "This invoice is no longer on record."
         case "PAYMENT_NOT_PERMITTED": "Bank and mobile-money payments are recorded by the office."
         default: nil
         }
@@ -218,7 +222,7 @@ extension FieldActivity {
             rows.append(RecentActivity(id: op.id, title: S.recentReport(code, hours > 0 ? hours : nil), at: op.createdAtDevice,
                                        detail: nil, pill: refused ? S.pillNotSynced : waiting ? S.pillWaiting : MachineReportTexts.awaitingApproval,
                                        tone: refused ? .bad : .waiting, machineID: p.machineID,
-                                       extra: refused ? (FieldAccountabilityTexts.conflictText(op.errorCode) ?? op.lastError) : nil))
+                                       extra: refused ? ConflictTexts.problem(op) : nil))
         }
         return rows.sorted { $0.at > $1.at }
     }

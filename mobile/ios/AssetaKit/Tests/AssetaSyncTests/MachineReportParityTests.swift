@@ -61,7 +61,7 @@ struct MachineReportParityTests {
         #expect(FieldAccountabilityTexts.conflictText("REPORT_PENDING")
             == "Another report on this machine waits for approval. Send this one after it is decided.")
         #expect(FieldAccountabilityTexts.conflictText("REASON_NOT_FOUND") == "A reason you chose is no longer in use. Redo the split.")
-        #expect(FieldAccountabilityTexts.conflictText("INVOICE_PAID") == "This invoice is already paid. The payment is kept for review.")
+        #expect(FieldAccountabilityTexts.conflictText("INVOICE_PAID") == "This invoice is already paid.")
         #expect(FieldAccountabilityTexts.conflictText("HOURS_NOT_AVAILABLE")
             == "A customer no longer has enough usable hours. Redo the split.")
         #expect(FieldAccountabilityTexts.conflictText("VALIDATION_FAILED") == nil)

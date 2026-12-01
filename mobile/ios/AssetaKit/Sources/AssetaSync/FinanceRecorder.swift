@@ -57,7 +57,7 @@ extension FieldRecorder {
                                      note: String?,
                                      custodianID: UUID? = nil, receivedAt: Date, purchaseID: UUID? = nil,
                                      purchaseOperationID: UUID? = nil, linkRequired: Bool = false,
-                                     clientID: UUID = UUID()) throws -> ClientOperation {
+                                     clientID: UUID = UUID(), replaces: UUID? = nil) throws -> ClientOperation {
         guard let customerID else { throw FieldRecorderError.invalid("Choose the customer who paid.") }
         if linkRequired && purchaseID == nil { throw FieldRecorderError.invalid(FieldAccountabilityTexts.collectionErrLink) }
         if purchaseID != nil && serverCapabilities()?.contains(SyncCapability.cashDetailsV2) != true {
@@ -75,7 +75,8 @@ extension FieldRecorder {
             note: FinanceRules.clean(note, max: 1000), staffMemberID: custodianID, purchaseID: purchaseID)
         // A purchase still in the outbox: the collection waits for it, so the server can resolve its client id.
         return try enqueue(.cashCollection, entityType: "cash_collection", entityID: clientID, payload: payload,
-                           dependsOn: purchaseOp.flatMap { $0.status == .acked ? nil : [$0.id] } ?? [], createdAt: receivedAt)
+                           dependsOn: purchaseOp.flatMap { $0.status == .acked ? nil : [$0.id] } ?? [], createdAt: receivedAt,
+                           replaces: replaces)
     }
 
     /// Cash handed to the office; CLAIMED until finance verifies it. `method` (only when the server announces
@@ -89,7 +90,7 @@ extension FieldRecorder {
                                    requirements: RemittanceRequirements = RemittanceRequirements(),
                                    evidence: [StoredEvidence] = [], partialReason: String? = nil, partialReasonID: UUID? = nil,
                                    partialReasonRequired: Bool = false, clientID: UUID = UUID(),
-                                   splitID: UUID? = nil, splitTotal: Decimal? = nil) throws -> ClientOperation {
+                                   splitID: UUID? = nil, splitTotal: Decimal? = nil, replaces: UUID? = nil) throws -> ClientOperation {
         let amount = try FinanceRules.amount(amountText)
         let code = try FinanceRules.currency(currency)
         let partial = FinanceRules.clean(partialReason, max: 1000)
@@ -123,7 +124,8 @@ extension FieldRecorder {
                 evidenceUploadIDs: method == nil ? nil : [], partialReason: partial, partialReasonID: partial == nil ? nil : partialReasonID,
                 splitID: splitID, splitTotal: splitID == nil ? nil : splitTotal)
             return try enqueue(.cashHandover, entityType: "cash_handover", entityID: clientID, payload: payload,
-                               dependsOn: [], attachments: locals.map { ($0, .evidenceUploads) }, createdAt: handedAt)
+                               dependsOn: [], attachments: locals.map { ($0, .evidenceUploads) }, createdAt: handedAt,
+                               replaces: replaces)
         }
     }
 
@@ -135,7 +137,8 @@ extension FieldRecorder {
     public func recordSplitHandover(_ parts: [SplitHandoverPart], currency: String, note: String?, custodianID: UUID? = nil,
                                     handedAt: Date, requirements: RemittanceRequirements = RemittanceRequirements(),
                                     partialReason: String? = nil, partialReasonID: UUID? = nil,
-                                    partialReasonRequired: Bool = false, splitID: UUID = UUID()) throws -> [ClientOperation] {
+                                    partialReasonRequired: Bool = false, splitID: UUID = UUID(),
+                                    replaces: UUID? = nil) throws -> [ClientOperation] {
         guard parts.count >= SplitHandover.minParts else { throw FieldRecorderError.invalid(FieldAccountabilityTexts.splitErrParts) }
         guard serverCapabilities()?.contains(SyncCapability.remittanceDetails) == true else {
             throw FieldRecorderError.notAllowed(FieldAccountabilityTexts.serverTooOld)
@@ -150,13 +153,14 @@ extension FieldRecorder {
             if let problem = problems.first { throw FieldRecorderError.invalid(problem) }
         }
         return try store.database.transaction {
-            try parts.map { part in
+            // A corrected handover re-split: the first part names the refused record it replaces.
+            try parts.enumerated().map { index, part in
                 try recordCashHandover(amountText: part.amountText, currency: code, reference: nil, note: note,
                                        custodianID: custodianID, handedAt: handedAt, method: part.method,
                                        depositAccountID: part.accountID, requirements: requirements, evidence: part.evidence,
                                        partialReason: partialReason, partialReasonID: partialReasonID,
                                        partialReasonRequired: partialReasonRequired, clientID: part.clientID,
-                                       splitID: splitID, splitTotal: total)
+                                       splitID: splitID, splitTotal: total, replaces: index == 0 ? replaces : nil)
             }
         }
     }

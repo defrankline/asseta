@@ -52,7 +52,28 @@ data class ClientOperationEntity(
     @ColumnInfo(name = "owner_sub") val ownerSub: String? = null,
     /** v6: readable name of [ownerSub] (email/username) for "Waiting for ... to sign in again". */
     @ColumnInfo(name = "owner_label") val ownerLabel: String? = null,
-)
+    /**
+     * v11: the person's own CONFLICT/REJECTED operation this corrected record replaces (sent as `replaces`; the server
+     * closes that one as RECAPTURED once this one is accepted).
+     */
+    @ColumnInfo(name = "replaces") val replaces: String? = null,
+    /** v11: the corrected operation queued in place of this one ("Sent again"); it then leaves "Needs attention". */
+    @ColumnInfo(name = "resent_as") val resentAs: String? = null,
+    /** v11: when this phone closed it ("Sent again" or "Remove from this phone"), UTC epoch milliseconds. */
+    @ColumnInfo(name = "closed_at") val closedAt: Long? = null,
+    /** v11: "Remove from this phone": hidden here only (the office still sees it and decides); evidence is kept. */
+    @ColumnInfo(name = "removed_locally", defaultValue = "0") val removedLocally: Boolean = false,
+    /** v11: the office's resolution (`DISMISSED` / `RECAPTURED`) from `/sync/changes` `resolved_operations`. */
+    @ColumnInfo(name = "resolution_outcome") val resolutionOutcome: String? = null,
+    @ColumnInfo(name = "resolution_reason") val resolutionReason: String? = null,
+    @ColumnInfo(name = "resolved_at") val resolvedAt: Long? = null,
+    @ColumnInfo(name = "resolved_by_name") val resolvedByName: String? = null,
+    /** v11: closed because the corrected record was sent again from a phone. */
+    @ColumnInfo(name = "resolved_by_resend", defaultValue = "0") val resolvedByResend: Boolean = false,
+) {
+    /** Out of "Needs attention": sent again, removed from this phone, or resolved by the office. */
+    val isClosed: Boolean get() = resentAs != null || removedLocally || resolutionOutcome != null
+}
 
 /** v2 multi-parent dependency edge: [operationId] may be dispatched only after [dependsOnId] is ACKED. */
 @Entity(

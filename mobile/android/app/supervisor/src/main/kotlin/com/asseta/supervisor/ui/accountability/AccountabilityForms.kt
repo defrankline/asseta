@@ -167,11 +167,22 @@ data class HoursSaleForm(
         copy(photos = payments.indices.map { i -> if (i == index) change(photosOf(i)) else photosOf(i) })
 }
 
-class HoursSaleViewModel(field: FieldGraph, tenantId: String, permissions: Set<String>) : AccountabilityFormViewModel(field, tenantId, permissions) {
+/**
+ * The hours sale form. [resendOf]: "Edit and send again" on a conflicted or refused sale: the form opens prefilled from
+ * it with the problem on top, and saving queues a new sale (new ids) that replaces it.
+ */
+class HoursSaleViewModel(field: FieldGraph, tenantId: String, permissions: Set<String>, private val resendOf: String? = null) :
+    AccountabilityFormViewModel(field, tenantId, permissions) {
     val form = MutableStateFlow(HoursSaleForm())
-    val customers: StateFlow<List<PickerOption>> = field.financeRepository.observeCustomers(tenantId)
-        .map { list -> list.map { PickerOption(it.id, it.name, it.code, it.contactName) } }
+    /** Synced customers; walk-ins already on record are marked and never sold on credit. */
+    private val customerList: StateFlow<List<com.asseta.core.sync.data.CustomerOption>> = field.financeRepository.observeCustomers(tenantId)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    val customers: StateFlow<List<PickerOption>> = customerList
+        .map { list -> list.map { PickerOption(it.id, T.customerOption(it.name, it.walkIn), it.code, it.contactName) } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    /** The server's problem with the sale being sent again, in plain words (null on a new sale). */
+    private val _problem = MutableStateFlow<String?>(null)
+    val problem: StateFlow<String?> = _problem.asStateFlow()
     val machines: StateFlow<List<PickerOption>> = field.financeRepository.observeMachines(tenantId)
         .map { list -> list.map { PickerOption(it.id, it.assetCode, it.name) } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -182,11 +193,29 @@ class HoursSaleViewModel(field: FieldGraph, tenantId: String, permissions: Set<S
     init {
         // The opening Cash line follows the total as the prices arrive or change.
         viewModelScope.launch { prices.collect { book -> form.update { it.following(book) } } }
+        resendOf?.let { id ->
+            viewModelScope.launch {
+                val source = field.resend.load(id) ?: return@launch
+                _problem.value = com.asseta.supervisor.ui.FieldTexts.problem(source.errorCode, source.operation.lastError)
+                val lines = source.salePhotoLines().map(com.asseta.supervisor.ui.ResendPrefill::photos)
+                form.value = com.asseta.supervisor.ui.ResendPrefill.hoursSale(source.payload, lines)
+            }
+        }
     }
 
-    /** The draft to check and save. */
+    /** Whether [customerId] is a walk-in already on record (sync `kind` WALK_IN). */
+    fun isWalkInCustomer(customerId: String?): Boolean = customerId != null && customerList.value.any { it.id == customerId && it.walkIn }
+
+    /** The draft to check and save (an existing walk-in customer is never sold on credit). */
     @Suppress("UNUSED_PARAMETER")
-    fun draft(f: HoursSaleForm = form.value, a: FieldAccess? = access.value): HoursSaleDraft = f.draft()
+    fun draft(f: HoursSaleForm = form.value, a: FieldAccess? = access.value): HoursSaleDraft =
+        f.draft().copy(customerWalkIn = !f.walkIn && isWalkInCustomer(f.customerId))
+
+    /** Choosing a customer; a walk-in already on record never buys on credit, so a credit line turns back into cash. */
+    fun selectCustomer(id: String?) = edit { f ->
+        val walkIn = isWalkInCustomer(id)
+        f.copy(customerId = id, payments = if (walkIn) f.payments.map { l -> if (l.method == PaymentMethod.CREDIT) l.copy(method = PaymentMethod.CASH) else l } else f.payments)
+    }
 
     fun edit(change: (HoursSaleForm) -> HoursSaleForm) {
         form.update { change(it).following(prices.value) }
@@ -236,6 +265,7 @@ class HoursSaleViewModel(field: FieldGraph, tenantId: String, permissions: Set<S
                     paymentEvidence = f.payments.indices.map { i -> f.photosOf(i).map { it.jpeg } },
                     noncashAllowed = a?.noncashPayments == true,
                     creditAllowed = a?.creditSales == true,
+                    replaces = resendOf,
                 ),
             )
             _save.update { it.after(result) }
@@ -258,6 +288,7 @@ fun HoursSaleScreen(vm: HoursSaleViewModel, onDone: () -> Unit) {
     val customers by vm.customers.collectAsStateWithLifecycle()
     val machines by vm.machines.collectAsStateWithLifecycle()
     val prices by vm.prices.collectAsStateWithLifecycle()
+    val problem by vm.problem.collectAsStateWithLifecycle()
     val confirmDiscard by vm.confirmDiscard.collectAsStateWithLifecycle()
     GuardLeave { vm.onLeave() }
     if (confirmDiscard) {
@@ -267,13 +298,14 @@ fun HoursSaleScreen(vm: HoursSaleViewModel, onDone: () -> Unit) {
     val draft = vm.draft(form, a)
     val editable = !save.saving && !save.saved
     val price = HoursPricing.price(prices, form.machineId, form.customerId, form.walkIn, form.hours)
-    val methods = a.saleMethods(form.walkIn)
+    val methods = a.saleMethods(draft.noCredit)
     LaunchedEffect(save.saved) { if (save.saved) onDone() }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (!a.sellHours) {
             Column(Modifier.padding(horizontal = 16.dp)) { NoticeCard(T.TITLE_HOURS_SALE, if (a.hours == null) T.NEEDS_RULES else T.HOURS_OFF, isError = true) }
             return@Column
         }
+        problem?.let { Column(Modifier.padding(horizontal = 16.dp)) { NoticeCard(com.asseta.supervisor.ui.FieldTexts.RESEND_TITLE, it, isError = true) } }
         if (a.walkIn) {
             Row(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ChoiceChip(T.REGISTERED_CUSTOMER, !form.walkIn, editable, Modifier.weight(1f)) { vm.edit { it.copy(walkIn = false) } }
@@ -290,7 +322,7 @@ fun HoursSaleScreen(vm: HoursSaleViewModel, onDone: () -> Unit) {
                     TextInput(T.WALK_IN_PHONE, form.walkInPhone, { v -> vm.edit { it.copy(walkInPhone = v) } }, editable)
                     Text(T.WALK_IN_FOOTER, style = MaterialTheme.typography.bodySmall, color = palette.secondaryText)
                 } else {
-                    SearchablePickerField(T.CUSTOMER, customers, form.customerId, { id -> vm.edit { it.copy(customerId = id) } }, emptyText = T.CUSTOMER_EMPTY, enabled = editable)
+                    SearchablePickerField(T.CUSTOMER, customers, form.customerId, { id -> vm.selectCustomer(id) }, emptyText = T.CUSTOMER_EMPTY, enabled = editable)
                 }
                 SearchablePickerField(T.MACHINE, machines, form.machineId, { id -> vm.edit { it.copy(machineId = id) } }, enabled = editable)
                 DecimalField(T.HOURS, form.hours, { v -> vm.edit { it.copy(hours = v) } }, editable)

@@ -36,7 +36,17 @@ data class CustomerDto(
     @SerialName("contact_name") val contactName: String? = null,
     @SerialName("contact_phone") val contactPhone: String? = null,
     @SerialName("is_active") val isActive: Boolean = true,
-)
+    /** [REGISTERED] or [WALK_IN]; missing (older servers, older saved copies) = registered. */
+    val kind: String = REGISTERED,
+) {
+    /** A walk-in customer never buys on credit. */
+    val isWalkIn: Boolean get() = kind == WALK_IN
+
+    companion object {
+        const val REGISTERED = "REGISTERED"
+        const val WALK_IN = "WALK_IN"
+    }
+}
 
 @Serializable
 data class StaffDto(

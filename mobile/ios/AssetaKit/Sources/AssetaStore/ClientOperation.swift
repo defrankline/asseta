@@ -65,9 +65,50 @@ public struct ClientOperation: Equatable, Sendable, Identifiable {
     public internal(set) var ownerSubject: String? = nil
     /// Readable name of the owner, for "Waiting for … to sign in again".
     public internal(set) var ownerLabel: String? = nil
+    /// The person's own refused operation this corrected record replaces (sent as `replaces`).
+    public internal(set) var replaces: UUID? = nil
+    /// What the supervisor did with this refused record on this phone.
+    public internal(set) var localMark: OperationLocalMark? = nil
+    /// The office's (or the phone's own resend) outcome, from sync `resolved_operations`.
+    public internal(set) var resolution: OperationResolution? = nil
 
     /// First dependency (kept for the original single-parent API).
     public var dependsOn: UUID? { dependencies.first }
+
+    /// A refused (CONFLICT / FAILED) record the supervisor or the office has dealt with: no longer needs attention.
+    public var isClosed: Bool {
+        (status == .conflict || status == .failed) && (localMark != nil || resolution != nil)
+    }
+}
+
+/// What the supervisor did with a refused record on this phone.
+public enum OperationLocalMark: String, Sendable, Equatable, CaseIterable {
+    /// Corrected and queued again as a new operation (`replaces` = this one).
+    case sentAgain = "SENT_AGAIN"
+    /// Hidden on this phone; the office still sees it and decides.
+    case removed = "REMOVED"
+}
+
+/// How the server closed one of my refused operations (`ResolvedOperationDto`).
+public struct OperationResolution: Sendable, Equatable {
+    public enum Outcome: String, Sendable, Equatable { case dismissed = "DISMISSED", recaptured = "RECAPTURED" }
+
+    public let operationID: UUID
+    public let outcome: Outcome
+    public let reason: String
+    public let resolvedAt: Date
+    public let resolvedByName: String?
+    /// Closed because the corrected record was sent again from a phone.
+    public let byResend: Bool
+
+    public init(operationID: UUID, outcome: Outcome, reason: String, resolvedAt: Date, resolvedByName: String?, byResend: Bool) {
+        self.operationID = operationID
+        self.outcome = outcome
+        self.reason = reason
+        self.resolvedAt = resolvedAt
+        self.resolvedByName = resolvedByName
+        self.byResend = byResend
+    }
 }
 
 /// Input for ``ClientOperationRepository/enqueue(_:)``. The `id` doubles as the
@@ -85,6 +126,8 @@ public struct NewClientOperation: Sendable {
     public let createdAtDevice: Date
     /// The signed-in user queueing it (recorded as its owner).
     public let owner: AccountIdentity?
+    /// The person's own refused operation this corrected record replaces (marked "Sent again" when queued).
+    public let replaces: UUID?
 
     public init(
         id: UUID = UUID(),
@@ -96,7 +139,8 @@ public struct NewClientOperation: Sendable {
         dependsOn: [UUID] = [],
         attachments: [(localID: UUID, field: AttachmentPayloadField)] = [],
         createdAtDevice: Date = Date(),
-        owner: AccountIdentity? = nil
+        owner: AccountIdentity? = nil,
+        replaces: UUID? = nil
     ) {
         self.id = id
         self.tenantID = tenantID
@@ -109,6 +153,7 @@ public struct NewClientOperation: Sendable {
         self.attachments = attachments
         self.createdAtDevice = createdAtDevice
         self.owner = owner
+        self.replaces = replaces
     }
 }
 

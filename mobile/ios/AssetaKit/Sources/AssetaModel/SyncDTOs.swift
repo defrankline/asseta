@@ -232,11 +232,50 @@ public struct ChangesDTO: Codable, Hashable, Sendable {
     public let hasMore: Bool
     public let data: SyncData
     public let policySnapshots: [PolicySnapshotDTO]
+    /// The caller's conflicted / refused operations resolved in the last 90 days; nil from older servers.
+    public let resolvedOperations: [ResolvedOperationDTO]?
 
     enum CodingKeys: String, CodingKey {
         case protocolVersion = "protocol_version", capabilities, tenantTimezone = "tenant_timezone", serverTime = "server_time", cursor
         case hasMore = "has_more"
-        case data, policySnapshots = "policy_snapshots"
+        case data, policySnapshots = "policy_snapshots", resolvedOperations = "resolved_operations"
+    }
+}
+
+/// The office's (or the phone's own resend) outcome for one of the caller's conflicted or refused operations.
+public struct ResolvedOperationDTO: Codable, Hashable, Sendable {
+    public enum Outcome: String, Codable, Sendable { case dismissed = "DISMISSED", recaptured = "RECAPTURED" }
+
+    public let operationID: UUID
+    public let outcome: Outcome
+    public let reason: String
+    public let resolvedAt: Date
+    public let resolvedByName: String?
+    /// Closed because the corrected record was sent again from a phone.
+    public let byResend: Bool
+
+    public init(operationID: UUID, outcome: Outcome, reason: String, resolvedAt: Date, resolvedByName: String?, byResend: Bool) {
+        self.operationID = operationID
+        self.outcome = outcome
+        self.reason = reason
+        self.resolvedAt = resolvedAt
+        self.resolvedByName = resolvedByName
+        self.byResend = byResend
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case operationID = "operation_id", outcome, reason, resolvedAt = "resolved_at", resolvedByName = "resolved_by_name"
+        case byResend = "by_resend"
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        operationID = try c.decode(UUID.self, forKey: .operationID)
+        outcome = try c.decode(Outcome.self, forKey: .outcome)
+        reason = try c.decodeIfPresent(String.self, forKey: .reason) ?? ""
+        resolvedAt = try c.decode(Date.self, forKey: .resolvedAt)
+        resolvedByName = try c.decodeIfPresent(String.self, forKey: .resolvedByName)
+        byResend = try c.decodeIfPresent(Bool.self, forKey: .byResend) ?? false
     }
 }
 
@@ -247,17 +286,21 @@ public struct OperationIn: Codable, Hashable, Sendable {
     public let createdAtDevice: Date
     public let dependsOn: [UUID]
     public let payload: JSONValue
+    /// The person's own CONFLICT / REJECTED operation this corrected record replaces (omitted when nil); once this one
+    /// is accepted, the server closes that one as RECAPTURED.
+    public let replaces: UUID?
 
-    public init(id: UUID, opType: String, createdAtDevice: Date, dependsOn: [UUID], payload: JSONValue) {
+    public init(id: UUID, opType: String, createdAtDevice: Date, dependsOn: [UUID], payload: JSONValue, replaces: UUID? = nil) {
         self.id = id
         self.opType = opType
         self.createdAtDevice = createdAtDevice
         self.dependsOn = dependsOn
         self.payload = payload
+        self.replaces = replaces
     }
 
     enum CodingKeys: String, CodingKey {
-        case id, opType = "op_type", createdAtDevice = "created_at_device", dependsOn = "depends_on", payload
+        case id, opType = "op_type", createdAtDevice = "created_at_device", dependsOn = "depends_on", payload, replaces
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -267,6 +310,7 @@ public struct OperationIn: Codable, Hashable, Sendable {
         try c.encode(createdAtDevice, forKey: .createdAtDevice)
         try c.encode(dependsOn.map { $0.uuidString.lowercased() }, forKey: .dependsOn)
         try c.encode(payload, forKey: .payload)
+        try c.encodeIfPresent(replaces?.uuidString.lowercased(), forKey: .replaces)
     }
 }
 

@@ -185,6 +185,11 @@ public enum AssetaSchema {
             name: "adr008_job_removal",
             statements: JobRemovalV12.statements
         ),
+        Migration(
+            version: 13,
+            name: "operation_resolution",
+            statements: OperationResolutionV13.statements
+        ),
     ]
 }
 

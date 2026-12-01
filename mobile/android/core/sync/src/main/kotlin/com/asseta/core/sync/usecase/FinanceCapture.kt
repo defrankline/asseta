@@ -82,6 +82,8 @@ data class CashCollectionRequest(
     val purchaseOperationId: String? = null,
     /** The tenant requires a purchase on every collection. */
     val linkRequired: Boolean = false,
+    /** "Edit and send again": the conflicted / refused collection this corrected one replaces. */
+    val replaces: String? = null,
 )
 
 data class CashHandoverRequest(
@@ -103,6 +105,8 @@ data class CashHandoverRequest(
     /** One part of a split handover (see [FinanceCapture.cashHandoverSplit]): the shared id and the whole split's total. */
     val splitId: String? = null,
     val splitTotal: java.math.BigDecimal? = null,
+    /** "Edit and send again": the conflicted / refused handover this corrected one replaces. */
+    val replaces: String? = null,
 )
 
 /** How and where the money went, with the deposit slip photos (original JPEGs, stored encrypted on save). */
@@ -224,7 +228,7 @@ class FinanceCapture(
             values.note, r.cashHolderId, r.purchaseId,
         )
         val dependsOn = purchaseOp?.takeIf { it.status != ClientOperationStatus.ACKED }?.let { listOf(it.id) } ?: emptyList()
-        return queue(r.tenantId, OpTypes.CASH_COLLECTION, FieldOps.CASH_COLLECTION, r.clientId, CashCollectionPayload.serializer(), payload, dependsOn)
+        return queue(r.tenantId, OpTypes.CASH_COLLECTION, FieldOps.CASH_COLLECTION, r.clientId, CashCollectionPayload.serializer(), payload, dependsOn, r.replaces)
     }
 
     suspend fun cashHandover(r: CashHandoverRequest): FinanceResult = when (val prep = prepareHandover(r)) {
@@ -264,7 +268,7 @@ class FinanceCapture(
 
     private sealed interface HandoverPrep {
         class Done(val result: FinanceResult) : HandoverPrep
-        class Ready(val clientId: String, val handedAtMs: Long, val payload: CashHandoverPayload, val evidence: List<ByteArray>) : HandoverPrep
+        class Ready(val clientId: String, val handedAtMs: Long, val payload: CashHandoverPayload, val evidence: List<ByteArray>, val replaces: String? = null) : HandoverPrep
     }
 
     private suspend fun prepareHandover(r: CashHandoverRequest): HandoverPrep {
@@ -298,7 +302,7 @@ class FinanceCapture(
             splitId = r.splitId,
             splitTotal = r.splitTotal?.takeIf { r.splitId != null }?.let(DecimalAmount::of),
         )
-        return HandoverPrep.Ready(r.clientId, r.handedAtMs, payload, evidence)
+        return HandoverPrep.Ready(r.clientId, r.handedAtMs, payload, evidence, r.replaces)
     }
 
     /** Stores the photos and queues every handover in one transaction (all or none; a repeat save is AlreadySaved). */
@@ -318,7 +322,8 @@ class FinanceCapture(
                             photo.bytes.size.toLong(), "image/jpeg", AttachmentEntity.PENDING, createdAt = h.handedAtMs),
                     )
                 }
-                enqueue(tenantId, OpTypes.CASH_HANDOVER, FieldOps.CASH_HANDOVER, h.clientId, CashHandoverPayload.serializer(), h.payload, stored[i].map { it.id })
+                enqueue(tenantId, OpTypes.CASH_HANDOVER, FieldOps.CASH_HANDOVER, h.clientId, CashHandoverPayload.serializer(), h.payload, stored[i].map { it.id },
+                    replaces = h.replaces)
             }
             FinanceResult.Saved(handovers.first().clientId, opIds.first())
         }.also { if (it is FinanceResult.Saved) onQueued() }
@@ -362,11 +367,12 @@ class FinanceCapture(
         serializer: KSerializer<T>,
         payload: T,
         dependsOn: List<String> = emptyList(),
+        replaces: String? = null,
     ): FinanceResult {
         val database = db()
         return database.inTransaction {
             if (alreadySaved(tenantId, entityType, clientId)) return@inTransaction FinanceResult.AlreadySaved
-            FinanceResult.Saved(clientId, enqueue(tenantId, opType, entityType, clientId, serializer, payload, emptyList(), dependsOn))
+            FinanceResult.Saved(clientId, enqueue(tenantId, opType, entityType, clientId, serializer, payload, emptyList(), dependsOn, replaces))
         }.also { if (it is FinanceResult.Saved) onQueued() }
     }
 
@@ -379,8 +385,10 @@ class FinanceCapture(
         payload: T,
         attachmentIds: List<String>,
         dependsOn: List<String> = emptyList(),
+        replaces: String? = null,
     ): String = outbox.enqueueOperation(
         tenantId, opType, entityType, clientId, json.encodeToJsonElement(serializer, payload).jsonObject, attachmentIds, dependsOn,
+        replaces = replaces,
     )
 
     private class StoredReceipt(val id: String, val fileName: String, val bytes: ByteArray)

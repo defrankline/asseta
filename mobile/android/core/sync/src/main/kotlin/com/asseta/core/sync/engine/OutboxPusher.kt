@@ -55,7 +55,7 @@ class OutboxPusher(
         val ops = db().clientOperationDao()
         val operations = batch.map { op ->
             val deps = (ops.dependenciesOf(op.id) + listOfNotNull(op.dependsOn)).distinct()
-            OperationIn(op.id, op.opType, IsoTime.format(op.createdAtDevice), deps, json.parseToJsonElement(op.payloadJson).jsonObject)
+            OperationIn(op.id, op.opType, IsoTime.format(op.createdAtDevice), deps, json.parseToJsonElement(op.payloadJson).jsonObject, op.replaces)
         }
         val now = clock.nowMs()
         batch.forEach { ops.markSent(it.id, now) }

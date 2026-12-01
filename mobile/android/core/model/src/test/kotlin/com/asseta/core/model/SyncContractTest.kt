@@ -95,6 +95,29 @@ class SyncContractTest {
     }
 
     @Test
+    fun `resolutions, the replaces field and the customer kind match the contract`() {
+        ContractCheck.check("ResolvedOperationDto", com.asseta.core.model.sync.ResolvedOperationDto.serializer().descriptor)
+        ContractCheck.check("OperationIn", com.asseta.core.model.sync.OperationIn.serializer().descriptor, request = true)
+        val changes = json.decodeFromString(
+            ChangesDto.serializer(),
+            """{"server_time":"2026-10-23T08:00:00Z","cursor":5,"has_more":false,"data":{},"policy_snapshots":[],
+            "resolved_operations":[{"operation_id":"o1","outcome":"DISMISSED","reason":"Paid twice","resolved_at":"2026-10-23T09:00:00Z",
+            "resolved_by_name":"Asha","by_resend":false}]}""",
+        )
+        val r = changes.resolvedOperations.single()
+        assertEquals("o1" to com.asseta.core.model.sync.ResolvedOperationDto.DISMISSED, r.operationId to r.outcome)
+        assertEquals("Asha", r.resolvedByName)
+        // Kind missing (older servers, copies saved before the update) = registered; WALK_IN is marked.
+        val c = json.decodeFromString(com.asseta.core.model.sync.CustomerDto.serializer(), """{"id":"c","code":"C1","name":"Joe"}""")
+        assertFalse(c.isWalkIn)
+        assertTrue(json.decodeFromString(com.asseta.core.model.sync.CustomerDto.serializer(), """{"id":"c","code":"C1","name":"Joe","kind":"WALK_IN"}""").isWalkIn)
+        // `replaces` is only sent when set.
+        val plain = com.asseta.core.model.sync.OperationIn("i", "CASH_COLLECTION", "2026-10-23T08:00:00Z", payload = kotlinx.serialization.json.JsonObject(emptyMap()))
+        assertFalse("replaces" in json.encodeToString(com.asseta.core.model.sync.OperationIn.serializer(), plain))
+        assertTrue("\"replaces\":\"o1\"" in json.encodeToString(com.asseta.core.model.sync.OperationIn.serializer(), plain.copy(replaces = "o1")))
+    }
+
+    @Test
     fun `older server without inbox lists leaves them absent`() {
         val data = json.decodeFromString(SyncData.serializer(), """{"machines":[]}""")
         assertNull(data.myMeterCaptures)

@@ -13,6 +13,7 @@ import com.asseta.core.model.sync.BootstrapDto
 import com.asseta.core.model.sync.ChangesDto
 import com.asseta.core.model.sync.DeviceSessionDto
 import com.asseta.core.model.sync.PolicySnapshotDto
+import com.asseta.core.model.sync.ResolvedOperationDto
 import com.asseta.core.model.sync.SyncCapabilities
 import com.asseta.core.model.sync.SyncData
 import com.asseta.core.model.sync.SyncDepositAccountDto
@@ -96,6 +97,7 @@ class ServerDataWriter(private val db: () -> AssetaDatabase, private val json: J
             replaceHoursPrices(database, tenantId, dto.capabilities, dto.data)
             replaceMachineReports(database, tenantId, dto.capabilities, dto.data)
             applySnapshots(database, tenantId, dto.policySnapshots)
+            applyResolutions(database, dto.resolvedOperations)
             val states = database.syncStateDao()
             val current = states.get(tenantId) ?: SyncStateEntity(tenantId)
             states.put(
@@ -107,6 +109,18 @@ class ServerDataWriter(private val db: () -> AssetaDatabase, private val json: J
                     serverTimeElapsed = receivedElapsedMs,
                 ),
             )
+        }
+    }
+
+    /**
+     * The office's resolutions of this person's conflicted / refused operations: each one leaves "Needs attention" and is
+     * shown as resolved (only operations of this phone that still wait are touched; repeats are harmless).
+     */
+    private suspend fun applyResolutions(database: AssetaDatabase, resolved: List<ResolvedOperationDto>) {
+        val ops = database.clientOperationDao()
+        resolved.forEach { r ->
+            val at = runCatching { IsoTime.parse(r.resolvedAt).toEpochMilli() }.getOrElse { nowMs() }
+            ops.applyResolution(r.operationId, r.outcome, r.reason, at, r.resolvedByName, r.byResend)
         }
     }
 

@@ -42,6 +42,8 @@ struct MigrationV7Tests {
 
     @Test func paymentEvidenceAndCorrectionPhotoFillTheirPayloads() throws {
         let (db, _, _) = try v6Store()
+        // Today's outbox repository reads the later (additive) columns too.
+        #expect(try Migrator.asseta.migrate(db) == AssetaSchema.migrations.count)
         let store = LocalStore(database: db)
         func file(_ purpose: String, _ c: Character) throws -> LocalAttachment {
             try store.attachments.add(NewLocalAttachment(

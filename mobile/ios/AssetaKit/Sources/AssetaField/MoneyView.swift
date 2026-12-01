@@ -166,9 +166,21 @@ struct InvoicePaymentFormView: View {
     @State private var error: String?
     @State private var pdf = InvoicePDFSharer()
 
-    init(model: FieldModel, invoiceID: UUID?) {
+    /// "Edit and send again": the refused payment this form corrects (saved as a new one that replaces it).
+    var resend: ResendSource?
+
+    init(model: FieldModel, invoiceID: UUID?, resend: ResendSource? = nil) {
         self.model = model
+        self.resend = resend
         _invoiceID = State(initialValue: invoiceID)
+        guard let resend else { return }
+        let p = resend.invoicePayment
+        _invoiceID = State(initialValue: p.invoiceID ?? invoiceID)
+        _amountText = State(initialValue: p.amount)
+        _method = State(initialValue: p.method)
+        _reference = State(initialValue: p.reference)
+        _receivedAt = State(initialValue: min(p.receivedAt ?? Date(), Date()))
+        _photos = State(initialValue: p.method == "CASH" ? [] : model.copiedEvidence(of: resend.operation))
     }
 
     var body: some View {
@@ -178,6 +190,7 @@ struct InvoicePaymentFormView: View {
         let methods = a.saleMethods
         NavigationStack {
             Form {
+                if let resend { ResendProblemSection(text: resend.problem) }
                 Section {
                     SearchablePickerField(label: T.payInvoice, options: open.map { inv in
                         PickerOption(id: inv.id, title: S.invoiceOption(inv.invoice.invoiceNumber, inv.invoice.customerName),
@@ -258,7 +271,8 @@ struct InvoicePaymentFormView: View {
                 try $0.recordCreditInvoicePayment(invoice, amountText: amountText, method: method, reference: reference, note: "",
                                                   evidence: method == "CASH" ? [] : photos.map(\.evidence),
                                                   noncashAllowed: a.noncashPayments, cashHolderID: nil,
-                                                  receivedAt: min(receivedAt, Date()), clientID: clientID)
+                                                  receivedAt: min(receivedAt, Date()), clientID: clientID,
+                                                  replaces: resend?.operation.id)
             }
             if method == "CASH" { photos.forEach { model.discardEvidence($0.evidence) } }
             photos = []

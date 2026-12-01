@@ -15,6 +15,8 @@ private typealias A = FieldAccountabilityTexts
 struct SellHoursView: View {
     let model: FieldModel
     let close: () -> Void
+    /// "Edit and send again": the refused sale this form corrects (prefilled; saved as a new sale that replaces it).
+    var resend: ResendSource?
     @State private var clientID = UUID()
     @State private var draft = HoursSaleDraft.newSale()
     @State private var holderID: UUID?
@@ -27,13 +29,39 @@ struct SellHoursView: View {
     @State private var confirmDiscard = false
     @Environment(\.openURL) private var openURL
 
+    init(model: FieldModel, close: @escaping () -> Void, resend: ResendSource? = nil) {
+        self.model = model
+        self.close = close
+        self.resend = resend
+        guard let resend else { return }
+        // The refused sale as it was typed, with copies of its photos per payment line.
+        var draft = resend.hoursSale
+        // A walk-in (new or on record) never buys on credit: such a line comes back as cash.
+        if draft.walkIn || AccountabilityRules.isWalkInCustomer(model.customers, id: draft.customerID) {
+            draft.payments = AccountabilityRules.withoutCredit(draft.payments)
+        }
+        _draft = State(initialValue: draft)
+        _holderID = State(initialValue: ResendPrefill.cashHolder(try? JSONValue.parse(resend.operation.payloadJSON)))
+        let files = ResendPrefill.hoursSaleEvidence(try? JSONValue.parse(resend.operation.payloadJSON),
+                                                    attachments: model.evidenceFiles(of: resend.operation))
+        var photos: [UUID: [(evidence: StoredEvidence, data: Data)]] = [:]
+        for (index, line) in draft.payments.enumerated() where index < files.count && line.method != "CREDIT" {
+            let copies = model.copiedEvidence(files[index])
+            if !copies.isEmpty { photos[line.id] = copies }
+        }
+        _photos = State(initialValue: photos)
+    }
+
     var body: some View {
         let a = model.access
         let price = HoursPricing.price(model.hoursPrices, machineID: draft.machineID, customerID: draft.customerID,
                                        walkIn: draft.walkIn, hoursText: draft.hoursText)
-        let credit = a.creditSales && !draft.walkIn
+        // A walk-in, new or already on record (kind WALK_IN), never buys on credit.
+        let customerWalkIn = !draft.walkIn && AccountabilityRules.isWalkInCustomer(model.customers, id: draft.customerID)
+        let credit = a.creditSales && !draft.walkIn && !customerWalkIn
         let valid = { if case .success = AccountabilityRules.hoursSale(draft, walkInAllowed: a.walkIn, noncashAllowed: a.noncashPayments,
-                                                                         price: price, creditAllowed: credit) { true } else { false } }()
+                                                                         price: price, creditAllowed: credit,
+                                                                         customerWalkIn: customerWalkIn) { true } else { false } }()
         VStack(spacing: 0) {
             ShellHeader(T.saleTitle, action: leaveTapped)
             if !a.sellHours {
@@ -42,13 +70,14 @@ struct SellHoursView: View {
             } else {
                 ScrollView {
                     VStack(spacing: 12) {
+                        if let resend { ResendProblemCard(text: resend.problem) }
                         if a.walkIn {
                             ShellSegments([(false, T.saleRegistered), (true, T.saleWalkIn)], selection: Binding(
                                 get: { draft.walkIn },
                                 set: { walkIn in
                                     draft.walkIn = walkIn
                                     // A walk-in never buys on credit.
-                                    if walkIn { draft.payments = draft.payments.map { var l = $0; if l.method == "CREDIT" { l.method = "CASH" }; return l } }
+                                    if walkIn { draft.payments = AccountabilityRules.withoutCredit(draft.payments) }
                                 }))
                         }
                         if draft.walkIn {
@@ -59,8 +88,14 @@ struct SellHoursView: View {
                                 TextField("", text: $draft.walkInPhone).keyboardType(.phonePad).font(.system(size: 16, weight: .semibold))
                             }
                         } else {
-                            ShellPicker(label: T.saleCustomer, options: model.customerOptions, selection: $draft.customerID,
-                                        emptyMessage: A.hoursCustomerEmpty, identifier: "hours.customer")
+                            ShellPicker(label: T.saleCustomer, options: model.customerOptions, selection: Binding(
+                                get: { draft.customerID },
+                                set: { id in
+                                    draft.customerID = id
+                                    if AccountabilityRules.isWalkInCustomer(model.customers, id: id) {
+                                        draft.payments = AccountabilityRules.withoutCredit(draft.payments)
+                                    }
+                                }), emptyMessage: A.hoursCustomerEmpty, identifier: "hours.customer")
                         }
                         HStack(spacing: 12) {
                             ShellPicker(label: T.saleMachine, options: model.machineOptions, selection: $draft.machineID,
@@ -74,7 +109,7 @@ struct SellHoursView: View {
                         totalCard(price)
                         SectionLabel(T.salePayment).padding(.top, 6)
                         ForEach(Array(draft.payments.enumerated()), id: \.element.id) { index, _ in
-                            paymentCard(index, methods: a.saleMethods(walkIn: draft.walkIn))
+                            paymentCard(index, methods: a.saleMethods(walkIn: draft.walkIn || customerWalkIn))
                         }
                         HStack {
                             if draft.payments.count < HoursPayments.max {
@@ -87,7 +122,7 @@ struct SellHoursView: View {
                         .font(.system(size: 14)).foregroundStyle(Shell.goodText).padding(.horizontal, 4)
                         if let blockers = AccountabilityRules.hoursSaleBlockers(draft, walkInAllowed: a.walkIn,
                                                                                 noncashAllowed: a.noncashPayments, price: price,
-                                                                                creditAllowed: credit) {
+                                                                                creditAllowed: credit, customerWalkIn: customerWalkIn) {
                             Text(blockers).font(.system(size: 13)).foregroundStyle(Shell.badText)
                                 .frame(maxWidth: .infinity, alignment: .leading).accessibilityIdentifier("hours.toSave")
                         }
@@ -281,7 +316,7 @@ struct SellHoursView: View {
                                            line.method == "CREDIT" ? [] : (photos[line.id] ?? []).map(\.evidence)
                                        },
                                        receivedAt: Date(), clientID: clientID, noncashAllowed: a.noncashPayments,
-                                       creditAllowed: credit)
+                                       creditAllowed: credit, replaces: resend?.operation.id)
             }
             photos = [:]
             close()

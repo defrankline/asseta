@@ -47,6 +47,13 @@ object AssetaMigrations {
      * fill as the server re-sends jobs.
      */
 
+    /*
+     * v10 -> v11 (sync conflicts the field can act on): nullable `client_operation.replaces`, `resent_as`, `closed_at`,
+     * `resolution_outcome`, `resolution_reason`, `resolved_at`, `resolved_by_name` and the `removed_locally` /
+     * `resolved_by_resend` flags (default 0). Purely additive AutoMigration: every queued operation and its evidence are
+     * kept as they are.
+     */
+
     /**
      * v1 -> v2 (Gate 4): outbox columns (job, error code, server result, attachment gate, last attempt), multi-parent
      * dependency table, cached server data, policy snapshots, sync state and local evidence tables. Room generates the

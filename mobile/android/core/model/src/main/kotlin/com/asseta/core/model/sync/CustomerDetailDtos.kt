@@ -19,9 +19,10 @@ data class FieldCustomerDto(
     @SerialName("payment_terms_days") val paymentTermsDays: Int = 30,
     @SerialName("is_active") val isActive: Boolean = true,
     val version: Int = 1,
+    val kind: String = CustomerDto.REGISTERED,
 ) {
     /** The same customer as sync delivers it to the pickers. */
-    fun synced() = CustomerDto(id, code, name, contactName, contactPhone, isActive)
+    fun synced() = CustomerDto(id, code, name, contactName, contactPhone, isActive, kind)
 }
 
 /** `CustomerIn` (create) and `CustomerUpdateIn` (edit, with the [version] last read). */

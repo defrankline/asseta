@@ -55,6 +55,54 @@ object FieldTexts {
             opType == com.asseta.core.model.sync.PettyCashOps.RETURN || opType == com.asseta.core.model.sync.PettyCashOps.COUNT) FieldAccountabilityTexts.OUTBOX_WAITING_PHOTOS else "Waiting for its photo/receipt upload"
     }
 
+    // --- Sync status: conflicts and rejections the field can act on (identical on iOS) ---------------------------
+
+    const val GROUP_REJECTED = "Needs attention: rejected"
+    const val GROUP_CONFLICTS = "Needs attention: conflicts"
+    const val GROUP_RESOLVED = "Resolved"
+    const val CONFLICTS_FOOTER = "The server could not accept these as they are. Nothing was lost: fix and send again, " +
+        "or remove it from this phone. The office can also resolve it."
+    const val REJECTED_FOOTER = "The server did not accept these. Nothing was lost: fix and send again, " +
+        "or remove it from this phone. The office can also resolve it."
+    const val RESOLVED_FOOTER = "Resolved in the last 7 days."
+    const val EDIT_AND_SEND = "Edit and send again"
+    const val REMOVE_FROM_PHONE = "Remove from this phone"
+    const val REMOVE_CONFIRM = "Remove this record from this phone? The office still sees it and decides."
+    const val REMOVE = "Remove"
+    const val CANCEL = "Cancel"
+    const val SENT_AGAIN = "Sent again from the phone"
+    /** Banner at the top of a form opened by "Edit and send again". */
+    const val RESEND_TITLE = "Fix and send again"
+    const val PROBLEM_FALLBACK = "The server could not accept this record."
+
+    /**
+     * The problem of a conflicted or rejected item in plain words: the known wording for [code], else the server's own
+     * message without a code prefix; never a raw code.
+     */
+    fun problem(code: String?, message: String?): String {
+        FieldAccountabilityTexts.conflict(code)?.let { return it }
+        com.asseta.supervisor.ui.pettycash.PettyCashTexts.conflict(code)?.let { return it }
+        val text = message?.trim().orEmpty().let { m ->
+            val prefix = Regex("^[A-Z][A-Z0-9_]+:\\s*")
+            var out = m
+            if (code != null && out.startsWith("$code:")) out = out.removePrefix("$code:").trim()
+            prefix.replace(out, "")
+        }
+        return text.ifEmpty { PROBLEM_FALLBACK }
+    }
+
+    /**
+     * How a closed item was resolved: sent again from this phone, or the office's decision ([outcome] DISMISSED /
+     * RECAPTURED, with who and why).
+     */
+    fun resolution(outcome: String?, reason: String?, byName: String?, byResend: Boolean, resentHere: Boolean): String = when {
+        byResend || (outcome == null && resentHere) -> SENT_AGAIN
+        outcome == "RECAPTURED" -> "Recorded again by the office: ${reason.orEmpty()}".trimEnd(' ', ':')
+        outcome == "DISMISSED" -> (if (byName.isNullOrBlank()) "Resolved by the office" else "Resolved by the office ($byName)") +
+            (reason?.takeIf { it.isNotBlank() }?.let { ": $it" } ?: "")
+        else -> SENT_AGAIN
+    }
+
     /** Asked before signing out only when work has not reached the office yet; null = sign out straight away. */
     fun signOutMessage(unsynced: Int): String? =
         if (unsynced == 0) null

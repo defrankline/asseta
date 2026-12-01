@@ -76,7 +76,16 @@ data class InvoicePaymentForm(
 )
 
 /** A payment on a customer's open credit invoice, queued offline (CREDIT_INVOICE_PAYMENT, client id = operation id). */
-class InvoicePaymentViewModel(private val field: FieldGraph, private val tenantId: String, private val permissions: Set<String>, invoiceId: String?) : ViewModel() {
+class InvoicePaymentViewModel(
+    private val field: FieldGraph,
+    private val tenantId: String,
+    private val permissions: Set<String>,
+    invoiceId: String?,
+    /** "Edit and send again" on a conflicted or refused payment: prefilled from it, replaced on save. */
+    private val resendOf: String? = null,
+) : ViewModel() {
+    /** The server's problem with the payment being sent again, in plain words (null on a new payment). */
+    val problem = MutableStateFlow<String?>(null)
     private val clientId = UUID.randomUUID().toString()
     val form = MutableStateFlow(InvoicePaymentForm(invoiceId = invoiceId, atMs = field.clock.nowMs()))
     private val _save = MutableStateFlow(SaveState())
@@ -90,6 +99,13 @@ class InvoicePaymentViewModel(private val field: FieldGraph, private val tenantI
 
     init {
         viewModelScope.launch { _access.value = field.accountability.access(tenantId, permissions) }
+        resendOf?.let { id ->
+            viewModelScope.launch {
+                val source = field.resend.load(id) ?: return@launch
+                problem.value = com.asseta.supervisor.ui.FieldTexts.problem(source.errorCode, source.operation.lastError)
+                form.update { com.asseta.supervisor.ui.ResendPrefill.invoicePayment(source.payload, com.asseta.supervisor.ui.ResendPrefill.photos(source.photos), it) }
+            }
+        }
     }
 
     fun edit(change: (InvoicePaymentForm) -> InvoicePaymentForm) {
@@ -114,7 +130,7 @@ class InvoicePaymentViewModel(private val field: FieldGraph, private val tenantI
                 InvoicePaymentRequest(
                     tenantId, clientId, f.invoiceId!!, balance, f.amount, f.method, f.reference,
                     f.atMs.coerceAtMost(field.clock.nowMs()), noncashAllowed = _access.value?.noncashPayments == true,
-                    evidenceJpegs = f.photos.map { it.jpeg },
+                    evidenceJpegs = f.photos.map { it.jpeg }, replaces = resendOf,
                 ),
             )
             _save.update { it.after(result) }
@@ -128,12 +144,14 @@ fun InvoicePaymentScreen(vm: InvoicePaymentViewModel, onDone: () -> Unit) {
     val save by vm.save.collectAsStateWithLifecycle()
     val view by vm.view.collectAsStateWithLifecycle()
     val access by vm.access.collectAsStateWithLifecycle()
+    val problem by vm.problem.collectAsStateWithLifecycle()
     val online = rememberOnline()
     LaunchedEffect(save.saved) { if (save.saved) onDone() }
     val editable = !save.saving && !save.saved
     val open = view.openInvoices()
     val methods = listOf(PaymentMethod.CASH) + if (access?.noncashPayments == true) listOf(PaymentMethod.BANK, PaymentMethod.MOBILE_MONEY) else emptyList()
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        problem?.let { Column(Modifier.padding(horizontal = 16.dp)) { com.asseta.supervisor.ui.NoticeCard(com.asseta.supervisor.ui.FieldTexts.RESEND_TITLE, it, isError = true) } }
         ShellCard {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 SearchablePickerField(

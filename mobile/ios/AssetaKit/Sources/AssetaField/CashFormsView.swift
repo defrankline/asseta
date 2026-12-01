@@ -9,6 +9,8 @@ import SwiftUI
 /// custody. The customer comes from synced data (searchable). The client id is fixed per form.
 struct CashCollectionFormView: View {
     let model: FieldModel
+    /// "Edit and send again": the refused collection this form corrects (saved as a new one that replaces it).
+    var resend: ResendSource?
     @Environment(\.dismiss) private var dismiss
     @State private var clientID = UUID()
     @State private var customerID: UUID?
@@ -21,6 +23,20 @@ struct CashCollectionFormView: View {
     @State private var linkID: UUID?
     @State private var error: String?
 
+    init(model: FieldModel, resend: ResendSource? = nil) {
+        self.model = model
+        self.resend = resend
+        guard let p = resend?.collection else { return }
+        _customerID = State(initialValue: p.customerID)
+        _amount = State(initialValue: p.amount)
+        _currency = State(initialValue: p.currency)
+        _reference = State(initialValue: p.reference)
+        _note = State(initialValue: p.note)
+        _receivedAt = State(initialValue: min(p.receivedAt ?? Date(), Date()))
+        _holderID = State(initialValue: p.holderID)
+        _linkID = State(initialValue: p.purchaseID)
+    }
+
     private var links: [CollectionLinkOption] {
         model.accountabilityData?.collectionLinks(customerID: customerID) ?? []
     }
@@ -31,6 +47,7 @@ struct CashCollectionFormView: View {
     var body: some View {
         NavigationStack {
             Form {
+                if let resend { ResendProblemSection(text: resend.problem) }
                 Section {
                     SearchablePickerField(label: "Customer", options: model.customerOptions, selection: $customerID,
                                           emptyMessage: "Customers appear here after a sync.",
@@ -97,7 +114,7 @@ struct CashCollectionFormView: View {
                                             purchaseID: model.access.collectionLink ? linkID : nil,
                                             purchaseOperationID: links.first { $0.id == linkID }?.operationID,
                                             linkRequired: model.access.collectionLinkRequired,
-                                            clientID: clientID)
+                                            clientID: clientID, replaces: resend?.operation.id)
             }
             dismiss()
         } catch {
@@ -114,6 +131,8 @@ struct CashHandoverFormView: View {
     typealias T = FieldAccountabilityTexts
     typealias Photos = [(evidence: StoredEvidence, data: Data)]
     let model: FieldModel
+    /// "Edit and send again": the refused handover this form corrects (saved as a new one that replaces it).
+    var resend: ResendSource?
     @Environment(\.dismiss) private var dismiss
     @State private var clientID = UUID()
     @State private var amount = ""
@@ -131,6 +150,25 @@ struct CashHandoverFormView: View {
     @State private var partialReason = ""
     @State private var partialCategoryID: UUID?
     @State private var error: String?
+
+    init(model: FieldModel, resend: ResendSource? = nil) {
+        self.model = model
+        self.resend = resend
+        guard let resend else { return }
+        let p = resend.handover
+        _amount = State(initialValue: p.amount)
+        _currency = State(initialValue: p.currency)
+        _note = State(initialValue: p.note)
+        _handedAt = State(initialValue: min(p.handedAt ?? Date(), Date()))
+        _holderID = State(initialValue: p.holderID)
+        if let method = p.method {
+            _remittance = State(initialValue: RemittanceDraft(method: method, accountID: p.accountID))
+            _started = State(initialValue: true)
+        }
+        _partialReason = State(initialValue: p.partialReason)
+        _partialCategoryID = State(initialValue: p.partialReasonID)
+        _photos = State(initialValue: model.copiedEvidence(of: resend.operation))
+    }
 
     /// The amount the partial-remittance check works on: the whole handover (the sum of the parts when split).
     private var handedTotalText: String { split ? SplitHandover.totalText(parts) : amount }
@@ -155,6 +193,7 @@ struct CashHandoverFormView: View {
         let filled = !handedTotalText.isEmpty
         NavigationStack {
             Form {
+                if let resend { ResendProblemSection(text: resend.problem) }
                 if let summary = model.cashSummary(), !summary.lines.isEmpty {
                     Section("Your cash") {
                         ForEach(summary.lines) { line in
@@ -379,7 +418,8 @@ struct CashHandoverFormView: View {
                                                requirements: model.access.remittanceRequirements,
                                                partialReason: need == .hidden ? nil : partialReason,
                                                partialReasonID: need == .hidden ? nil : partialCategoryID,
-                                               partialReasonRequired: required, splitID: splitID)
+                                               partialReasonRequired: required, splitID: splitID,
+                                               replaces: resend?.operation.id)
                 }
                 partPhotos = [:] // now owned by the queued handovers
             } else {
@@ -392,7 +432,8 @@ struct CashHandoverFormView: View {
                                               evidence: details ? photos.map(\.evidence) : [],
                                               partialReason: need == .hidden ? nil : partialReason,
                                               partialReasonID: need == .hidden ? nil : partialCategoryID,
-                                              partialReasonRequired: required, clientID: clientID)
+                                              partialReasonRequired: required, clientID: clientID,
+                                              replaces: resend?.operation.id)
                 }
                 photos = [] // now owned by the queued handover
             }

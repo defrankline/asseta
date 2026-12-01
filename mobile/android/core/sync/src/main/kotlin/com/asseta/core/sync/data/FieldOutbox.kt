@@ -62,6 +62,11 @@ class FieldOutbox(
         dependsOn: List<String> = emptyList(),
         /** The operation id when the server uses it as the record's id (MACHINE_REPORT, CREDIT_INVOICE_PAYMENT). */
         operationId: String? = null,
+        /**
+         * "Edit and send again": the person's own CONFLICT/REJECTED operation this corrected record replaces. It is sent
+         * as `replaces` and the old one is marked "Sent again" here, in the caller's transaction.
+         */
+        replaces: String? = null,
     ): String {
         require(dependsOn.size <= MAX_DEPENDENCIES) { "Too many dependencies" }
         val owner = checkNotNull(account()) { "Sign in to record field work" }
@@ -80,8 +85,10 @@ class FieldOutbox(
             serverRevision = null,
             ownerSub = owner.subject,
             ownerLabel = owner.label,
+            replaces = replaces,
         )
         check(db().clientOperationDao().enqueueWithDependencies(op, dependsOn, attachmentLocalIds) != -1L) { "Operation id collision" }
+        if (replaces != null) db().clientOperationDao().markResent(replaces, op.id, op.createdAtDevice)
         if (attachmentLocalIds.isNotEmpty()) db().evidenceDao().assignOwner(attachmentLocalIds.distinct(), owner.subject)
         return op.id
     }

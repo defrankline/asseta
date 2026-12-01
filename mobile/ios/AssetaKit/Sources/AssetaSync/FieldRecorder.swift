@@ -37,10 +37,16 @@ public struct FieldRecorder: Sendable {
     /// HOURS_TRANSFER_REQUEST, METER_BASELINE) pass the form's id so a second save of the same visit is refused.
     func enqueue(_ type: OperationType, entityType: String, entityID: UUID, payload: some Encodable,
                          dependsOn: [UUID], attachments: [(localID: UUID, field: AttachmentPayloadField)] = [],
-                         createdAt: Date, operationID: UUID = UUID()) throws -> ClientOperation {
+                         createdAt: Date, operationID: UUID = UUID(), replaces: UUID? = nil) throws -> ClientOperation {
         let json = try JSONValue.encode(payload).lowercasingUUIDs().jsonString()
+        // `replaces`: a corrected record of one of my refused operations; queueing it marks that one "Sent again".
         return try store.outbox.enqueue(NewClientOperation(
             id: operationID, tenantID: tenantID, opType: type.rawValue, entityType: entityType, entityID: entityID, payloadJSON: json,
-            dependsOn: dependsOn, attachments: attachments, createdAtDevice: createdAt, owner: owner))
+            dependsOn: dependsOn, attachments: attachments, createdAtDevice: createdAt, owner: owner, replaces: replaces))
+    }
+
+    /// Removes one of my refused records from this phone (kept on the server; the office still sees it and decides).
+    public func removeFromPhone(_ operationID: UUID) throws {
+        try store.outbox.markLocal(id: operationID, mark: .removed)
     }
 }

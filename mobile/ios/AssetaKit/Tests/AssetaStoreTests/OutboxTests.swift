@@ -25,7 +25,7 @@ struct OutboxTests {
         #expect(applied == ["create_client_operation_outbox", "outbox_sync_protocol", "sync_state_entities_policies",
                            "finance_receipts_cash_custody", "per_user_field_data", "supervisor_inbox", "accountability_evidence",
                            "remittance_evidence", "daily_report_evidence", "adjustment_evidence", "petty_cash_evidence",
-                           "adr008_job_removal"])
+                           "adr008_job_removal", "operation_resolution"])
     }
 
     /// "Delete my account" erases the field data only when no other account has unsynced work, in any tenant.

@@ -42,6 +42,10 @@ final class FakeSyncServer: @unchecked Sendable {
     var inbox: [String: [[String: Any]]] = [:]
     /// The tenant's `cash.retention_allowed` (false: CASH_RETENTION_REQUEST is a RETENTION_NOT_ALLOWED conflict).
     var retentionAllowed = true
+    /// `resolved_operations` sent with every changes page (the caller's refused operations the office resolved).
+    var resolvedOperations: [[String: Any]] = []
+    /// The `replaces` of each pushed operation that named one.
+    private(set) var replaces: [UUID: UUID] = [:]
     /// Meter reset requests received (payload by server id), resolved like the server's MeterResetOp.
     private(set) var resets: [UUID: [String: Any]] = [:]
 
@@ -91,6 +95,7 @@ final class FakeSyncServer: @unchecked Sendable {
                                        "policy_snapshots": snapshots]
             if let capabilities { body["capabilities"] = capabilities }
             if let timezone { body["tenant_timezone"] = timezone }
+            if !resolvedOperations.isEmpty { body["resolved_operations"] = resolvedOperations }
             return json(200, body)
         case ("POST", "/api/v1/sync/push"):
             return try push(body)
@@ -109,6 +114,7 @@ final class FakeSyncServer: @unchecked Sendable {
         var results: [[String: Any]] = []
         for op in ops {
             let id = UUID(uuidString: op["id"] as! String)!
+            if let old = (op["replaces"] as? String).flatMap(UUID.init(uuidString:)) { replaces[id] = old }
             results.append(apply(id: id, op: op))
         }
         if dropNextPushResponse {

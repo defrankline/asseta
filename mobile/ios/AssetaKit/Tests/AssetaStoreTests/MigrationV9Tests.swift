@@ -41,6 +41,8 @@ struct MigrationV9Tests {
 
     @Test func dailyReportPhotoFillsItsPayload() throws {
         let (db, _, _) = try v8Store()
+        // Today's outbox repository reads the later (additive) columns too.
+        #expect(try Migrator.asseta.migrate(db) == AssetaSchema.migrations.count)
         let store = LocalStore(database: db)
         let photo = try store.attachments.add(NewLocalAttachment(
             tenantID: tenant, purpose: "DAILY_REPORT_EVIDENCE", fileName: "b.jpg", sha256: String(repeating: "b", count: 64),

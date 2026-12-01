@@ -168,9 +168,13 @@ abstract class ClientOperationDao {
     @Query("SELECT * FROM client_operation WHERE tenant_id = :tenantId AND entity_type = :entityType AND entity_id = :entityId LIMIT 1")
     abstract suspend fun findByEntity(tenantId: String, entityType: String, entityId: String): ClientOperationEntity?
 
-    /** [ownerSub]'s operations of the given types (any status), newest first: their field-finance records. */
+    /**
+     * [ownerSub]'s operations of the given types (any status), newest first: their field-finance records. Closed ones
+     * (sent again, removed from this phone, resolved by the office) are left out.
+     */
     @Query(
         """SELECT * FROM client_operation WHERE tenant_id = :tenantId AND owner_sub = :ownerSub AND op_type IN (:opTypes)
+           AND resent_as IS NULL AND removed_locally = 0 AND resolution_outcome IS NULL
            ORDER BY created_at_device DESC""",
     )
     abstract fun observeByOpTypes(tenantId: String, ownerSub: String, opTypes: List<String>): Flow<List<ClientOperationEntity>>
@@ -184,19 +188,24 @@ abstract class ClientOperationDao {
 
     @Query(
         """SELECT status, COUNT(*) AS count FROM client_operation WHERE tenant_id = :tenantId AND owner_sub = :ownerSub
-           GROUP BY status""",
+           AND resent_as IS NULL AND removed_locally = 0 AND resolution_outcome IS NULL GROUP BY status""",
     )
     abstract fun observeStatusCounts(tenantId: String, ownerSub: String): Flow<List<StatusCount>>
 
     @Query(
         """SELECT * FROM client_operation WHERE tenant_id = :tenantId AND owner_sub = :ownerSub
-           AND status IN ('FAILED', 'QUARANTINED', 'CONFLICT') ORDER BY created_at_device ASC""",
+           AND status IN ('FAILED', 'QUARANTINED', 'CONFLICT') AND resent_as IS NULL AND removed_locally = 0
+           AND resolution_outcome IS NULL ORDER BY created_at_device ASC""",
     )
     abstract fun observeProblems(tenantId: String, ownerSub: String): Flow<List<ClientOperationEntity>>
 
-    /** [ownerSub]'s operations not yet durably acknowledged (pending, in flight, failed, conflict, quarantined). */
+    /**
+     * [ownerSub]'s operations not yet durably acknowledged (pending, in flight, failed, conflict, quarantined). Closed
+     * ones (sent again, removed from this phone, resolved by the office) no longer count; see [observeClosed].
+     */
     @Query(
         """SELECT * FROM client_operation WHERE tenant_id = :tenantId AND owner_sub = :ownerSub AND status != 'ACKED'
+           AND resent_as IS NULL AND removed_locally = 0 AND resolution_outcome IS NULL
            ORDER BY created_at_device ASC""",
     )
     abstract fun observeUnsynced(tenantId: String, ownerSub: String): Flow<List<ClientOperationEntity>>
@@ -208,11 +217,52 @@ abstract class ClientOperationDao {
     @Query(
         """SELECT owner_sub, MAX(owner_label) AS owner_label, COUNT(*) AS count FROM client_operation
            WHERE tenant_id = :tenantId AND owner_sub IS NOT NULL AND owner_sub != :ownerSub AND status != 'ACKED'
+           AND resent_as IS NULL AND removed_locally = 0 AND resolution_outcome IS NULL
            GROUP BY owner_sub ORDER BY MIN(created_at_device)""",
     )
     abstract fun observeHeld(tenantId: String, ownerSub: String): Flow<List<HeldOwner>>
 
     /** Unsent operations of any account other than [ownerSub] (an unknown owner counts as another account), all tenants. */
-    @Query("SELECT COUNT(*) FROM client_operation WHERE (owner_sub IS NULL OR owner_sub != :ownerSub) AND status != 'ACKED'")
+    @Query(
+        """SELECT COUNT(*) FROM client_operation WHERE (owner_sub IS NULL OR owner_sub != :ownerSub) AND status != 'ACKED'
+           AND resent_as IS NULL AND removed_locally = 0 AND resolution_outcome IS NULL""",
+    )
     abstract suspend fun countUnsyncedOfOthers(ownerSub: String): Int
+
+    /**
+     * "Edit and send again": [oldId] (a CONFLICT or REJECTED operation) was replaced by the corrected operation [newId]
+     * and leaves "Needs attention" as "Sent again". Kept (never deleted) with its evidence.
+     */
+    @Query(
+        """UPDATE client_operation SET resent_as = :newId, closed_at = :now
+           WHERE id = :oldId AND status IN ('CONFLICT', 'FAILED') AND resent_as IS NULL""",
+    )
+    abstract suspend fun markResent(oldId: String, newId: String, now: Long): Int
+
+    /** "Remove from this phone": a CONFLICT or REJECTED operation is hidden here; the office still sees it and decides. */
+    @Query(
+        """UPDATE client_operation SET removed_locally = 1, closed_at = :now
+           WHERE id = :id AND status IN ('CONFLICT', 'FAILED') AND removed_locally = 0""",
+    )
+    abstract suspend fun removeLocally(id: String, now: Long): Int
+
+    /** The office's resolution of a CONFLICT or REJECTED operation (`resolved_operations`); repeats are harmless. */
+    @Query(
+        """UPDATE client_operation SET resolution_outcome = :outcome, resolution_reason = :reason, resolved_at = :resolvedAt,
+           resolved_by_name = :byName, resolved_by_resend = :byResend
+           WHERE id = :id AND status IN ('CONFLICT', 'FAILED')""",
+    )
+    abstract suspend fun applyResolution(id: String, outcome: String, reason: String, resolvedAt: Long, byName: String?, byResend: Boolean): Int
+
+    /**
+     * [ownerSub]'s operations closed since [sinceMs] (sent again or resolved by the office; removed ones stay hidden),
+     * newest first: the sync screen's "Resolved" group.
+     */
+    @Query(
+        """SELECT * FROM client_operation WHERE tenant_id = :tenantId AND owner_sub = :ownerSub AND status != 'ACKED'
+           AND removed_locally = 0 AND (resent_as IS NOT NULL OR resolution_outcome IS NOT NULL)
+           AND COALESCE(resolved_at, closed_at, created_at_device) >= :sinceMs
+           ORDER BY COALESCE(resolved_at, closed_at, created_at_device) DESC""",
+    )
+    abstract fun observeClosed(tenantId: String, ownerSub: String, sinceMs: Long): Flow<List<ClientOperationEntity>>
 }

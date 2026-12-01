@@ -38,6 +38,21 @@ class SaleCreditTest {
     }
 
     @Test
+    fun `an existing walk-in customer never buys on credit either`() {
+        val a = FieldAccess(caps, perms, hours = hours)
+        val draft = sale(false, PaymentLine(PaymentMethod.CREDIT, "100")).copy(customerWalkIn = true)
+        assertTrue(draft.noCredit)
+        assertEquals(listOf(PaymentMethod.CASH, PaymentMethod.BANK, PaymentMethod.MOBILE_MONEY), a.saleMethods(draft.noCredit))
+        assertEquals(listOf(AccountabilityMessages.CREDIT_WALK_IN),
+            (AccountabilityRules.hoursSale(draft, true, true, creditAllowed = true) as FormCheck.Invalid).messages)
+        assertEquals("To save: change payment 1 to cash.", AccountabilityRules.hoursSaleBlockers(draft, true, true, creditAllowed = true))
+        // A registered customer (kind missing = registered) may still buy on credit; cash is fine for a walk-in.
+        assertFalse(sale(false).noCredit)
+        assertTrue(AccountabilityRules.hoursSale(sale(false, PaymentLine(PaymentMethod.CREDIT, "100")), true, true, creditAllowed = true) is FormCheck.Valid)
+        assertTrue(AccountabilityRules.hoursSale(draft.copy(payments = listOf(PaymentLine(PaymentMethod.CASH, "100"))), true, true, creditAllowed = true) is FormCheck.Valid)
+    }
+
+    @Test
     fun `a credit part is amount only, one per sale and registered customers only`() {
         val ok = AccountabilityRules.hoursSale(sale(false, PaymentLine(PaymentMethod.CASH, "1000000"), PaymentLine(PaymentMethod.CREDIT, "900000", "x")),
             walkInAllowed = true, noncashAllowed = true, creditAllowed = true)

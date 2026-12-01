@@ -202,7 +202,7 @@ class AccountabilityPresentationTest {
         val T = FieldAccountabilityTexts
         assertEquals(listOf("Cash", "Bank", "M-money", "Credit"), com.asseta.core.domain.accountability.PaymentMethod.entries.map(T::methodChip))
         assertEquals("On credit", T.amountLabel(com.asseta.core.domain.accountability.PaymentMethod.CREDIT))
-        assertEquals("A walk-in customer cannot buy on credit. The sale is kept for review.", T.conflict("WALK_IN_NO_CREDIT"))
+        assertEquals("Credit is for registered customers. Change the payment to cash, bank or mobile money, or choose a registered customer.", T.conflict("WALK_IN_NO_CREDIT"))
         fun title(json: String) = com.asseta.supervisor.ui.FieldTexts.outboxTitle(
             AccountabilityOps.HOURS_PURCHASE, kotlinx.serialization.json.Json.parseToJsonElement(json) as kotlinx.serialization.json.JsonObject,
         )

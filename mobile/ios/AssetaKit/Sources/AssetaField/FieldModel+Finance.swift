@@ -30,7 +30,7 @@ extension FieldModel {
     }
 
     var customerOptions: [PickerOption] {
-        customers.map { PickerOption(id: $0.id, title: $0.name, subtitle: $0.code) }
+        customers.map { PickerOption(id: $0.id, title: $0.name + ($0.isWalkIn ? ConflictTexts.walkInSuffix : ""), subtitle: $0.code) }
     }
 
     /// Account picker rows: active accounts of `currency` matching `method`; subtitle "{institution} · {masked}".

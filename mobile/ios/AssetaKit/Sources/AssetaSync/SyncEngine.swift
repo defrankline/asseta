@@ -211,9 +211,10 @@ public actor SyncEngine {
                 if let zone = page.tenantTimezone { try setValue(zone, SyncKey.tenantTimezone) }
                 try saveCustody(page.data.cashCustody, asOf: page.serverTime)
                 try savePettyCash(page.data, capabilities: page.capabilities, revision: page.cursor)
-                    try saveHoursPrices(page.data, capabilities: page.capabilities, revision: page.cursor)
+                try saveHoursPrices(page.data, capabilities: page.capabilities, revision: page.cursor)
                 try saveMachineReports(page.data, capabilities: page.capabilities, revision: page.cursor)
                 try saveSnapshots(page.policySnapshots, receivedAt: page.serverTime)
+                try saveResolutions(page.resolvedOperations)
                 try setValue(String(max(page.cursor, cursor)), SyncKey.cursor)
             }
             try observe(serverTime: page.serverTime)
@@ -253,7 +254,7 @@ public actor SyncEngine {
             guard !ready.isEmpty else { break }
             let operations = try ready.map { op in
                 OperationIn(id: op.id, opType: op.opType, createdAtDevice: op.createdAtDevice,
-                            dependsOn: op.dependencies, payload: try JSONValue.parse(op.payloadJSON))
+                            dependsOn: op.dependencies, payload: try JSONValue.parse(op.payloadJSON), replaces: op.replaces)
             }
             for op in ready { try store.outbox.markSent(id: op.id) }
             let response: PushResultDTO
@@ -362,6 +363,16 @@ public actor SyncEngine {
             } : []
             try store.syncState.replaceEntities(type: type, with: rows, tenantID: tenantID)
         }
+    }
+
+    /// The office's outcomes for my refused operations: those records leave "Needs attention" for "Resolved".
+    private func saveResolutions(_ resolved: [ResolvedOperationDTO]?) throws {
+        guard let resolved, !resolved.isEmpty else { return }
+        try store.outbox.applyResolutions(resolved.map {
+            OperationResolution(operationID: $0.operationID,
+                                outcome: $0.outcome == .dismissed ? .dismissed : .recaptured, reason: $0.reason,
+                                resolvedAt: $0.resolvedAt, resolvedByName: $0.resolvedByName, byResend: $0.byResend)
+        }, tenantID: tenantID)
     }
 
     private func saveSnapshots(_ snapshots: [PolicySnapshotDTO], receivedAt: Date) throws {

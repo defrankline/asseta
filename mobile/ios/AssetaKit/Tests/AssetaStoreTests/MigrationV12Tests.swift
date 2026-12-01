@@ -44,7 +44,7 @@ struct MigrationV12Tests {
         try store.syncState.setValue("53", for: "cursor", tenant: t)
 
         #expect(try Migrator.asseta.migrate(db) == AssetaSchema.migrations.count)
-        #expect(AssetaSchema.migrations.last?.name == "adr008_job_removal")
+        #expect(AssetaSchema.migrations[11].name == "adr008_job_removal")
 
         // Job leftovers are gone.
         for type in ["job", "contract", "changeover_job", "open_invoice"] {

@@ -42,6 +42,20 @@ class FieldRepository(
     fun observeStatusCounts(tenantId: String): Flow<Map<ClientOperationStatus, Int>> =
         db().clientOperationDao().observeStatusCounts(tenantId, ownerSubject()).map { rows -> rows.associate { it.status to it.count } }
 
+    /**
+     * "Remove from this phone" on a conflicted or rejected operation: hidden here only (the office still sees it and
+     * decides); its evidence files stay, other operations may need them.
+     */
+    suspend fun removeLocally(operationId: String): Boolean = db().clientOperationDao().removeLocally(operationId, clock.nowMs()) > 0
+
+    /** The signed-in user's operation [id] (any status), e.g. the one "Edit and send again" opens. */
+    suspend fun operation(id: String): ClientOperationEntity? =
+        db().clientOperationDao().findById(id)?.takeIf { it.ownerSub == ownerSubject() }
+
+    /** Operations sent again from this phone or resolved by the office in the last [days] days, newest first. */
+    fun observeResolved(tenantId: String, days: Int = RESOLVED_DAYS): Flow<List<ClientOperationEntity>> =
+        db().clientOperationDao().observeClosed(tenantId, ownerSubject(), clock.nowMs() - days * DAY_MS)
+
     /** "Retry" on a rejected operation (same id and payload; see `ClientOperationDao.requeueFailed`). */
     suspend fun requeue(operationId: String): Boolean = db().clientOperationDao().requeueFailed(operationId) > 0
 
@@ -105,5 +119,11 @@ class FieldRepository(
         val elapsed = state?.serverTimeElapsed
         val anchor = if (serverTime != null && elapsed != null) ClockAnchor(serverTime, elapsed) else null
         return ClockCheck.evaluate(anchor, clock.nowMs(), clock.elapsedRealtimeMs())
+    }
+
+    companion object {
+        /** How long resolved items stay listed on the sync screen. */
+        const val RESOLVED_DAYS = 7
+        private const val DAY_MS = 24L * 60 * 60 * 1000
     }
 }

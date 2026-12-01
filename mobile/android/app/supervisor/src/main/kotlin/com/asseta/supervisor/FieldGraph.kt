@@ -96,6 +96,8 @@ class FieldGraph(context: Context, val container: AssetaAppContainer) {
     }
 
     val repository = FieldRepository(db, json, clock, account)
+    /** "Edit and send again": a conflicted or refused operation with its payload and evidence photos. */
+    val resend = com.asseta.core.sync.data.ResendSources(db, evidence, json, account)
     private val outbox = FieldOutbox(db, json, clock, account)
 
     val captureReading = CaptureMeterReading(db, repository, outbox, evidence, { deviceId }, json) { scheduler.syncNow() }

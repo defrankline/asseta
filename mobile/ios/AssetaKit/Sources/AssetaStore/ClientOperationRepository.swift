@@ -11,7 +11,16 @@ public protocol ClientOperationRepository: Sendable {
     /// (the signed-in user's subject) limits them to that user's operations — another user's are
     /// never sent under this token; nil means every owner.
     func readyToSend(tenantID: UUID, owner: String?, now: Date, limit: Int) throws -> [ClientOperation]
+    /// Operations in `statuses`, oldest first; closed refused ones (``ClientOperation/isClosed``) are left out.
     func operations(tenantID: UUID, owner: String?, statuses: Set<ClientOperationStatus>) throws -> [ClientOperation]
+    /// Refused operations the supervisor or the office has dealt with (marked on this phone or resolved), oldest first.
+    func closedOperations(tenantID: UUID, owner: String?) throws -> [ClientOperation]
+    /// Marks a refused (CONFLICT / FAILED) operation on this phone: sent again, or removed from this phone.
+    func markLocal(id: UUID, mark: OperationLocalMark) throws
+    /// Stores the server's outcomes for my refused operations (`resolved_operations`); returns how many rows matched.
+    @discardableResult
+    func applyResolutions(_ resolutions: [OperationResolution], tenantID: UUID) throws -> Int
+    /// Counts per status; closed refused operations are not counted.
     func statusCounts(tenantID: UUID, owner: String?) throws -> [ClientOperationStatus: Int]
     /// Unsynced operations queued on this phone by other users than `owner`, per user: held (kept,
     /// never sent under this user's token) until their owner signs in again.
@@ -81,8 +90,15 @@ public final class SQLiteClientOperationRepository: ClientOperationRepository {
     private static let columns = [
         "id", "tenant_id", "op_type", "entity_type", "entity_id", "payload_json", "created_at_device", "status",
         "attempt_count", "last_error", "error_code", "server_revision", "server_result_json", "next_attempt_at",
-        "owner_subject", "owner_label",
+        "owner_subject", "owner_label", "replaces_id", "local_mark", "resolution_outcome", "resolution_reason",
+        "resolution_by_name", "resolution_by_resend", "resolved_at",
     ]
+
+    /// SQL: the row is not a closed refused operation (alias-free; used on `client_operation` rows).
+    static let open = "NOT (status IN ('FAILED','CONFLICT') AND (local_mark IS NOT NULL OR resolution_outcome IS NOT NULL))"
+    static func open(_ alias: String) -> String {
+        "NOT (\(alias).status IN ('FAILED','CONFLICT') AND (\(alias).local_mark IS NOT NULL OR \(alias).resolution_outcome IS NOT NULL))"
+    }
 
     private static func select(alias: String) -> String {
         let cols = columns.map { "\(alias).\($0)" }.joined(separator: ", ")
@@ -103,6 +119,12 @@ public final class SQLiteClientOperationRepository: ClientOperationRepository {
               (try? JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed])) != nil
         else { throw OutboxError.invalidPayload }
         return try db.transaction {
+            if let replaced = op.replaces {
+                guard let old = try operation(id: replaced), old.tenantID == op.tenantID else { throw OutboxError.notFound(replaced) }
+                guard old.status == .conflict || old.status == .failed else {
+                    throw OutboxError.invalidTransition(id: replaced, to: old.status)
+                }
+            }
             for dependency in op.dependsOn {
                 guard let parent = try operation(id: dependency) else { throw OutboxError.dependencyMissing(dependency) }
                 guard parent.tenantID == op.tenantID else { throw OutboxError.crossTenantDependency(dependency) }
@@ -110,16 +132,17 @@ public final class SQLiteClientOperationRepository: ClientOperationRepository {
             try db.execute(
                 """
                 INSERT INTO client_operation (id, tenant_id, op_type, entity_type, entity_id, payload_json,
-                    depends_on, created_at_device, status, attempt_count, owner_subject, owner_label)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'PENDING', 0, ?, ?)
+                    depends_on, created_at_device, status, attempt_count, owner_subject, owner_label, replaces_id)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'PENDING', 0, ?, ?, ?)
                 """,
                 [
                     .text(op.id.lowercased), .text(op.tenantID.lowercased), .text(op.opType), .text(op.entityType),
                     .text(op.entityID.lowercased), .text(op.payloadJSON), .optionalText(op.dependsOn.first?.lowercased),
                     .integer(op.createdAtDevice.millisecondsSince1970), .optionalText(op.owner?.subject),
-                    .optionalText(op.owner?.label),
+                    .optionalText(op.owner?.label), .optionalText(op.replaces?.lowercased),
                 ]
             )
+            if let replaced = op.replaces { try markLocal(id: replaced, mark: .sentAgain) }
             for dependency in op.dependsOn {
                 try db.execute(
                     "INSERT INTO client_operation_dependency (operation_id, depends_on_id) VALUES (?, ?)",
@@ -175,6 +198,7 @@ public final class SQLiteClientOperationRepository: ClientOperationRepository {
             """
             \(Self.select(alias: "op"))
             WHERE op.tenant_id = ? AND (? IS NULL OR op.owner_subject = ?) AND op.status IN (\(placeholders))
+              AND \(Self.open("op"))
             ORDER BY op.created_at_device, op.id
             """,
             [.text(tenantID.lowercased), .optionalText(owner), .optionalText(owner)] + ordered.map(SQLValue.text),
@@ -182,11 +206,56 @@ public final class SQLiteClientOperationRepository: ClientOperationRepository {
         )
     }
 
+    public func closedOperations(tenantID: UUID, owner: String?) throws -> [ClientOperation] {
+        try db.query(
+            """
+            \(Self.select(alias: "op"))
+            WHERE op.tenant_id = ? AND (? IS NULL OR op.owner_subject = ?) AND NOT \(Self.open("op"))
+            ORDER BY op.created_at_device, op.id
+            """,
+            [.text(tenantID.lowercased), .optionalText(owner), .optionalText(owner)],
+            map: Self.decode
+        )
+    }
+
+    public func markLocal(id: UUID, mark: OperationLocalMark) throws {
+        try db.transaction {
+            try db.execute("UPDATE client_operation SET local_mark = ? WHERE id = ? AND status IN ('FAILED', 'CONFLICT')",
+                           [.text(mark.rawValue), .text(id.lowercased)])
+            guard db.changes == 1 else {
+                guard let current = try operation(id: id) else { throw OutboxError.notFound(id) }
+                throw OutboxError.invalidTransition(id: id, to: current.status)
+            }
+        }
+    }
+
+    @discardableResult
+    public func applyResolutions(_ resolutions: [OperationResolution], tenantID: UUID) throws -> Int {
+        guard !resolutions.isEmpty else { return 0 }
+        return try db.transaction {
+            var matched = 0
+            for r in resolutions {
+                try db.execute(
+                    """
+                    UPDATE client_operation SET resolution_outcome = ?, resolution_reason = ?, resolution_by_name = ?,
+                        resolution_by_resend = ?, resolved_at = ?
+                    WHERE id = ? AND tenant_id = ?
+                    """,
+                    [.text(r.outcome.rawValue), .text(r.reason), .optionalText(r.resolvedByName), .integer(r.byResend ? 1 : 0),
+                     .integer(r.resolvedAt.millisecondsSince1970), .text(r.operationID.lowercased), .text(tenantID.lowercased)]
+                )
+                matched += db.changes
+            }
+            return matched
+        }
+    }
+
     public func statusCounts(tenantID: UUID, owner: String?) throws -> [ClientOperationStatus: Int] {
         var counts = Dictionary(uniqueKeysWithValues: ClientOperationStatus.allCases.map { ($0, 0) })
         let rows = try db.query(
             """
             SELECT status, count(*) FROM client_operation WHERE tenant_id = ? AND (? IS NULL OR owner_subject = ?)
+              AND \(Self.open)
             GROUP BY status
             """,
             [.text(tenantID.lowercased), .optionalText(owner), .optionalText(owner)]
@@ -199,7 +268,7 @@ public final class SQLiteClientOperationRepository: ClientOperationRepository {
         try db.query(
             """
             SELECT owner_subject, max(owner_label), count(*) FROM client_operation
-            WHERE tenant_id = ? AND owner_subject IS NOT NULL AND owner_subject <> ? AND status <> 'ACKED'
+            WHERE tenant_id = ? AND owner_subject IS NOT NULL AND owner_subject <> ? AND status <> 'ACKED' AND \(Self.open)
             GROUP BY owner_subject ORDER BY min(created_at_device)
             """,
             [.text(tenantID.lowercased), .text(owner)]
@@ -210,7 +279,7 @@ public final class SQLiteClientOperationRepository: ClientOperationRepository {
         let counts = try db.query(
             """
             SELECT count(*) FROM client_operation
-            WHERE (owner_subject IS NULL OR owner_subject <> ?) AND status <> 'ACKED'
+            WHERE (owner_subject IS NULL OR owner_subject <> ?) AND status <> 'ACKED' AND \(Self.open)
             """,
             [.text(owner)]
         ) { Int($0.int(0)) }
@@ -323,7 +392,7 @@ public final class SQLiteClientOperationRepository: ClientOperationRepository {
         guard let status = row.string(7).flatMap(ClientOperationStatus.init(rawValue:)) else {
             throw DatabaseError.step(code: -1, message: "Corrupt status")
         }
-        let dependencies = (row.string(16) ?? "")
+        let dependencies = (row.string(23) ?? "")
             .split(separator: ",")
             .compactMap { UUID(uuidString: String($0)) }
             .sorted { $0.uuidString < $1.uuidString }
@@ -344,7 +413,14 @@ public final class SQLiteClientOperationRepository: ClientOperationRepository {
             serverResultJSON: row.string(12),
             nextAttemptAt: row.isNull(13) ? nil : Date(millisecondsSince1970: row.int(13)),
             ownerSubject: row.string(14),
-            ownerLabel: row.string(15)
+            ownerLabel: row.string(15),
+            replaces: row.string(16).flatMap(UUID.init(uuidString:)),
+            localMark: row.string(17).flatMap(OperationLocalMark.init(rawValue:)),
+            resolution: row.string(18).flatMap(OperationResolution.Outcome.init(rawValue:)).map { outcome in
+                OperationResolution(operationID: (try? uuid(0)) ?? UUID(), outcome: outcome, reason: row.string(19) ?? "",
+                                    resolvedAt: Date(millisecondsSince1970: row.isNull(22) ? 0 : row.int(22)),
+                                    resolvedByName: row.string(20), byResend: !row.isNull(21) && row.int(21) == 1)
+            }
         )
     }
 }

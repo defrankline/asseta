@@ -49,6 +49,8 @@ data class HoursSaleRequest(
     val noncashAllowed: Boolean = false,
     /** ADR-008: a CREDIT line may be recorded ([com.asseta.core.domain.accountability.FieldAccess.creditSales]). */
     val creditAllowed: Boolean = false,
+    /** "Edit and send again": the conflicted / refused sale this corrected one replaces. */
+    val replaces: String? = null,
 )
 
 data class HoursTransferRequest(
@@ -200,7 +202,7 @@ class AccountabilityCapture(
                 )
             }
             val opId = enqueue(r.tenantId, AccountabilityOps.HOURS_PURCHASE, FieldOps.HOURS_PURCHASE, r.clientId,
-                HoursPurchasePayload.serializer(), payload, all.map { it.first })
+                HoursPurchasePayload.serializer(), payload, all.map { it.first }, r.replaces)
             FinanceResult.Saved(r.clientId, opId)
         }.also { if (it is FinanceResult.Saved) onQueued() }
     }
@@ -337,7 +339,10 @@ class AccountabilityCapture(
         serializer: KSerializer<T>,
         payload: T,
         attachmentIds: List<String>,
-    ): String = outbox.enqueueOperation(tenantId, opType, entityType, clientId, json.encodeToJsonElement(serializer, payload).jsonObject, attachmentIds)
+        replaces: String? = null,
+    ): String = outbox.enqueueOperation(
+        tenantId, opType, entityType, clientId, json.encodeToJsonElement(serializer, payload).jsonObject, attachmentIds, replaces = replaces,
+    )
 
     companion object {
         const val MAX_EVIDENCE = 10

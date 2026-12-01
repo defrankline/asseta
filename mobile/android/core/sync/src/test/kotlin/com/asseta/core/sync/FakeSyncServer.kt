@@ -56,6 +56,8 @@ class FakeSyncServer(private val now: () -> Instant) : Dispatcher() {
     val deferOnce = mutableSetOf<String>()
     /** Optional per-op override: returns (status, result) or null for the default behaviour. */
     var handler: (op: JsonObject) -> Pair<String, JsonObject>? = { null }
+    /** `resolved_operations` of every changes page (empty: not sent, as an older server). */
+    var resolvedOperations: List<JsonObject> = emptyList()
     /** Machines of the next changes page (empty: none sent). */
     var changesMachines: List<JsonObject> = emptyList()
 
@@ -206,6 +208,7 @@ class FakeSyncServer(private val now: () -> Instant) : Dispatcher() {
         capabilities?.let { c -> put("capabilities", JsonArray(c.map { JsonPrimitive(it) })) }
         tenantTimezone?.let { put("tenant_timezone", it) }
         put("data", data(changesMachines, changesCategories, changesCustomers)); put("policy_snapshots", snapshots())
+        if (resolvedOperations.isNotEmpty()) put("resolved_operations", JsonArray(resolvedOperations))
     }
 
     private fun push(body: JsonObject): MockResponse {

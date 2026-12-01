@@ -92,6 +92,8 @@ data class InvoicePaymentRequest(
     val noncashAllowed: Boolean,
     val evidenceJpegs: List<ByteArray> = emptyList(),
     val note: String = "",
+    /** "Edit and send again": the conflicted / refused payment this corrected one replaces. */
+    val replaces: String? = null,
 )
 
 /**
@@ -227,7 +229,7 @@ class MachineReportCapture(
             val opId = outbox.enqueueOperation(
                 r.tenantId, MachineReportOps.CREDIT_INVOICE_PAYMENT, FieldOps.CREDIT_INVOICE_PAYMENT, r.clientId,
                 json.encodeToJsonElement(CreditInvoicePaymentPayload.serializer(), payload).jsonObject,
-                stored.map { it.first }, operationId = r.clientId,
+                stored.map { it.first }, operationId = r.clientId, replaces = r.replaces,
             )
             FinanceResult.Saved(r.clientId, opId)
         }.also { if (it is FinanceResult.Saved) onQueued() }

@@ -133,6 +133,8 @@ sealed interface Route {
     data object Settings : Route
 
     data object SyncStatus : Route
+    /** "Edit and send again" on a conflicted or refused operation ([opType] picks its form). */
+    data class Resend(val operationId: String, val opType: String) : Route
     data object RecordExpense : Route
     data class CashForm(val kind: String) : Route
     data class ReadingDetail(val id: String) : Route
@@ -189,6 +191,12 @@ fun Route.title(companyName: String): String = when (this) {
     is Route.InvoicePayment -> HomeTexts.INVOICE_PAYMENT_TITLE
     Route.Settings -> HomeTexts.SETTINGS
     Route.SyncStatus -> "Sync status"
+    is Route.Resend -> when (opType) {
+        com.asseta.core.model.sync.OpTypes.CASH_COLLECTION -> "Cash collection"
+        com.asseta.core.model.sync.OpTypes.CASH_HANDOVER -> "Hand over cash"
+        com.asseta.core.model.sync.MachineReportOps.CREDIT_INVOICE_PAYMENT -> HomeTexts.INVOICE_PAYMENT_TITLE
+        else -> FieldAccountabilityTexts.TITLE_HOURS_SALE
+    }
     Route.RecordExpense -> "Record expense"
     is Route.CashForm -> when (kind) {
         CashFormViewModel.COLLECTION -> "Cash collection"
@@ -230,7 +238,8 @@ val Route.isForm: Boolean
     get() = this == Route.RecordExpense || this is Route.CashForm || this is Route.ResetRequest || this == Route.HoursTransfer ||
         this == Route.CashTransfer || this is Route.CashAck || this == Route.Retention || this is Route.Baseline || this is Route.Correction ||
         this is Route.PettyCashAck || this is Route.PettyCashTopUp || this is Route.PettyCashReturn || this is Route.PettyCashCount ||
-        this is Route.PettyCashHolderChange || this is Route.PettyCashAdvance || this is Route.PettyCashGiveAdvance || this is Route.CustomerForm
+        this is Route.PettyCashHolderChange || this is Route.PettyCashAdvance || this is Route.PettyCashGiveAdvance || this is Route.CustomerForm ||
+        (this is Route.Resend && (opType == com.asseta.core.model.sync.OpTypes.CASH_COLLECTION || opType == com.asseta.core.model.sync.OpTypes.CASH_HANDOVER))
 
 /** The menu entry a route belongs to (highlighted in the side menu). */
 val Route.menu: MenuItem?
@@ -712,7 +721,21 @@ private fun RouteContent(
         }
         Route.SyncStatus -> {
             val vm: SyncStatusViewModel = viewModel(key = "sync-status-$scope") { SyncStatusViewModel(field, tenantId) }
-            SyncStatusScreen(vm, syncing, onRefresh = onRefresh)
+            SyncStatusScreen(vm, syncing, onRefresh = onRefresh, onEdit = { op -> push(Route.Resend(op.id, op.opType)) })
+        }
+        is Route.Resend -> {
+            // "Edit and send again": the record's own form, prefilled; saving queues a new record replacing it.
+            val visit = remember(route) { System.nanoTime() }
+            when (route.opType) {
+                com.asseta.core.model.sync.OpTypes.CASH_COLLECTION, com.asseta.core.model.sync.OpTypes.CASH_HANDOVER -> {
+                    val kind = if (route.opType == com.asseta.core.model.sync.OpTypes.CASH_COLLECTION) CashFormViewModel.COLLECTION else CashFormViewModel.HANDOVER
+                    val vm: CashFormViewModel = viewModel(key = "resend-$visit") { CashFormViewModel(field, tenantId, kind, permissions, route.operationId) }
+                    CashFormScreen(vm, onDone = pop)
+                }
+                com.asseta.core.model.sync.MachineReportOps.CREDIT_INVOICE_PAYMENT ->
+                    InvoicePaymentScreen(viewModel(key = "resend-$visit") { InvoicePaymentViewModel(field, tenantId, permissions, null, route.operationId) }, onDone = pop)
+                else -> HoursSaleScreen(viewModel(key = "resend-$visit") { HoursSaleViewModel(field, tenantId, permissions, route.operationId) }, onDone = pop)
+            }
         }
         is Route.ReadingDetail -> ReadingDetailScreen(field, snapshot, route.id, push, access)
         is Route.MachineDetail -> MachineDetailScreen(snapshot, route.machineId, push, access)
