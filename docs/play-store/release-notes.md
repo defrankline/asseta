@@ -66,3 +66,59 @@ Toleo la kwanza la Asseta Owner, programu ya simu kwa wamiliki wa kampuni za kuk
 • Futa akaunti yako, au ona na sitisha ufungaji wa kampuni
 </sw>
 ```
+
+## Update: Asseta Supervisor 0.7.0 (21)
+
+English (411/500):
+
+```
+<en-US>
+What's new:
+• Hand over cash by bank deposit (default), cash or mobile money, and split one handover into parts
+• A slip photo replaces the transaction reference; payment references are optional
+• Cash in hand shows cash from earlier days plus today's
+• Share a credit invoice as PDF to print, WhatsApp or email
+• Fix a record the server could not accept and send it again
+• Credit only for registered customers
+</en-US>
+```
+
+Swahili (415/500):
+
+```
+<sw>
+Mapya:
+• Kabidhi pesa kwa amana ya benki (chaguo la kwanza), taslimu au pesa za simu, na gawa ukabidhi mmoja kwa sehemu
+• Picha ya risiti badala ya namba ya muamala; namba za malipo si lazima
+• Pesa mkononi zinaonyesha za siku zilizopita pamoja na za leo
+• Tuma ankara ya mkopo kama PDF kuchapisha, WhatsApp au barua pepe
+• Rekebisha rekodi iliyokataliwa na seva kisha itume tena
+• Mkopo kwa wateja waliosajiliwa tu
+</sw>
+```
+
+## Update: Asseta Owner 0.9.9 (16)
+
+English (272/500):
+
+```
+<en-US>
+What's new:
+• Revenue report: sold, earned, collected, cash still with field staff, unused hours and unpaid credit
+• Credit invoices list: share any invoice as PDF, paid ones included
+• Handovers split into parts are shown as one handover
+• Payment references are optional
+</en-US>
+```
+
+Swahili (289/500):
+
+```
+<sw>
+Mapya:
+• Ripoti ya mapato: mauzo, mapato, makusanyo, pesa zilizo kwa wasimamizi, saa ambazo hazijatumika na mikopo isiyolipwa
+• Orodha ya ankara za mkopo: tuma ankara yoyote kama PDF, hata zilizolipwa
+• Makabidhiano yaliyogawanywa kwa sehemu yanaonyeshwa pamoja
+• Namba za malipo si lazima
+</sw>
+```
