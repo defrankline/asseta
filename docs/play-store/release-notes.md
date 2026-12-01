@@ -122,3 +122,51 @@ Mapya:
 • Namba za malipo si lazima
 </sw>
 ```
+
+## Update: Asseta Supervisor 0.7.1 (22)
+
+English (132/500):
+
+```
+<en-US>
+What's new:
+• Walk-in customers can buy hours on credit too
+• Credit is offered for every customer whose name and phone are recorded
+</en-US>
+```
+
+Swahili (139/500):
+
+```
+<sw>
+Mapya:
+• Wateja wa papo hapo sasa wanaweza kununua saa kwa mkopo
+• Mkopo unapatikana kwa kila mteja aliyerekodiwa kwa jina na namba ya simu
+</sw>
+```
+
+## Update: Asseta Owner 0.10.0 (17)
+
+English (357/500):
+
+```
+<en-US>
+What's new:
+• Set a customer's credit limit right from Approvals: when a credit sale is refused for no or too low limit, tap Set credit limit
+• See what the customer already owes and what the sale adds; the smallest limit that works is filled in
+• The limit applies at once and the sale is approved in the same step
+• Walk-in customers can buy on credit too
+</en-US>
+```
+
+Swahili (350/500):
+
+```
+<sw>
+Mapya:
+• Weka kikomo cha mkopo cha mteja moja kwa moja kwenye Idhini: mauzo ya mkopo yakikataliwa kwa kukosa kikomo au kikomo kidogo, gusa Weka kikomo cha mkopo
+• Ona deni la mteja na kiasi cha mauzo haya; kikomo kinachotosha kinajazwa
+• Kikomo kinaanza mara moja na mauzo yanaidhinishwa hapo hapo
+• Wateja wa papo hapo nao wanaweza kununua kwa mkopo
+</sw>
+```
