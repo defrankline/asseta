@@ -547,7 +547,8 @@ public struct CashCustodyPolicyValues: Codable, Hashable, Sendable {
     /// DEC-031 D2 remittance requirements (off when absent: a server before DEC-031 never asks for them).
     /// A bank / mobile-money remittance needs its transaction reference (cash to the office never does).
     public let remittanceReferenceRequired: Bool
-    /// A photo of the deposit slip or payment confirmation.
+    /// A photo of the deposit slip or payment confirmation for bank deposits and mobile money (on when absent, as the
+    /// server's default). `remittance_reference_required` is retired: decoded for older servers, never enforced.
     public let remittanceEvidenceRequired: Bool
     /// The company deposit account the money was paid into.
     public let remittanceAccountRequired: Bool
@@ -555,12 +556,16 @@ public struct CashCustodyPolicyValues: Codable, Hashable, Sendable {
     public let maxHoldingDays: Int?
     /// DEC-032 Phase 3 (off when absent): every collection names the purchase or invoice it pays for.
     public let collectionLinkRequired: Bool
+    /// The method the hand-over form starts at (`default_remittance_method`; missing or unknown = bank deposit).
+    public let defaultRemittanceMethod: RemittanceMethod
 
     public init(recordersMayRecordForOthers: Bool, transferAckRequired: Bool, recorderReceiverCountsAsAck: Bool,
                 floatAckRequired: Bool, remitFullBalance: Bool, retentionAllowed: Bool,
                 remittanceReferenceRequired: Bool = false, remittanceEvidenceRequired: Bool = false,
-                remittanceAccountRequired: Bool = false, maxHoldingDays: Int? = nil, collectionLinkRequired: Bool = false) {
+                remittanceAccountRequired: Bool = false, maxHoldingDays: Int? = nil, collectionLinkRequired: Bool = false,
+                defaultRemittanceMethod: RemittanceMethod = .bankDeposit) {
         self.collectionLinkRequired = collectionLinkRequired
+        self.defaultRemittanceMethod = defaultRemittanceMethod
         self.recordersMayRecordForOthers = recordersMayRecordForOthers
         self.transferAckRequired = transferAckRequired
         self.recorderReceiverCountsAsAck = recorderReceiverCountsAsAck
@@ -583,10 +588,12 @@ public struct CashCustodyPolicyValues: Codable, Hashable, Sendable {
         remitFullBalance = try c.decode(Bool.self, forKey: .remitFullBalance)
         retentionAllowed = try c.decode(Bool.self, forKey: .retentionAllowed)
         remittanceReferenceRequired = try c.decodeIfPresent(Bool.self, forKey: .remittanceReferenceRequired) ?? false
-        remittanceEvidenceRequired = try c.decodeIfPresent(Bool.self, forKey: .remittanceEvidenceRequired) ?? false
+        remittanceEvidenceRequired = try c.decodeIfPresent(Bool.self, forKey: .remittanceEvidenceRequired) ?? true
         remittanceAccountRequired = try c.decodeIfPresent(Bool.self, forKey: .remittanceAccountRequired) ?? false
         maxHoldingDays = try c.decodeIfPresent(Int.self, forKey: .maxHoldingDays)
         collectionLinkRequired = try c.decodeIfPresent(Bool.self, forKey: .collectionLinkRequired) ?? false
+        defaultRemittanceMethod = (try? c.decodeIfPresent(String.self, forKey: .defaultRemittanceMethod))
+            .flatMap(RemittanceMethod.init(rawValue:)) ?? .bankDeposit
     }
 
     enum CodingKeys: String, CodingKey {
@@ -597,6 +604,7 @@ public struct CashCustodyPolicyValues: Codable, Hashable, Sendable {
         case remittanceEvidenceRequired = "remittance_evidence_required"
         case remittanceAccountRequired = "remittance_account_required", maxHoldingDays = "max_holding_days"
         case collectionLinkRequired = "collection_link_required"
+        case defaultRemittanceMethod = "default_remittance_method"
     }
 }
 

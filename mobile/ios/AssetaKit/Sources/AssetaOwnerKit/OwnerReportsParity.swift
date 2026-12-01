@@ -58,7 +58,7 @@ public struct OwnerHoursSplit: Sendable, Equatable {
 }
 
 /// Where a REPORTS row leads.
-public enum OwnerReportLink: Sendable, Hashable { case customers, machines, hoursByReason, money, cash }
+public enum OwnerReportLink: Sendable, Hashable { case customers, machines, hoursByReason, money, cash, revenue }
 
 public enum OwnerReportsPresentation {
     /// Short reason names of the legend ("Breakdown", "Transit", "Idle", "Servicing"); else the tenant's name.
@@ -124,6 +124,7 @@ public enum OwnerReportsPresentation {
             f.hoursRead ? (T.rowSales, .money) : nil,
             f.hoursRead ? (T.rowCredit, .money) : nil,
             f.finance ? (T.rowCash, .cash) : nil,
+            f.revenue ? (RevenueTexts.reportRow, .revenue) : nil,
         ].compactMap { $0 }
     }
 }

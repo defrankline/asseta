@@ -64,6 +64,7 @@ export const RECORD_KIND_CAPABILITY: Readonly<Partial<Record<RecordKind, Capabil
 /** Page path prefixes owned by a capability (direct links fall back when it is off). */
 const PATH_CAPABILITY: readonly [string, CapabilityCode][] = [
   ['/tenant/hours/', CAPABILITY.customerHours],
+  ['/tenant/revenue', CAPABILITY.customerHours],
   ['/tenant/engine-hours', CAPABILITY.engineHours],
   ['/tenant/work-allocations', CAPABILITY.engineHours],
   ['/tenant/daily-reports', CAPABILITY.engineHours],

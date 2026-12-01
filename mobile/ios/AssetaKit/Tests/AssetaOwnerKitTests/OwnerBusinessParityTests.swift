@@ -178,9 +178,10 @@ struct OwnerBusinessParityTests {
         #expect(OwnerPaymentRules.problem(draft("abc"), invoice: i) == OwnerPaymentTexts.amountNeeded)
         #expect(OwnerPaymentRules.problem(draft("2000001"), invoice: i) == "At most the balance, 2,000,000.")
         #expect(OwnerPaymentRules.problem(draft("2,000,000"), invoice: i) == nil)
-        #expect(OwnerPaymentRules.problem(draft("170000", .bank), invoice: i)
-            == "Enter the transaction reference for a bank or mobile money payment.")
-        #expect(OwnerPaymentRules.problem(draft("170000", .mobileMoney, reference: " "), invoice: i) == OwnerPaymentTexts.referenceNeeded)
+        // The reference is optional for bank and mobile money.
+        #expect(OwnerPaymentRules.problem(draft("170000", .bank), invoice: i) == nil)
+        #expect(OwnerPaymentRules.problem(draft("170000", .mobileMoney, reference: " "), invoice: i) == nil)
+        #expect(OwnerPaymentTexts.reference == "Reference (optional)")
         #expect(OwnerPaymentRules.problem(draft("170000", .mobileMoney, reference: "QK12AB34"), invoice: i) == nil)
         #expect(OwnerPayMethod.allCases.map(\.label) == ["Cash", "Bank", "Mobile money"])
 
@@ -200,6 +201,7 @@ struct OwnerBusinessParityTests {
         cash.yesterday = true
         let bankBody = OwnerPaymentRules.body(cash, now: now, calendar: utc)
         #expect(bankBody.reference == "TX1" && bankBody.receivedAt == AssetaJSON.parseInstant("2026-11-16T12:00:00Z"))
+        #expect(OwnerPaymentRules.body(draft("5", .mobileMoney), now: now, calendar: utc).reference == nil)
 
         #expect(OwnerPaymentTexts.left(i) == "TZS 2,000,000 left · due 30 Nov")
         #expect(OwnerPaymentTexts.amountLabel("TZS") == "Amount (TZS)" && OwnerPaymentTexts.amountLabel(nil) == "Amount")

@@ -65,7 +65,7 @@ class FieldAccountabilityTest {
         assertTrue(AccountabilityMessages.WALK_IN_NAME in issues)
         assertTrue(AccountabilityMessages.HOURS in issues)
         assertTrue(AccountabilityMessages.AMOUNT_RECEIVED in issues)
-        assertTrue(AccountabilityMessages.REFERENCE in issues)
+        assertEquals(4, issues.size) // the mobile-money reference is optional
         val paid = draft.copy(walkInName = "Joe", hoursText = "10,5", payments = listOf(mobile.copy(amountText = "100", reference = " MP123 ")))
         val v = (AccountabilityRules.hoursSale(paid, true, noncashAllowed = true) as FormCheck.Valid).value
         assertEquals("10.5", AccountabilityRules.plain(v.hours))

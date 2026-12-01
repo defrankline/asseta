@@ -65,6 +65,16 @@ for menu in (
         group="tenant.finance",
     ),
     MenuDef(
+        "tenant.revenue",
+        S.TENANT,
+        "Revenue",
+        "/tenant/revenue",
+        71,
+        "tenant.finance.report",
+        group="tenant.finance",
+        capability="CUSTOMER_HOURS",
+    ),
+    MenuDef(
         "tenant.field.cash",
         S.TENANT,
         "Cash",

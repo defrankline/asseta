@@ -129,7 +129,7 @@ describe('optional module switches', () => {
         onSubmit={() => undefined}
       >
         <RemittanceDepositFields
-          requirements={{ reference: false, evidence: false, account: false }}
+          requirements={{ evidence: false, account: false }}
           onAccountChange={() => undefined}
           account={null}
         />

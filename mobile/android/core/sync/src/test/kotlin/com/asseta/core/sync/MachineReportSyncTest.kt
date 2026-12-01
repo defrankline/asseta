@@ -253,6 +253,10 @@ class MachineReportSyncTest : SyncTestBase() {
             InvoicePaymentRequest(tenant, UUID.randomUUID().toString(), invoice.id, balance, amount, method, reference, clock.now, noncash)
         assertEquals(listOf("The invoice still owes only 2000000."), (reports.recordInvoicePayment(pay("2000001")) as FinanceResult.Invalid).messages)
         assertTrue(reports.recordInvoicePayment(pay("500", PaymentMethod.BANK, "REF", noncash = false)) is FinanceResult.Invalid)
+        // A bank or mobile-money payment needs no reference.
+        val noRef = pay("100", PaymentMethod.MOBILE_MONEY, "", noncash = true)
+        assertTrue(reports.recordInvoicePayment(noRef) is FinanceResult.Saved)
+        assertNull(payload(noRef.clientId)["reference"])
         val request = pay("850000")
         val saved = reports.recordInvoicePayment(request) as FinanceResult.Saved
         assertEquals(request.clientId, saved.operationId)
@@ -262,7 +266,7 @@ class MachineReportSyncTest : SyncTestBase() {
         assertEquals("CASH", p["method"]!!.jsonPrimitive.content)
         assertNull(p["reference"])
         // The balance on this phone already counts the queued payment.
-        assertEquals(BigDecimal("1150000"), data.observe(tenant).first().openInvoices().single().second)
+        assertEquals(BigDecimal("1149900"), data.observe(tenant).first().openInvoices().single().second)
         synced()
         assertEquals(ClientOperationStatus.ACKED, status(request.clientId))
     }

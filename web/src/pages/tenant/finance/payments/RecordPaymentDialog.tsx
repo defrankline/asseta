@@ -31,7 +31,7 @@ import {
   paymentFormSchemaFor,
   PURCHASE_FIELDS,
   RECEIPT_FIELDS,
-  REFERENCE_REQUIRED,
+  HAS_TRANSACTION_REFERENCE,
   toCollectionPayload,
   toPaymentPayload,
   type PaymentFormValues,
@@ -109,13 +109,12 @@ export function RecordPaymentDialog({
           <FormikSelectField name="currency" label="Currency" options={CURRENCY_OPTIONS} />
           <FormikTextField
             name="reference"
-            label={
-              REFERENCE_REQUIRED.has(formik.values.method)
-                ? 'Transaction reference'
-                : 'Reference (optional, e.g. receipt book number)'
+            label="Reference (optional)"
+            helperText={
+              HAS_TRANSACTION_REFERENCE.has(formik.values.method)
+                ? 'The transaction number from the bank or mobile-money message, if you have it.'
+                : 'For example the receipt book number.'
             }
-            required={REFERENCE_REQUIRED.has(formik.values.method)}
-            helperText="Bank and mobile money payments need the transaction reference; a method + reference pair is unique."
           />
         </>
       ),

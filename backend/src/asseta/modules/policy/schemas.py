@@ -4,6 +4,7 @@ configuration — prompt.md §5), and which fields may be overridden below tenan
 from datetime import datetime, time
 from decimal import Decimal
 from enum import StrEnum
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -249,6 +250,9 @@ class CustomerHoursPolicy(BaseModel):
     # ADR-008 §2: machine reports record the time since the machine's last visit; the approvers' lists flag a report
     # (warning colour) when that gap is longer than this many hours. Null = no flag.
     visit_gap_warning_hours: int | None = Field(default=24, ge=1, le=8760)
+    # Revenue: hours that expire unused count as earned (the customer paid; the company keeps the money). Off: expired
+    # hours are shown on the revenue report but not counted as earned, here or in profitability.
+    expired_hours_earned: bool = True
 
     @model_validator(mode="after")
     def _consistent(self) -> "CustomerHoursPolicy":
@@ -280,9 +284,14 @@ class CashCustodyPolicy(BaseModel):
     writeoff_requires_approval: bool  # on: a write-off is proposed then approved by another permission holder
     retention_allowed: bool  # off: no retention may be requested (everything must be remitted)
     # Stronger remittances (DEC-031 D2). Off = today: method, deposit account, reference and evidence are optional.
-    remittance_reference_required: bool = False  # a BANK_DEPOSIT / MOBILE_MONEY remittance needs its reference
-    remittance_evidence_required: bool = False  # every remittance needs at least one evidence photo
+    # Retired: remittances no longer ask for a transaction reference (kept so stored policy versions still load).
+    remittance_reference_required: bool = False
+    # A BANK_DEPOSIT / MOBILE_MONEY remittance needs a photo of its deposit slip or confirmation (cash to the office
+    # needs none).
+    remittance_evidence_required: bool = True
     remittance_account_required: bool = False  # every remittance names the company deposit account it went to
+    # The method a new handover starts with (apps and web); the person can change it or split the handover.
+    default_remittance_method: Literal["BANK_DEPOSIT", "CASH_TO_OFFICE", "MOBILE_MONEY"] = "BANK_DEPOSIT"
     # Capability DEPOSIT_ACCOUNTS (tenant level only). Off: no deposit accounts, no picker; remittance_account_required
     # reads as off. Independent of the master switch above: deposit accounts belong to the cash basics.
     deposit_accounts_enabled: bool = True
@@ -586,8 +595,9 @@ SEED_DEFAULTS: dict[PolicyType, dict[str, object]] = {
         "writeoff_requires_approval": True,
         "retention_allowed": True,
         "remittance_reference_required": False,
-        "remittance_evidence_required": False,
+        "remittance_evidence_required": True,
         "remittance_account_required": False,
+        "default_remittance_method": "BANK_DEPOSIT",
         "deposit_accounts_enabled": True,
         "max_holding_days": None,
         "variance_evidence_required": False,
@@ -640,5 +650,6 @@ SEED_DEFAULTS: dict[PolicyType, dict[str, object]] = {
         "report_hours_scope": "CUSTOMER",
         "machine_report_reminder_days": 3,
         "visit_gap_warning_hours": 24,
+        "expired_hours_earned": True,
     },
 }

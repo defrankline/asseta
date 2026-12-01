@@ -47,7 +47,8 @@ struct RemittanceTests {
         #expect(!old.remittanceDetails && old.remittanceRequirements == RemittanceRequirements())
         let on = FieldAccess(capabilities: Set(Self.all), permissions: AccountabilityTests.permissions, cash: policy)
         #expect(on.remittanceDetails)
-        #expect(on.remittanceRequirements == RemittanceRequirements(account: true, reference: true, evidence: true))
+        #expect(on.remittanceRequirements == RemittanceRequirements(account: true, evidence: true))
+        #expect(on.defaultRemittanceMethod == .bankDeposit && old.defaultRemittanceMethod == .bankDeposit)
         // CASH_CUSTODY switched off: the details stay, the requirements read as off.
         let off = FieldAccess(capabilities: Set(Self.all), permissions: AccountabilityTests.permissions, cash: policy,
                               disabledCapabilities: [TenantCapability.cashCustody])
@@ -60,12 +61,25 @@ struct RemittanceTests {
     @Test func cashPolicyDecodesTheNewKeysTolerantly() throws {
         let base = #"{"recorders_may_record_for_others":true,"transfer_ack_required":false,"recorder_receiver_counts_as_ack":false,"float_ack_required":false,"remit_full_balance":false,"retention_allowed":true"#
         let old = try AssetaJSON.decoder().decode(CashCustodyPolicyValues.self, from: Data((base + "}").utf8))
-        #expect(!old.remittanceAccountRequired && !old.remittanceReferenceRequired && !old.remittanceEvidenceRequired)
+        // remittance_evidence_required is on when absent (the server's default); the others are off.
+        #expect(!old.remittanceAccountRequired && !old.remittanceReferenceRequired && old.remittanceEvidenceRequired)
         #expect(old.maxHoldingDays == nil && old.recordersMayRecordForOthers)
         let new = try AssetaJSON.decoder().decode(CashCustodyPolicyValues.self, from: Data((base
             + #","remittance_reference_required":true,"remittance_evidence_required":false,"remittance_account_required":true,"max_holding_days":3}"#).utf8))
         #expect(new.remittanceReferenceRequired && !new.remittanceEvidenceRequired && new.remittanceAccountRequired)
         #expect(new.maxHoldingDays == 3)
+        // default_remittance_method: missing or unknown reads as bank deposit.
+        #expect(old.defaultRemittanceMethod == .bankDeposit && new.defaultRemittanceMethod == .bankDeposit)
+        let mobile = try AssetaJSON.decoder().decode(CashCustodyPolicyValues.self, from: Data((base
+            + #","default_remittance_method":"MOBILE_MONEY"}"#).utf8))
+        #expect(mobile.defaultRemittanceMethod == .mobileMoney)
+        let odd = try AssetaJSON.decoder().decode(CashCustodyPolicyValues.self, from: Data((base
+            + #","default_remittance_method":"CHEQUE"}"#).utf8))
+        #expect(odd.defaultRemittanceMethod == .bankDeposit)
+        let office = FieldAccess(capabilities: Set(Self.all), permissions: AccountabilityTests.permissions,
+                                 cash: try AssetaJSON.decoder().decode(CashCustodyPolicyValues.self, from: Data((base
+                                     + #","default_remittance_method":"CASH_TO_OFFICE"}"#).utf8)))
+        #expect(office.defaultRemittanceMethod == .cashToOffice)
         // The DEC-030 switches stay strict.
         #expect(throws: (any Error).self) {
             try AssetaJSON.decoder().decode(CashCustodyPolicyValues.self, from: Data(#"{"retention_allowed":true}"#.utf8))
@@ -89,7 +103,7 @@ struct RemittanceTests {
     @Test func choosingAnAccountSetsTheMethodAndANewMethodDropsAMismatchedAccount() throws {
         let all = try Self.accounts.map(Self.decoded)
         var draft = RemittanceDraft()
-        #expect(draft.method == .cashToOffice && draft.accountID == nil)
+        #expect(draft.method == .bankDeposit && draft.accountID == nil) // bank deposit unless the tenant says otherwise
         RemittanceForm.selectAccount(&draft, accountID: Self.mobileID, accounts: all)
         #expect(draft.method == .mobileMoney && draft.accountID == Self.mobileID)
         RemittanceForm.selectAccount(&draft, accountID: nil, accounts: all)
@@ -104,28 +118,38 @@ struct RemittanceTests {
     @Test func requirementLinesAndLabels() throws {
         let all = try Self.accounts.map(Self.decoded)
         let T = FieldAccountabilityTexts.self
-        let none = RemittanceRequirements(), every = RemittanceRequirements(account: true, reference: true, evidence: true)
-        #expect(RemittanceRules.check(none, method: .bankDeposit, accountID: nil, account: nil, currency: "TZS", reference: "",
+        let none = RemittanceRequirements(), photos = RemittanceRequirements(evidence: true)
+        let every = RemittanceRequirements(account: true, evidence: true)
+        // No reference is ever asked for. With the tenant's evidence switch, bank deposits and mobile money need a slip
+        // photo; cash to the office never does. Without it, photos are optional.
+        #expect(RemittanceRules.check(photos, method: .bankDeposit, accountID: nil, account: nil, currency: "TZS",
+                                      photoCount: 0) == [T.remitErrEvidence])
+        #expect(RemittanceRules.check(photos, method: .mobileMoney, accountID: nil, account: nil, currency: "TZS",
+                                      photoCount: 0) == [T.remitErrEvidence])
+        #expect(RemittanceRules.check(photos, method: .mobileMoney, accountID: nil, account: nil, currency: "TZS",
+                                      photoCount: 1).isEmpty)
+        #expect(RemittanceRules.check(photos, method: .cashToOffice, accountID: nil, account: nil, currency: "TZS",
                                       photoCount: 0).isEmpty)
-        #expect(RemittanceRules.check(every, method: .bankDeposit, accountID: nil, account: nil, currency: "TZS", reference: " ",
-                                      photoCount: 0) == [T.remitErrAccount, T.remitErrReference, T.remitErrEvidence])
-        // Cash to the office never needs a reference.
+        #expect(RemittanceRules.check(none, method: .bankDeposit, accountID: nil, account: nil, currency: "TZS",
+                                      photoCount: 0).isEmpty)
+        #expect(RemittanceRules.check(every, method: .bankDeposit, accountID: nil, account: nil, currency: "TZS",
+                                      photoCount: 0) == [T.remitErrAccount, T.remitErrEvidence])
         #expect(RemittanceRules.check(every, method: .cashToOffice, accountID: Self.officeID, account: all[2], currency: "TZS",
-                                      reference: "", photoCount: 1).isEmpty)
+                                      photoCount: 0).isEmpty)
         // A chosen account that is gone, of another type, or of another currency.
-        #expect(RemittanceRules.check(none, method: .bankDeposit, accountID: UUID(), account: nil, currency: "TZS", reference: "",
+        #expect(RemittanceRules.check(none, method: .bankDeposit, accountID: UUID(), account: nil, currency: "TZS",
                                       photoCount: 0) == [RemittanceRules.errAccountGone])
         #expect(RemittanceRules.check(none, method: .bankDeposit, accountID: Self.mobileID, account: all[1], currency: "TZS",
-                                      reference: "", photoCount: 0) == [RemittanceRules.errAccountMismatch])
+                                      photoCount: 0) == [RemittanceRules.errAccountMismatch])
         #expect(RemittanceRules.check(none, method: .bankDeposit, accountID: Self.usdID, account: all[3], currency: "TZS",
-                                      reference: "", photoCount: 0) == [RemittanceRules.errAccountCurrency])
-        #expect(RemittanceRules.check(none, method: .cashToOffice, accountID: nil, account: nil, currency: "TZS", reference: "",
+                                      photoCount: 0) == [RemittanceRules.errAccountCurrency])
+        #expect(RemittanceRules.check(none, method: .cashToOffice, accountID: nil, account: nil, currency: "TZS",
                                       photoCount: 11) == ["At most 10 photos per handover."])
         #expect(RemittanceForm.accountLabel(none) == "Paid into (optional)" && RemittanceForm.accountLabel(every) == "Paid into")
-        #expect(RemittanceForm.referenceLabel(every, method: .mobileMoney) == "Transaction reference")
-        #expect(RemittanceForm.referenceLabel(every, method: .cashToOffice) == "Reference (deposit slip, transaction no.) (optional)")
-        #expect(RemittanceForm.photosLabel(every) == "Deposit slip or payment confirmation")
-        #expect(RemittanceForm.photosLabel(none) == "Deposit slip or payment confirmation (optional)")
+        #expect(RemittanceForm.photosLabel(photos, method: .mobileMoney) == "Deposit slip or payment confirmation")
+        #expect(RemittanceForm.photosLabel(photos, method: .bankDeposit) == "Deposit slip or payment confirmation")
+        #expect(RemittanceForm.photosLabel(photos, method: .cashToOffice) == "Deposit slip or payment confirmation (optional)")
+        #expect(RemittanceForm.photosLabel(none, method: .bankDeposit) == "Deposit slip or payment confirmation (optional)")
         #expect(RemittanceMethod.allCases.map(T.remitMethodText) == ["Cash to the office", "Bank deposit", "Mobile money"])
     }
 
@@ -149,14 +173,14 @@ struct RemittanceTests {
         let engine = h.engine()
         _ = try await engine.sync()
         let slip = try h.evidence.store(Data((0..<1700).map { UInt8($0 % 191) }), fileExtension: "jpg", contentType: "image/jpeg")
-        let every = RemittanceRequirements(account: true, reference: true, evidence: true)
-        // The recorder enforces the requirements too.
-        #expect(throws: FieldRecorderError.invalid(FieldAccountabilityTexts.remitErrReference)) {
-            try h.recorder.recordCashHandover(amountText: "150000", currency: "TZS", reference: "", note: nil,
+        let every = RemittanceRequirements(account: true, evidence: true)
+        // The recorder enforces the requirements too: a bank deposit needs its slip photo.
+        #expect(throws: FieldRecorderError.invalid(FieldAccountabilityTexts.remitErrEvidence)) {
+            try h.recorder.recordCashHandover(amountText: "150000", currency: "TZS", reference: nil, note: nil,
                                               handedAt: h.clock.wallNow, method: .bankDeposit, depositAccountID: Self.bankID,
-                                              requirements: every, evidence: [slip])
+                                              requirements: every, evidence: [])
         }
-        let op = try h.recorder.recordCashHandover(amountText: "150000", currency: "tzs", reference: " DS-778 ", note: nil,
+        let op = try h.recorder.recordCashHandover(amountText: "150000", currency: "tzs", reference: nil, note: nil,
                                                    handedAt: h.clock.wallNow, method: .bankDeposit, depositAccountID: Self.bankID,
                                                    requirements: every, evidence: [slip])
         let queued = try JSONValue.parse(op.payloadJSON)
@@ -169,7 +193,8 @@ struct RemittanceTests {
         let session = try #require(h.server.read { $0.blobs.keys.first })
         #expect(applied["evidence_upload_ids"] as? [String] == [session.lowercased])
         #expect(applied["deposit_account_id"] as? String == Self.bankID.lowercased)
-        #expect(applied["reference"] as? String == "DS-778" && applied["currency"] as? String == "TZS")
+        #expect(applied["reference"] == nil && applied["currency"] as? String == "TZS")
+        #expect(applied["split_id"] == nil && applied["split_total"] == nil)
         #expect(h.server.read { $0.blobs.values.first?.purpose } == "REMITTANCE_EVIDENCE")
     }
 

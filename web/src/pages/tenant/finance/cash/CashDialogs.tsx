@@ -1,6 +1,6 @@
 import { Alert } from '@mui/material';
-import { useMemo, useState } from 'react';
-import { newUuid } from '../../../../api/ids';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { newIdempotencyKey, newUuid } from '../../../../api/ids';
 import { cashService } from '../../../../api/services/cashService';
 import type { CashCustodyEntryDto, CashHandoverDto, StaffDto } from '../../../../api/types';
 import type { CustodianDto, DepositAccountDto } from '../../../../api/custodyTypes';
@@ -17,16 +17,22 @@ import { CURRENCY_OPTIONS, FINANCE_ERROR_HINTS } from '../../shared/financeDispl
 import { FormikStaffIdPicker } from '../../shared/financePickers';
 import {
   ENTRY_TYPE_OPTIONS,
+  FALLBACK_REMITTANCE_METHOD,
   floatSchema,
   handoverSchemaFor,
+  handoverTotal,
+  partFieldsFor,
   REMITTANCE_METHOD_LABELS,
   toFloatPayload,
   toHandoverPayload,
+  toSplitPayloads,
   type FloatValues,
   type HandoverValues,
 } from './cashForms';
+import { useCashPolicy } from './custodyHooks';
 import { FormikCustodianIdPicker } from './custodyPickers';
-import { RemittanceDepositFields } from './remittanceDeposit';
+import { RemittanceDepositFields, RemittanceRequirementsNote } from './remittanceDeposit';
+import { DefaultMethod, RemittancePartsFields, SplitToggle } from './remittanceParts';
 import { PartialRemittanceFields } from './remittancePartial';
 import { useRemittanceRequirements } from './remittanceDetails';
 import { depositAccountLabel } from '../depositAccounts/depositAccountForm';
@@ -142,9 +148,12 @@ interface HandoverDialogProps {
   onRecorded: (handover: CashHandoverDto) => void;
 }
 
+const photosText = (n: number) => (n === 0 ? 'None' : String(n));
+
 /**
- * A custodian remits cash to the company (how it was paid, into which company account, reference
- * and photos); CLAIMED until someone else confirms the amount received.
+ * A custodian remits cash to the company (how it was paid, into which company account and photos of
+ * the slip); CLAIMED until someone else confirms the amount received. "Split into parts" records one
+ * remittance per part (e.g. part bank deposit, part cash to the office) sharing one split id.
  */
 export function HandoverDialog({
   staffMemberId = '',
@@ -153,26 +162,46 @@ export function HandoverDialog({
   onClose,
   onRecorded,
 }: HandoverDialogProps) {
-  const keyFor = useIdempotencyKey();
+  const keyFor = usePartIdempotencyKeys();
   const [clientId] = useState(() => newUuid());
+  const [splitId] = useState(() => newUuid());
+  // Parts already recorded (a retry after a failed part sends only the rest).
+  const recorded = useRef(new Map<string, CashHandoverDto>());
   const [staff, setStaff] = useState<CustodianDto | null>(null);
   const [account, setAccount] = useState<DepositAccountDto | null>(null);
+  const [partAccounts, setPartAccounts] = useState<Record<string, DepositAccountDto | null>>({});
+  const onPartAccount = useCallback((key: string, a: DepositAccountDto | null) => {
+    setPartAccounts((prev) => (prev[key] === a ? prev : { ...prev, [key]: a }));
+  }, []);
   const requirements = useRemittanceRequirements();
+  const policyMethod = useCashPolicy()?.defaultRemittanceMethod ?? null;
+  const defaultMethod = policyMethod ?? FALLBACK_REMITTANCE_METHOD;
   const schema = useMemo(() => handoverSchemaFor(requirements), [requirements]);
   const [initial] = useState<HandoverValues>(() => ({
     staff_member_id: staffMemberId,
     amount: '',
     currency: '',
-    method: 'CASH_TO_OFFICE',
+    method: FALLBACK_REMITTANCE_METHOD,
     deposit_account_id: '',
-    reference: '',
     evidence: [],
     handed_at: new Date().toISOString(),
     note: '',
+    split: false,
+    parts: [],
     partial_required: false,
     partial_reason_id: '',
     partial_reason: '',
   }));
+  const defaultApplied = useRef(false);
+  const defaults = (
+    <DefaultMethod
+      method={policyMethod}
+      initial={FALLBACK_REMITTANCE_METHOD}
+      appliedRef={defaultApplied}
+    />
+  );
+  const accountText = (a: DepositAccountDto | null | undefined, id: string) =>
+    a !== null && a !== undefined && a.id === id ? depositAccountLabel(a) : '—';
   return (
     <StepperFormDialog<HandoverValues>
       open
@@ -184,9 +213,10 @@ export function HandoverDialog({
       steps={[
         {
           label: 'Handover',
-          fields: ['staff_member_id', 'amount', 'currency'],
-          render: () => (
+          fields: ['staff_member_id', 'amount', 'currency', 'split'],
+          render: ({ values }) => (
             <>
+              {defaults}
               {!ownCustody && (
                 <FormikCustodianIdPicker
                   name="staff_member_id"
@@ -195,21 +225,39 @@ export function HandoverDialog({
                   helperText="Leave empty for your own custody. Someone else's needs office cash permission or the tenant's permission for recorders."
                 />
               )}
-              <FormikTextField name="amount" label="Amount" required />
+              <SplitToggle />
+              {!values.split && <FormikTextField name="amount" label="Amount" required />}
+              {values.split && (
+                <Alert severity="info">Enter each part’s amount on the next step.</Alert>
+              )}
               <FormikSelectField name="currency" label="Currency" options={CURRENCY_OPTIONS} />
             </>
           ),
         },
         {
           label: 'Deposit',
-          fields: ['method', 'deposit_account_id', 'reference', 'evidence'],
-          render: () => (
-            <RemittanceDepositFields
-              requirements={requirements}
-              account={account}
-              onAccountChange={setAccount}
-            />
-          ),
+          fields: ['method', 'deposit_account_id', 'evidence'],
+          fieldsFor: (v) =>
+            v.split ? partFieldsFor(v) : ['method', 'deposit_account_id', 'evidence'],
+          render: ({ values }) =>
+            values.split ? (
+              <RemittancePartsFields
+                requirements={requirements}
+                accounts={partAccounts}
+                onAccountChange={onPartAccount}
+                defaultMethod={defaultMethod}
+              />
+            ) : (
+              <>
+                {defaults}
+                <RemittanceRequirementsNote requirements={requirements} />
+                <RemittanceDepositFields
+                  requirements={requirements}
+                  account={account}
+                  onAccountChange={setAccount}
+                />
+              </>
+            ),
         },
         {
           label: 'Details',
@@ -234,40 +282,87 @@ export function HandoverDialog({
             columns={2}
             items={[
               { label: 'Custodian', value: staff?.full_name ?? 'Me (my custody)' },
-              { label: 'Amount', value: amountText(v.amount, v.currency) },
-              { label: 'Paid by', value: REMITTANCE_METHOD_LABELS[v.method] },
               {
-                label: 'Company account',
-                value:
-                  account !== null && account.id === v.deposit_account_id
-                    ? depositAccountLabel(account)
-                    : '—',
+                label: v.split ? 'Total of the parts' : 'Amount',
+                value: amountText(handoverTotal(v), v.currency),
               },
-              { label: 'Reference', value: v.reference.trim() || '—' },
-              {
-                label: 'Photos',
-                value: v.evidence.length === 0 ? 'None' : String(v.evidence.length),
-              },
+              ...(v.split
+                ? []
+                : [
+                    { label: 'Paid by', value: REMITTANCE_METHOD_LABELS[v.method] },
+                    { label: 'Company account', value: accountText(account, v.deposit_account_id) },
+                    { label: 'Photos', value: photosText(v.evidence.length) },
+                  ]),
               { label: 'Handed over at', value: formatInstantIn(v.handed_at, timeZone) },
               ...(v.partial_reason.trim() === ''
                 ? []
                 : [{ label: 'Why part stays', value: v.partial_reason.trim() }]),
             ]}
           />
+          {v.split &&
+            v.parts.map((p, i) => (
+              <KeyValueGrid
+                key={p.key}
+                columns={2}
+                items={[
+                  {
+                    label: `Part ${String(i + 1)}`,
+                    value: amountText(p.amount.trim(), v.currency),
+                  },
+                  { label: 'Paid by', value: REMITTANCE_METHOD_LABELS[p.method] },
+                  {
+                    label: 'Company account',
+                    value: accountText(partAccounts[p.key], p.deposit_account_id),
+                  },
+                  { label: 'Photos', value: photosText(p.evidence.length) },
+                ]}
+              />
+            ))}
           <Alert severity="info">
-            Recorded as awaiting confirmation. It reduces the custodian’s outstanding cash only
-            after someone else confirms the amount received (segregation of duties).
+            {v.split
+              ? 'Each part is recorded as awaiting confirmation and checked by the office on its own. Cash leaves the custodian’s outstanding balance only after someone else confirms the amount received.'
+              : 'Recorded as awaiting confirmation. It reduces the custodian’s outstanding cash only after someone else confirms the amount received (segregation of duties).'}
           </Alert>
         </>
       )}
       onSubmit={async (v) => {
-        const body = toHandoverPayload(v, clientId);
         try {
-          onRecorded(await cashService.recordHandover(body, keyFor(body)));
+          if (!v.split) {
+            const body = toHandoverPayload(v, clientId);
+            onRecorded(await cashService.recordHandover(body, keyFor(clientId, body)));
+            return;
+          }
+          const bodies = toSplitPayloads(v, splitId);
+          for (const body of bodies) {
+            const partKey = body.client_id ?? '';
+            if (recorded.current.has(partKey)) continue;
+            recorded.current.set(
+              partKey,
+              await cashService.recordHandover(body, keyFor(partKey, body)),
+            );
+          }
+          const first = recorded.current.values().next().value;
+          if (first !== undefined) onRecorded(first);
         } catch (err) {
           throw withErrorCode(err, FINANCE_ERROR_HINTS);
         }
       }}
     />
   );
+}
+
+/**
+ * One Idempotency-Key per part (keyed by the part's client id): retrying the same part body reuses
+ * its key, a changed body gets a fresh one (the server rejects a reused key with a different body).
+ */
+function usePartIdempotencyKeys(): (slot: string, payload: unknown) => string {
+  const slots = useRef(new Map<string, { key: string; fingerprint: string }>());
+  return useCallback((slot: string, payload: unknown) => {
+    const fingerprint = JSON.stringify(payload ?? null);
+    const current = slots.current.get(slot);
+    if (current?.fingerprint === fingerprint) return current.key;
+    const key = newIdempotencyKey();
+    slots.current.set(slot, { key, fingerprint });
+    return key;
+  }, []);
 }

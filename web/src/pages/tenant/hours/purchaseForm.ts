@@ -184,14 +184,7 @@ export const purchaseSchema: ObjectSchema<PurchaseValues> = object({
         .oneOf([...SALE_METHODS])
         .required('Choose the method'),
       amount: positiveDecimalField('Amount'),
-      reference: optionalText('Reference', 120).test(
-        'reference',
-        'Reference is required for bank and mobile money',
-        function (v) {
-          const line = this.parent as PaymentLine;
-          return !NEEDS_REFERENCE.has(line.method) || v.trim() !== '';
-        },
-      ),
+      reference: optionalText('Reference', 120),
       received_at: string()
         .ensure()
         .test('required', 'Received at is required', function (v) {

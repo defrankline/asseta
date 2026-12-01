@@ -238,11 +238,9 @@ struct HoursPricingTests {
         let cash = PaymentLine(method: "CASH", amountText: "300000")
         let bank = PaymentLine(method: "BANK", amountText: "100000")
         let mobile = PaymentLine(method: "MOBILE_MONEY", amountText: "170000")
-        // Fully paid but the references are missing: Save is off and the line says why.
-        #expect(blockers(draft([cash, bank, mobile])) == "To save: enter the reference for payments 2 and 3.")
-        #expect(AccountabilityRules.referenceMissing(bank) && !AccountabilityRules.referenceMissing(cash))
-        #expect(!AccountabilityRules.referenceMissing(PaymentLine(method: "BANK", amountText: "1", reference: "CRDB")))
-        #expect(FieldAccountabilityTexts.hoursReferenceLine == "Enter the reference for this payment")
+        // The reference of a bank or mobile-money part is optional: fully paid without references can be saved.
+        #expect(blockers(draft([cash, bank, mobile])) == nil)
+        #expect(MachineReportTexts.saleReference == "Reference (optional)")
         var withRefs = [cash, bank, mobile]
         withRefs[1].reference = "R1"
         withRefs[2].reference = "R2"
@@ -253,7 +251,7 @@ struct HoursPricingTests {
         #expect(blockers(draft([PaymentLine(amountText: "5")], machine: false, hours: ""), p: .hidden)
                 == "To save: choose the machine and enter the hours (more than 0).")
         #expect(blockers(draft([], customer: false)) == "To save: choose the customer.")
-        #expect(blockers(draft([cash, bank]), noncash: false) == "To save: change payment 2 to cash and enter the reference for payment 2.")
+        #expect(blockers(draft([cash, bank]), noncash: false) == "To save: change payment 2 to cash.")
         #expect(blockers(draft([])) == nil) // not paid yet
         var walkIn = draft([])
         walkIn.walkIn = true
@@ -280,9 +278,8 @@ struct HoursPricingTests {
         }
         let cash = PaymentLine(method: "CASH", amountText: "300000")
         let bank = PaymentLine(method: "BANK", amountText: "270000")
-        #expect(problems(draft([cash, bank]), price: price) == [FieldAccountabilityTexts.hoursErrReference])
-        #expect(problems(draft([cash, bank]), noncash: false, price: price)
-                == [FieldAccountabilityTexts.hoursErrNoncashOff, FieldAccountabilityTexts.hoursErrReference])
+        #expect(problems(draft([cash, bank]), price: price) == []) // no reference: still fine
+        #expect(problems(draft([cash, bank]), noncash: false, price: price) == [FieldAccountabilityTexts.hoursErrNoncashOff])
         var withRef = bank
         withRef.reference = "CRDB"
         guard case let .success(ok) = AccountabilityRules.hoursSale(draft([cash, withRef]), walkInAllowed: false, noncashAllowed: true,

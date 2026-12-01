@@ -309,8 +309,7 @@ fun HoursSaleScreen(vm: HoursSaleViewModel, onDone: () -> Unit) {
                     }
                     DecimalField(T.amountLabel(line.method), line.amountText, { v -> vm.edit { it.line(index) { l -> l.typed(v) } } }, editable)
                     if (line.method.needsReference) {
-                        TextInput(T.REFERENCE, line.reference, { v -> vm.edit { it.line(index) { l -> l.copy(reference = v) } } }, editable,
-                            error = AccountabilityMessages.REFERENCE_LINE.takeIf { AccountabilityRules.referenceMissing(line) })
+                        TextInput(T.REFERENCE, line.reference, { v -> vm.edit { it.line(index) { l -> l.copy(reference = v) } } }, editable)
                         // The line's own photos (the bank slip, the mobile-money message), sent with that payment.
                         EvidencePhotos(form.photosOf(index), { p -> vm.edit { it.photos(index) { l -> l + p } } },
                             { i -> vm.edit { it.photos(index) { l -> l.filterIndexed { j, _ -> j != i } } } }, vm::onPhotoError, editable,

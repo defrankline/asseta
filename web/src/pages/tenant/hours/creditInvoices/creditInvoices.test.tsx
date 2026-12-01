@@ -178,7 +178,7 @@ describe('Credit invoice detail', () => {
     expect(body).toMatchObject({ amount: '170000', method: 'CASH', staff_member_id: null });
   });
 
-  it('takes a part payment by bank from the office, with its reference', async () => {
+  it('takes a part payment by bank from the office, reference optional', async () => {
     const user = userEvent.setup();
     openDetail([READ, PAY, OFFICE]);
     await user.click(await screen.findByRole('button', { name: 'Record payment' }));
@@ -194,11 +194,8 @@ describe('Credit invoice detail', () => {
     expect(screen.getByText('A part payment; the rest stays owed.')).toBeInTheDocument();
     await user.click(screen.getByRole('combobox', { name: /Method/ }));
     await user.click(screen.getByRole('option', { name: 'Bank transfer' }));
-    await user.click(screen.getByRole('button', { name: 'Next' }));
-    expect(
-      await screen.findByText('Reference is required for bank and mobile money'),
-    ).toBeInTheDocument();
-    await user.type(screen.getByRole('textbox', { name: /Reference/ }), 'TT-9');
+    expect(screen.getByRole('textbox', { name: 'Reference (optional)' })).not.toBeRequired();
+    await user.type(screen.getByRole('textbox', { name: 'Reference (optional)' }), 'TT-9');
     await user.click(screen.getByRole('button', { name: 'Next' }));
     await user.click(await screen.findByRole('button', { name: 'Next' }));
     expect(await screen.findByText('Part payment')).toBeInTheDocument();
@@ -240,7 +237,7 @@ describe('Customer hours balances', () => {
 });
 
 describe('invoice payment form', () => {
-  it('needs no reference for cash and sends no custodian for bank', () => {
+  it('needs no reference for any method and sends no custodian for bank', () => {
     const v = {
       amount: '100',
       method: 'BANK' as const,
@@ -252,7 +249,7 @@ describe('invoice payment form', () => {
       balance: '100',
     };
     expect(invoicePaymentSchema.isValidSync(v)).toBe(true);
-    expect(invoicePaymentSchema.isValidSync({ ...v, reference: '' })).toBe(false);
+    expect(invoicePaymentSchema.isValidSync({ ...v, reference: '' })).toBe(true);
     expect(invoicePaymentSchema.isValidSync({ ...v, method: 'CASH', reference: '' })).toBe(true);
     expect(toInvoicePaymentPayload(v, 'k', { office: true })).toMatchObject({
       reference: 'R1',

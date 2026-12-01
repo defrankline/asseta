@@ -481,6 +481,10 @@ interface TenantApi {
 
     // --- oversight (DEC-031 Phase 5) ---------------------------------------------------------------------------------
 
+    /** getRevenue (tenant.finance.report): sold, earned, collected and still owed for tenant-local days [from]..[to]. */
+    @GET("api/v1/tenant/finance/revenue")
+    suspend fun revenue(@Query("from") from: String, @Query("to") to: String): com.asseta.core.model.owner.RevenueDto
+
     /** listScorecard: one row per person for the local days [dayFrom]..[dayTo] (at most 93). */
     @GET("api/v1/tenant/scorecard")
     suspend fun scorecard(

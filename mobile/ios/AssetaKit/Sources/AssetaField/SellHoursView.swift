@@ -189,9 +189,6 @@ struct SellHoursView: View {
                 TextField(T.saleReference, text: $draft.payments[index].reference)
                     .font(.system(size: 15)).foregroundStyle(Shell.text)
                     .padding(10).background(Shell.raised, in: RoundedRectangle(cornerRadius: 10))
-                if AccountabilityRules.referenceMissing(line) {
-                    Text(A.hoursReferenceLine).font(.system(size: 12)).foregroundStyle(Shell.badText)
-                }
                 photoRow(line.id)
             } else if line.method == "CREDIT" {
                 Text(T.saleCreditNote).font(.system(size: 13)).foregroundStyle(Shell.muted)

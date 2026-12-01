@@ -92,6 +92,8 @@ public struct CashItem: Sendable, Identifiable, Equatable {
     public let op: ClientOperation?
     /// The collection / remittance number once the server has it (DEC-032 Phase 3).
     public var number: String? = nil
+    /// The whole split handover's amount when this handover is one of its parts (nil otherwise).
+    public var splitTotal: String? = nil
 }
 
 /// Something that needs the supervisor's attention (Inbox "Needs attention").
@@ -292,7 +294,8 @@ public struct InboxDirectory: Sendable {
                 reference: s?.reference ?? text(p, "reference"), note: s?.note ?? text(p, "note"),
                 at: s?.handedAt ?? date(p, "handed_at") ?? m.local?.createdAtDevice ?? .distantPast,
                 status: InboxStatusRules.combined(local: m.local?.status, server: s.map { InboxStatusRules.settlement($0.status) }),
-                decisionNote: s?.decisionNote, verifiedAt: s?.verifiedAt, op: m.local, number: s?.remittanceNumber)
+                decisionNote: s?.decisionNote, verifiedAt: s?.verifiedAt, op: m.local, number: s?.remittanceNumber,
+                splitTotal: s?.splitTotal ?? text(p, "split_total"))
         }.sorted { $0.at > $1.at }
 
         snapshot.failedUploads = failedUploads

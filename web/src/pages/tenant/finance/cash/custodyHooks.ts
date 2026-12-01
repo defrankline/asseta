@@ -6,7 +6,13 @@ import type { CustodianDto } from '../../../../api/custodyTypes';
 import { useAsyncResource } from '../../../../hooks/useAsyncResource';
 import { useSession } from '../../../../session/useSession';
 import { shortId } from '../../shared/financeDisplay';
-import { remittanceRequirements, type RemittanceRequirements } from './cashForms';
+import type { RemittanceMethod } from '../../../../api/custodyTypes';
+import { REMITTANCE_METHODS } from '../../../../api/services/financeSchemas';
+import {
+  FALLBACK_REMITTANCE_METHOD,
+  remittanceRequirements,
+  type RemittanceRequirements,
+} from './cashForms';
 
 /** The tenant's effective CASH_CUSTODY policy as the screens need it (never hard-coded). */
 export interface CashPolicy {
@@ -23,9 +29,14 @@ export interface CashPolicy {
   varianceClosureRequiresSecondPerson: boolean;
   /** What a remittance must carry (DEC-031 D2); all off while the cash custody controls are off. */
   remittance: RemittanceRequirements;
+  /** The method a new handover starts with (the person can change it or split the handover). */
+  defaultRemittanceMethod: RemittanceMethod;
 }
 
 const flag = (v: unknown, fallback: boolean): boolean => (typeof v === 'boolean' ? v : fallback);
+
+const isRemittanceMethod = (v: unknown): v is RemittanceMethod =>
+  typeof v === 'string' && (REMITTANCE_METHODS as readonly string[]).includes(v);
 
 /** Policy `values` (free-form JSON) → typed view. */
 export function parseCashPolicy(values: Record<string, unknown>): CashPolicy {
@@ -42,6 +53,9 @@ export function parseCashPolicy(values: Record<string, unknown>): CashPolicy {
     collectionLinkRequired: flag(values.collection_link_required, false),
     varianceClosureRequiresSecondPerson: flag(values.variance_closure_requires_second_person, true),
     remittance: remittanceRequirements(values),
+    defaultRemittanceMethod: isRemittanceMethod(values.default_remittance_method)
+      ? values.default_remittance_method
+      : FALLBACK_REMITTANCE_METHOD,
   };
 }
 

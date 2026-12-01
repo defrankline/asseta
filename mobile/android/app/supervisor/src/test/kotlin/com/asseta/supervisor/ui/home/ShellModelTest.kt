@@ -54,8 +54,12 @@ class ShellModelTest {
         assertEquals(1, f.handedOverAwaiting)
         assertEquals(BigDecimal("355000"), f.expenses)
         assertEquals("2 receipts · 1 pending", HomeTexts.receipts(f.expenseCount, f.expensePending))
-        assertEquals("Collected 1,985,000 − handed over 1,200,000 − expenses 355,000",
-            HomeTexts.cashFormula(ShellModel.grouped(f.collected), ShellModel.grouped(f.handedOver), ShellModel.grouped(f.expenses)))
+        // In hand 1,445,000 = earlier 2,000,000 + (1,000,000 − 1,200,000 − 355,000).
+        assertEquals("From earlier days 2,000,000\nToday: cash collected 1,000,000 − handed over 1,200,000 − expenses 355,000",
+            HomeTexts.cashFormula(Period.TODAY, BigDecimal("1445000"), f.byMethod.getValue(PaymentMethod.CASH), f.handedOver, f.expenses))
+        // Earlier days never show below 0.
+        assertEquals("From earlier days 0\nThis month: cash collected 500 − handed over 0 − expenses 0",
+            HomeTexts.cashFormula(Period.MONTH, BigDecimal("100"), BigDecimal("500"), BigDecimal.ZERO, BigDecimal.ZERO))
     }
 
     @Test

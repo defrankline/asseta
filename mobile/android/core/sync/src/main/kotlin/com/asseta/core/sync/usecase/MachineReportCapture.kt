@@ -201,7 +201,6 @@ class MachineReportCapture(
             com.asseta.core.domain.accountability.PaymentMethod.CASH -> Unit
             else -> {
                 if (!r.noncashAllowed) m += com.asseta.core.domain.accountability.AccountabilityMessages.NONCASH_OFF
-                if (reference == null) m += com.asseta.core.domain.accountability.AccountabilityMessages.REFERENCE
             }
         }
         if (m.isNotEmpty()) return FinanceResult.Invalid(m)

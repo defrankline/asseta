@@ -5373,6 +5373,31 @@
             "title": "Source",
             "type": "string"
           },
+          "split_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Parts of one split handover share it",
+            "title": "Split Id"
+          },
+          "split_total": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The whole split handover's amount",
+            "title": "Split Total"
+          },
           "staff_member_id": {
             "format": "uuid",
             "title": "Staff Member Id",
@@ -5575,8 +5600,37 @@
                 "type": "null"
               }
             ],
-            "description": "Deposit slip / mobile-money transaction reference (tenant may require it)",
+            "description": "Not asked for any more (the slip photo is the evidence); kept for older clients",
             "title": "Reference"
+          },
+          "split_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Shared by every part of one split handover",
+            "title": "Split Id"
+          },
+          "split_total": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The whole split handover's amount",
+            "title": "Split Total"
           },
           "staff_member_id": {
             "anyOf": [
@@ -9457,7 +9511,7 @@
                 "type": "null"
               }
             ],
-            "description": "Required for BANK and MOBILE_MONEY",
+            "description": "Bank or mobile-money transaction reference (optional)",
             "title": "Reference"
           },
           "staff_member_id": {
@@ -11001,7 +11055,7 @@
                 "type": "null"
               }
             ],
-            "description": "Required for BANK and MOBILE_MONEY",
+            "description": "Bank or mobile-money transaction reference (optional)",
             "title": "Reference"
           }
         },
@@ -31984,6 +32038,11 @@
             "title": "Expense Cost",
             "type": "string"
           },
+          "expired_revenue": {
+            "default": "0.0000",
+            "title": "Expired Revenue",
+            "type": "string"
+          },
           "fuel_cost": {
             "title": "Fuel Cost",
             "type": "string"
@@ -32245,7 +32304,7 @@
                 "type": "null"
               }
             ],
-            "description": "Required for BANK and MOBILE_MONEY",
+            "description": "Bank or mobile-money transaction reference (optional)",
             "title": "Reference"
           },
           "staff_member_id": {
@@ -33848,6 +33907,209 @@
           "reason"
         ],
         "title": "ResetIn",
+        "type": "object"
+      },
+      "RevenueDto": {
+        "properties": {
+          "by_customer": {
+            "items": {
+              "$ref": "#/components/schemas/RevenueRowDto"
+            },
+            "title": "By Customer",
+            "type": "array"
+          },
+          "by_machine": {
+            "items": {
+              "$ref": "#/components/schemas/RevenueRowDto"
+            },
+            "title": "By Machine",
+            "type": "array"
+          },
+          "expired_hours_earned": {
+            "description": "The company counts expired hours as earned",
+            "title": "Expired Hours Earned",
+            "type": "boolean"
+          },
+          "period_from": {
+            "format": "date",
+            "title": "Period From",
+            "type": "string"
+          },
+          "period_to": {
+            "format": "date",
+            "title": "Period To",
+            "type": "string"
+          },
+          "summaries": {
+            "items": {
+              "$ref": "#/components/schemas/RevenueSummaryDto"
+            },
+            "title": "Summaries",
+            "type": "array"
+          },
+          "timezone": {
+            "title": "Timezone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "period_from",
+          "period_to",
+          "timezone",
+          "expired_hours_earned",
+          "summaries",
+          "by_customer",
+          "by_machine"
+        ],
+        "title": "RevenueDto",
+        "type": "object"
+      },
+      "RevenueRowDto": {
+        "properties": {
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "earned": {
+            "title": "Earned",
+            "type": "string"
+          },
+          "earned_expired": {
+            "title": "Earned Expired",
+            "type": "string"
+          },
+          "earned_used": {
+            "title": "Earned Used",
+            "type": "string"
+          },
+          "key": {
+            "format": "uuid",
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "sold": {
+            "title": "Sold",
+            "type": "string"
+          },
+          "unpaid_credit_closing": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Customers only; null by machine",
+            "title": "Unpaid Credit Closing"
+          },
+          "unused_closing": {
+            "title": "Unused Closing",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "currency",
+          "sold",
+          "earned_used",
+          "earned_expired",
+          "earned",
+          "unused_closing",
+          "unpaid_credit_closing"
+        ],
+        "title": "RevenueRowDto",
+        "type": "object"
+      },
+      "RevenueSummaryDto": {
+        "properties": {
+          "collected_awaiting": {
+            "description": "Customer payments received in the period, not yet verified",
+            "title": "Collected Awaiting",
+            "type": "string"
+          },
+          "collected_verified": {
+            "description": "Customer payments received in the period and verified",
+            "title": "Collected Verified",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "earned": {
+            "description": "earned_used + earned_expired",
+            "title": "Earned",
+            "type": "string"
+          },
+          "earned_expired": {
+            "description": "Hours that expired unused (0 when expired hours are not earned)",
+            "title": "Earned Expired",
+            "type": "string"
+          },
+          "earned_used": {
+            "description": "Hours used in approved machine reports x their order's price",
+            "title": "Earned Used",
+            "type": "string"
+          },
+          "expired": {
+            "description": "Value of hours that expired, whether or not counted as earned",
+            "title": "Expired",
+            "type": "string"
+          },
+          "field_cash_handed_over": {
+            "description": "Handed over to the office, awaiting its check, at the end",
+            "title": "Field Cash Handed Over",
+            "type": "string"
+          },
+          "field_cash_held": {
+            "description": "Cash with field staff at the end of the period",
+            "title": "Field Cash Held",
+            "type": "string"
+          },
+          "refunded": {
+            "description": "Unused hours refunded, at their order's price",
+            "title": "Refunded",
+            "type": "string"
+          },
+          "sold": {
+            "description": "Hours orders placed in the period, not cancelled",
+            "title": "Sold",
+            "type": "string"
+          },
+          "sold_hours": {
+            "title": "Sold Hours",
+            "type": "string"
+          },
+          "unpaid_credit": {
+            "$ref": "#/components/schemas/UnpaidCreditMovementDto"
+          },
+          "unused": {
+            "$ref": "#/components/schemas/UnusedHoursMovementDto"
+          }
+        },
+        "required": [
+          "currency",
+          "sold",
+          "sold_hours",
+          "earned_used",
+          "earned_expired",
+          "expired",
+          "earned",
+          "refunded",
+          "collected_verified",
+          "collected_awaiting",
+          "field_cash_held",
+          "field_cash_handed_over",
+          "unused",
+          "unpaid_credit"
+        ],
+        "title": "RevenueSummaryDto",
         "type": "object"
       },
       "ReviewIn": {
@@ -36278,6 +36540,31 @@
           "source": {
             "title": "Source",
             "type": "string"
+          },
+          "split_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Parts of one split handover share it",
+            "title": "Split Id"
+          },
+          "split_total": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The whole split handover's amount",
+            "title": "Split Total"
           },
           "staff_member_id": {
             "format": "uuid",
@@ -40257,6 +40544,35 @@
         "title": "UnbillableLineIn",
         "type": "object"
       },
+      "UnpaidCreditMovementDto": {
+        "description": "Credit invoices still owed: opening + invoiced - paid (verified) = closing.",
+        "properties": {
+          "closing": {
+            "title": "Closing",
+            "type": "string"
+          },
+          "invoiced": {
+            "title": "Invoiced",
+            "type": "string"
+          },
+          "opening": {
+            "title": "Opening",
+            "type": "string"
+          },
+          "paid": {
+            "title": "Paid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "opening",
+          "invoiced",
+          "paid",
+          "closing"
+        ],
+        "title": "UnpaidCreditMovementDto",
+        "type": "object"
+      },
       "UnresolvedVariancesDto": {
         "properties": {
           "by_source": {
@@ -40276,6 +40592,58 @@
           "by_source"
         ],
         "title": "UnresolvedVariancesDto",
+        "type": "object"
+      },
+      "UnusedHoursMovementDto": {
+        "description": "Money value of customers' unused hours (owed as work), each hour at its order's price:\nopening + activated + corrections - cancelled - used - expired - refunded = closing.",
+        "properties": {
+          "activated": {
+            "description": "Hours that became usable (verified payment or approved credit)",
+            "title": "Activated",
+            "type": "string"
+          },
+          "cancelled": {
+            "description": "Hours withdrawn by approved cancellations",
+            "title": "Cancelled",
+            "type": "string"
+          },
+          "closing": {
+            "title": "Closing",
+            "type": "string"
+          },
+          "corrections": {
+            "description": "Approved corrections, net (given back less taken away)",
+            "title": "Corrections",
+            "type": "string"
+          },
+          "expired": {
+            "title": "Expired",
+            "type": "string"
+          },
+          "opening": {
+            "title": "Opening",
+            "type": "string"
+          },
+          "refunded": {
+            "title": "Refunded",
+            "type": "string"
+          },
+          "used": {
+            "title": "Used",
+            "type": "string"
+          }
+        },
+        "required": [
+          "opening",
+          "activated",
+          "corrections",
+          "cancelled",
+          "used",
+          "expired",
+          "refunded",
+          "closing"
+        ],
+        "title": "UnusedHoursMovementDto",
         "type": "object"
       },
       "UtilisationInsightDto": {
@@ -89432,6 +89800,152 @@
         ]
       }
     },
+    "/api/v1/tenant/finance/revenue": {
+      "get": {
+        "description": "Sold, earned, collected and still owed (hours as work, credit as money) for a tenant-local period.",
+        "operationId": "getRevenue",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "From",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "To",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-tenant-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Tenant-Id"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevenueDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Revenue",
+        "tags": [
+          "finance"
+        ]
+      }
+    },
     "/api/v1/tenant/fleet/machines/{machine_id}": {
       "get": {
         "operationId": "getMachineStatus",
@@ -119250,6 +119764,678 @@
           }
         },
         "summary": "Meter readings (PDF)",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/v1/tenant/reports/revenue.csv": {
+      "get": {
+        "description": "Sold, earned (hours used and expired), collected and still owed, as work or as money. Same filters, sort and permission (tenant.finance.report) as `getRevenue`; at most 10,000 rows, then a truncation note. Every export is audited.",
+        "operationId": "exportTenantRevenueReportCsv",
+        "parameters": [
+          {
+            "description": "Tenant-local first day (default: first day of this month)",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tenant-local first day (default: first day of this month)",
+              "title": "From"
+            }
+          },
+          {
+            "description": "Tenant-local last day (default: today)",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tenant-local last day (default: today)",
+              "title": "To"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-tenant-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Tenant-Id"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/csv": {}
+            },
+            "description": "CSV file"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Revenue (CSV)",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/v1/tenant/reports/revenue.pdf": {
+      "get": {
+        "description": "Sold, earned (hours used and expired), collected and still owed, as work or as money. Same filters, sort and permission (tenant.finance.report) as `getRevenue`; at most 2,000 rows, then a truncation note. Every export is audited.",
+        "operationId": "exportTenantRevenueReportPdf",
+        "parameters": [
+          {
+            "description": "Tenant-local first day (default: first day of this month)",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tenant-local first day (default: first day of this month)",
+              "title": "From"
+            }
+          },
+          {
+            "description": "Tenant-local last day (default: today)",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tenant-local last day (default: today)",
+              "title": "To"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-tenant-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Tenant-Id"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {}
+            },
+            "description": "PDF file"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Revenue (PDF)",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/v1/tenant/reports/revenue_by.csv": {
+      "get": {
+        "description": "Sold, earned and still owed per customer or per machine. Same filters, sort and permission (tenant.finance.report) as `getRevenue`; at most 10,000 rows, then a truncation note. Every export is audited.",
+        "operationId": "exportTenantRevenueByReportCsv",
+        "parameters": [
+          {
+            "description": "Tenant-local first day (default: first day of this month)",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tenant-local first day (default: first day of this month)",
+              "title": "From"
+            }
+          },
+          {
+            "description": "Tenant-local last day (default: today)",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tenant-local last day (default: today)",
+              "title": "To"
+            }
+          },
+          {
+            "description": "Per customer or per machine",
+            "in": "query",
+            "name": "group_by",
+            "required": false,
+            "schema": {
+              "default": "CUSTOMER",
+              "description": "Per customer or per machine",
+              "enum": [
+                "CUSTOMER",
+                "MACHINE"
+              ],
+              "title": "Group By",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-tenant-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Tenant-Id"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/csv": {}
+            },
+            "description": "CSV file"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Revenue by customer or machine (CSV)",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/v1/tenant/reports/revenue_by.pdf": {
+      "get": {
+        "description": "Sold, earned and still owed per customer or per machine. Same filters, sort and permission (tenant.finance.report) as `getRevenue`; at most 2,000 rows, then a truncation note. Every export is audited.",
+        "operationId": "exportTenantRevenueByReportPdf",
+        "parameters": [
+          {
+            "description": "Tenant-local first day (default: first day of this month)",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tenant-local first day (default: first day of this month)",
+              "title": "From"
+            }
+          },
+          {
+            "description": "Tenant-local last day (default: today)",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tenant-local last day (default: today)",
+              "title": "To"
+            }
+          },
+          {
+            "description": "Per customer or per machine",
+            "in": "query",
+            "name": "group_by",
+            "required": false,
+            "schema": {
+              "default": "CUSTOMER",
+              "description": "Per customer or per machine",
+              "enum": [
+                "CUSTOMER",
+                "MACHINE"
+              ],
+              "title": "Group By",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-tenant-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Tenant-Id"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {}
+            },
+            "description": "PDF file"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Revenue by customer or machine (PDF)",
         "tags": [
           "reports"
         ]

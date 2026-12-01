@@ -8,7 +8,9 @@ import com.asseta.core.domain.accountability.RemittanceMethod
 import com.asseta.core.domain.accountability.RemittanceRequirements
 import com.asseta.core.domain.accountability.RemittanceRules
 import com.asseta.core.domain.capture.GpsOutcome
+import com.asseta.core.domain.finance.AmountParser
 import com.asseta.core.domain.finance.CashRules
+import com.asseta.core.domain.finance.DecimalLimit
 import com.asseta.core.domain.finance.ExpenseDraft
 import com.asseta.core.domain.finance.ExpensePolicyDecision
 import com.asseta.core.domain.finance.ExpenseRules
@@ -98,6 +100,9 @@ data class CashHandoverRequest(
     val partialReason: String = "",
     val partialReasonId: String? = null,
     val partialReasonRequired: Boolean = false,
+    /** One part of a split handover (see [FinanceCapture.cashHandoverSplit]): the shared id and the whole split's total. */
+    val splitId: String? = null,
+    val splitTotal: java.math.BigDecimal? = null,
 )
 
 /** How and where the money went, with the deposit slip photos (original JPEGs, stored encrypted on save). */
@@ -222,25 +227,66 @@ class FinanceCapture(
         return queue(r.tenantId, OpTypes.CASH_COLLECTION, FieldOps.CASH_COLLECTION, r.clientId, CashCollectionPayload.serializer(), payload, dependsOn)
     }
 
-    suspend fun cashHandover(r: CashHandoverRequest): FinanceResult {
+    suspend fun cashHandover(r: CashHandoverRequest): FinanceResult = when (val prep = prepareHandover(r)) {
+        is HandoverPrep.Done -> prep.result
+        is HandoverPrep.Ready -> storeHandovers(r.tenantId, listOf(prep))
+    }
+
+    /**
+     * A split handover: every part (2 or more) is queued as its own handover operation (own client id), all in one
+     * transaction, with the same split id and the split total (the sum of the parts). Each part is checked like a single
+     * handover first; the server checks the whole split once. Saved names the first part.
+     */
+    suspend fun cashHandoverSplit(parts: List<CashHandoverRequest>): FinanceResult {
+        if (parts.size < RemittanceRules.MIN_SPLIT_PARTS) return FinanceResult.Invalid(listOf(AccountabilityMessages.SPLIT_PARTS))
+        val splitId = parts.first().splitId
+        if (splitId == null || parts.any { it.splitId != splitId || it.details == null || it.tenantId != parts.first().tenantId }) {
+            return FinanceResult.Invalid(listOf(AccountabilityMessages.SPLIT_PARTS))
+        }
+        val total = RemittanceRules.splitTotal(parts.map { AmountParser.valueOrNull(it.amountText, DecimalLimit.MONEY) })
+        if (total != null && parts.any { it.splitTotal == null || it.splitTotal.compareTo(total) != 0 }) {
+            return FinanceResult.Invalid(listOf(AccountabilityMessages.SPLIT_PARTS))
+        }
+        val ready = mutableListOf<HandoverPrep.Ready>()
+        val messages = mutableListOf<String>()
+        parts.forEachIndexed { i, part ->
+            when (val prep = prepareHandover(part)) {
+                is HandoverPrep.Ready -> ready += prep
+                is HandoverPrep.Done -> when (val res = prep.result) {
+                    is FinanceResult.Invalid -> messages += res.messages.map { AccountabilityMessages.splitPart(i + 1, it) }
+                    else -> return res
+                }
+            }
+        }
+        if (messages.isNotEmpty()) return FinanceResult.Invalid(messages)
+        return storeHandovers(parts.first().tenantId, ready)
+    }
+
+    private sealed interface HandoverPrep {
+        class Done(val result: FinanceResult) : HandoverPrep
+        class Ready(val clientId: String, val handedAtMs: Long, val payload: CashHandoverPayload, val evidence: List<ByteArray>) : HandoverPrep
+    }
+
+    private suspend fun prepareHandover(r: CashHandoverRequest): HandoverPrep {
+        fun done(result: FinanceResult) = HandoverPrep.Done(result)
         val values = when (val check = CashRules.handover(r.amountText, r.currency, r.reference, r.note)) {
-            is FormCheck.Invalid -> return FinanceResult.Invalid(check.messages)
+            is FormCheck.Invalid -> return done(FinanceResult.Invalid(check.messages))
             is FormCheck.Valid -> check.value
         }
         val d = r.details
         if (d != null && !supports(r.tenantId, SyncCapabilities.REMITTANCE_DETAILS_V1)) {
-            return FinanceResult.Blocked(CaptureMeterReading.SERVER_TOO_OLD)
+            return done(FinanceResult.Blocked(CaptureMeterReading.SERVER_TOO_OLD))
         }
         val evidence = d?.evidenceJpegs.orEmpty().filter { it.isNotEmpty() }
         if (d != null) {
             val account = d.depositAccountId?.let { finance.depositAccount(it) }
-            val issues = RemittanceRules.check(d.requirements, d.method, d.depositAccountId, account, values.currency, values.reference.orEmpty(), evidence.size)
-            if (issues.isNotEmpty()) return FinanceResult.Invalid(issues)
+            val issues = RemittanceRules.check(d.requirements, d.method, d.depositAccountId, account, values.currency, evidence.size)
+            if (issues.isNotEmpty()) return done(FinanceResult.Invalid(issues))
         }
         val partial = r.partialReason.trim().takeIf { it.isNotEmpty() }?.take(CashRules.MAX_NOTE)
-        if (r.partialReasonRequired && partial == null) return FinanceResult.Invalid(listOf(AccountabilityMessages.PARTIAL_REASON))
-        if (partial != null && !RemittanceRules.partialReasonValid(partial)) return FinanceResult.Invalid(listOf(AccountabilityMessages.PARTIAL_REASON))
-        if (partial != null && !supports(r.tenantId, SyncCapabilities.CASH_DETAILS_V2)) return FinanceResult.Blocked(CaptureMeterReading.SERVER_TOO_OLD)
+        if (r.partialReasonRequired && partial == null) return done(FinanceResult.Invalid(listOf(AccountabilityMessages.PARTIAL_REASON)))
+        if (partial != null && !RemittanceRules.partialReasonValid(partial)) return done(FinanceResult.Invalid(listOf(AccountabilityMessages.PARTIAL_REASON)))
+        if (partial != null && !supports(r.tenantId, SyncCapabilities.CASH_DETAILS_V2)) return done(FinanceResult.Blocked(CaptureMeterReading.SERVER_TOO_OLD))
         val payload = CashHandoverPayload(
             r.clientId, DecimalAmount.of(values.amount), values.currency, IsoTime.format(r.handedAtMs), values.reference, values.note,
             r.cashHolderId,
@@ -249,28 +295,32 @@ class FinanceCapture(
             evidenceUploadIds = d?.let { emptyList() }, // filled in as each photo upload completes, before the op is sent
             partialReason = partial,
             partialReasonId = r.partialReasonId?.takeIf { partial != null },
+            splitId = r.splitId,
+            splitTotal = r.splitTotal?.takeIf { r.splitId != null }?.let(DecimalAmount::of),
         )
-        if (evidence.isEmpty()) {
-            return queue(r.tenantId, OpTypes.CASH_HANDOVER, FieldOps.CASH_HANDOVER, r.clientId, CashHandoverPayload.serializer(), payload)
-        }
-        if (alreadySaved(r.tenantId, FieldOps.CASH_HANDOVER, r.clientId)) return FinanceResult.AlreadySaved
-        val stored = evidence.map { bytes -> StoredReceipt(UUID.randomUUID().toString(), files.write(bytes), bytes) }
+        return HandoverPrep.Ready(r.clientId, r.handedAtMs, payload, evidence)
+    }
+
+    /** Stores the photos and queues every handover in one transaction (all or none; a repeat save is AlreadySaved). */
+    private suspend fun storeHandovers(tenantId: String, handovers: List<HandoverPrep.Ready>): FinanceResult {
+        if (handovers.any { alreadySaved(tenantId, FieldOps.CASH_HANDOVER, it.clientId) }) return FinanceResult.AlreadySaved
+        val stored = handovers.map { h -> h.evidence.map { bytes -> StoredReceipt(UUID.randomUUID().toString(), files.write(bytes), bytes) } }
         val database = db()
         return database.inTransaction {
-            if (alreadySaved(r.tenantId, FieldOps.CASH_HANDOVER, r.clientId)) {
-                stored.forEach { files.delete(it.fileName) }
+            if (handovers.any { alreadySaved(tenantId, FieldOps.CASH_HANDOVER, it.clientId) }) {
+                stored.flatten().forEach { files.delete(it.fileName) }
                 return@inTransaction FinanceResult.AlreadySaved
             }
-            stored.forEach { photo ->
-                database.evidenceDao().insertAttachment(
-                    AttachmentEntity(photo.id, r.tenantId, BlobPurpose.REMITTANCE_EVIDENCE, photo.fileName, Sha256.hex(photo.bytes),
-                        photo.bytes.size.toLong(), "image/jpeg", AttachmentEntity.PENDING, createdAt = r.handedAtMs),
-                )
+            val opIds = handovers.mapIndexed { i, h ->
+                stored[i].forEach { photo ->
+                    database.evidenceDao().insertAttachment(
+                        AttachmentEntity(photo.id, tenantId, BlobPurpose.REMITTANCE_EVIDENCE, photo.fileName, Sha256.hex(photo.bytes),
+                            photo.bytes.size.toLong(), "image/jpeg", AttachmentEntity.PENDING, createdAt = h.handedAtMs),
+                    )
+                }
+                enqueue(tenantId, OpTypes.CASH_HANDOVER, FieldOps.CASH_HANDOVER, h.clientId, CashHandoverPayload.serializer(), h.payload, stored[i].map { it.id })
             }
-            val opId = enqueue(
-                r.tenantId, OpTypes.CASH_HANDOVER, FieldOps.CASH_HANDOVER, r.clientId, CashHandoverPayload.serializer(), payload, stored.map { it.id },
-            )
-            FinanceResult.Saved(r.clientId, opId)
+            FinanceResult.Saved(handovers.first().clientId, opIds.first())
         }.also { if (it is FinanceResult.Saved) onQueued() }
     }
 

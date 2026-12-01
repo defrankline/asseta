@@ -90,6 +90,12 @@ object HandoverText {
     fun headline(h: CashHandoverDto, name: String?): String =
         "${name?.takeIf { it.isNotBlank() } ?: SUPERVISOR_FALLBACK} handed over ${OwnerFormat.money(h.amount.value, h.currency)}"
 
+    const val SPLIT_TOTAL = "Split handover total"
+
+    /** "Part of a split handover · total TZS 150,000.00" for one part of a split handover (same text as the field app); else null. */
+    fun split(h: CashHandoverDto): String? =
+        h.splitId?.let { "Part of a split handover · total ${OwnerFormat.money((h.splitTotal ?: h.amount).value, h.currency)}" }
+
     /** "Claimed 24 Oct 2026, 08:00" (when the cash was handed over). */
     fun claimed(h: CashHandoverDto, zone: ZoneId): String = "Claimed ${OwnerFormat.dateTime(h.handedAt, zone)}"
 
@@ -112,6 +118,7 @@ object HandoverText {
      */
     fun details(h: CashHandoverDto): List<Pair<String, String>> = listOfNotNull(
         h.remittanceNumber?.takeIf { it.isNotBlank() }?.let { OwnerAccountabilityTexts.REMIT_NUMBER to it },
+        h.splitId?.let { SPLIT_TOTAL to OwnerFormat.money((h.splitTotal ?: h.amount).value, h.currency) },
         OwnerAccountabilityTexts.remitEvidence(h.evidenceStatus)?.let { OwnerAccountabilityTexts.REMIT_EVIDENCE to it },
         h.outstandingDifference?.takeIf { it.value.signum() != 0 }?.let { OwnerAccountabilityTexts.REMIT_OUTSTANDING to OwnerFormat.money(it.value, h.currency) },
         OwnerAccountabilityTexts.remitMethod(h.method)?.let { OwnerAccountabilityTexts.REMIT_METHOD to it },
@@ -138,6 +145,7 @@ fun HandoverRow(h: CashHandoverDto, name: String?, zone: ZoneId) {
         Text(HandoverText.headline(h, name), style = AssetaType.headline)
         Text(HandoverText.claimed(h, zone), style = AssetaType.subheadline, color = palette.secondaryText)
         h.remittanceNumber?.takeIf { it.isNotBlank() }?.let { Text(it, style = AssetaType.caption, color = palette.secondaryText) }
+        HandoverText.split(h)?.let { Text(it, style = AssetaType.caption, color = palette.secondaryText) }
         h.note?.takeIf { it.isNotBlank() }?.let { Text(it, style = AssetaType.caption, color = palette.secondaryText) }
     }
 }

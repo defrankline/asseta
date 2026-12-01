@@ -227,6 +227,9 @@ data class SyncCashHandoverDto(
     @SerialName("verified_by") val verifiedBy: String? = null,
     val source: String,
     @SerialName("remittance_number") val remittanceNumber: String? = null,
+    /** Part of a split handover: the id every part shares and the whole split's total (null = not split). */
+    @SerialName("split_id") val splitId: String? = null,
+    @SerialName("split_total") val splitTotal: String? = null,
     @SerialName("sync_revision") val syncRevision: Long,
 )
 

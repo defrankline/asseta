@@ -42,6 +42,9 @@ public struct CashHandoverDTO: Codable, Hashable, Sendable, Identifiable {
     public let evidenceStatus: String?
     public let outstandingDifference: DecimalString?
     public let partialApproval: PartialRemittanceApprovalDTO?
+    /// Parts of one split handover share `split_id`; `split_total` is the whole handover (nil when not split).
+    public let splitID: UUID?
+    public let splitTotal: DecimalString?
 
     /// Evidence photo ids (empty when none or from an older server).
     public var evidence: [UUID] { evidenceAttachmentIDs ?? [] }
@@ -57,6 +60,7 @@ public struct CashHandoverDTO: Codable, Hashable, Sendable, Identifiable {
         case expectedBalance = "expected_balance", partialShortfall = "partial_shortfall"
         case remittanceNumber = "remittance_number", evidenceStatus = "evidence_status"
         case outstandingDifference = "outstanding_difference", partialApproval = "partial_approval"
+        case splitID = "split_id", splitTotal = "split_total"
     }
 }
 
@@ -259,6 +263,15 @@ public enum HandoverText {
     public static func missingPhoto(_ h: CashHandoverDTO) -> Bool {
         guard let method = h.method, method != RemittanceMethod.cashToOffice.rawValue else { return false }
         return h.evidence.isEmpty
+    }
+
+    /// "Part of a split handover · total TZS 150,000" when the handover is one part of a split (same words as the
+    /// supervisor's list); nil otherwise.
+    public static func splitLine(_ h: CashHandoverDTO,
+                                 money: (DecimalString, String) -> String = { OwnerFormat.money($0, currency: $1) }) -> String? {
+        guard h.splitID != nil else { return nil }
+        let total = h.splitTotal ?? h.amount
+        return "Part of a split handover · total \(money(total, h.currency))"
     }
 
     public static func done(confirm: Bool) -> String { confirm ? confirmed : disputed }

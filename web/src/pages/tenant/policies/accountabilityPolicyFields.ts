@@ -1,6 +1,12 @@
 /** Policy field catalogues for the accountability controls (cash custody chain, oversight dashboard). */
 import type { FieldOption, PolicyFieldDef } from './policyFields';
 
+const REMITTANCE_METHOD_CHOICES: readonly FieldOption[] = [
+  { value: 'BANK_DEPOSIT', label: 'Bank deposit' },
+  { value: 'CASH_TO_OFFICE', label: 'Cash to the office' },
+  { value: 'MOBILE_MONEY', label: 'Mobile money' },
+];
+
 export const CASH_CUSTODY_FIELDS: readonly PolicyFieldDef[] = [
   {
     key: 'enabled',
@@ -65,20 +71,22 @@ export const CASH_CUSTODY_FIELDS: readonly PolicyFieldDef[] = [
     kind: 'bool',
   },
   {
-    key: 'remittance_reference_required',
-    label: 'Require a transaction reference for bank / mobile-money remittances',
+    key: 'remittance_evidence_required',
+    label: 'Bank and mobile-money handovers need a photo of the deposit slip or confirmation',
     kind: 'bool',
     help: 'Cash handed to the office never needs one.',
-  },
-  {
-    key: 'remittance_evidence_required',
-    label: 'Require a photo of the deposit slip or payment confirmation',
-    kind: 'bool',
   },
   {
     key: 'remittance_account_required',
     label: 'Require the company account the money was paid into',
     kind: 'bool',
+  },
+  {
+    key: 'default_remittance_method',
+    label: 'A new handover starts with',
+    kind: 'enum',
+    options: REMITTANCE_METHOD_CHOICES,
+    help: 'The person can change it or split the handover into parts.',
   },
   {
     key: 'deposit_accounts_enabled',

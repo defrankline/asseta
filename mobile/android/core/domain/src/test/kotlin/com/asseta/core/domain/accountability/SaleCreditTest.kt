@@ -54,9 +54,8 @@ class SaleCreditTest {
         assertEquals("To save: keep one credit part.", AccountabilityRules.hoursSaleBlockers(two, true, true, creditAllowed = true))
         assertEquals("To save: change payment 1 to cash.",
             AccountabilityRules.hoursSaleBlockers(sale(true, PaymentLine(PaymentMethod.CREDIT, "100")), true, true, creditAllowed = true))
-        // Bank and mobile money still need their reference; credit never does.
-        assertTrue(AccountabilityRules.referenceMissing(PaymentLine(PaymentMethod.BANK, "1")))
-        assertFalse(AccountabilityRules.referenceMissing(PaymentLine(PaymentMethod.CREDIT, "1")))
+        // Bank and mobile-money references are optional; credit never has one.
+        assertTrue(AccountabilityRules.hoursSale(sale(false, PaymentLine(PaymentMethod.BANK, "1")), true, true, creditAllowed = true) is FormCheck.Valid)
     }
 
     @Test

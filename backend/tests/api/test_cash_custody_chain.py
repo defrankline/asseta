@@ -441,3 +441,58 @@ def test_offline_transfer_and_acknowledgement(api: Api) -> None:
     fa = _push(api, sup, [_op("CASH_FLOAT_ACKNOWLEDGEMENT", {"entry_id": fl["id"], "acknowledged": True})])[0]
     assert fa["status"] == "ACKED" and fa["result"]["entity"]["ack_status"] == "ACKNOWLEDGED", fa
     assert _held(acct, f.sup_staff_id)["outstanding"] == 11500
+
+
+def test_split_handover_is_checked_as_a_whole_and_parts_are_verified_on_their_own(api: Api) -> None:
+    f = setup_finance(api)
+    mgr, acct = f.manager, f.accountant
+    operator = _staff(f, "Operator Neema")
+    cash_policy(f, remit_full_balance=True, remittance_evidence_required=False)
+    _collect(mgr, f, operator, "300000")
+    split = str(uuid.uuid4())
+
+    def part(amount: str, method: str, **extra: Any) -> dict[str, Any]:
+        body = {
+            "staff_member_id": operator,
+            "amount": amount,
+            "handed_at": T1,
+            "method": method,
+            "split_id": split,
+            "split_total": "300000",
+            **extra,
+        }
+        out: dict[str, Any] = _ok(mgr.post(f"{C}/handovers", body))
+        return out
+
+    # The whole balance in two parts: neither part is flagged short.
+    bank = part("200000", "BANK_DEPOSIT", reference="SLIP-778")
+    cash = part("100000", "CASH_TO_OFFICE")
+    assert bank["partial_shortfall"] is None and cash["partial_shortfall"] is None
+    assert (bank["split_id"], cash["split_id"]) == (split, split) and Decimal(bank["split_total"]) == 300000
+    assert bank["remittance_number"] != cash["remittance_number"]
+    assert _held(acct, operator)["claimed_unverified_handovers"] == 300000
+
+    # Each part is checked on its own.
+    _ok(acct.post(f"{C}/handovers/{bank['id']}/decision", {"verified": True}), 200)
+    assert _held(acct, operator)["outstanding"] == 100000
+
+    # A split that leaves cash behind is flagged once, on the part that shows it.
+    _collect(mgr, f, operator, "100000")  # holds 200,000 with 100,000 claimed
+    split2 = str(uuid.uuid4())
+    body = {"staff_member_id": operator, "handed_at": T1, "split_id": split2, "split_total": "60000"}
+    _err(mgr.post(f"{C}/handovers", {**body, "amount": "40000"}), 422, "PARTIAL_REMITTANCE_REASON_REQUIRED")
+    first = _ok(mgr.post(f"{C}/handovers", {**body, "amount": "40000", "partial_reason": "Bank closed early"}))
+    assert Decimal(first["partial_shortfall"]) == 40000  # 200,000 - 100,000 claimed - 60,000
+    second = _ok(mgr.post(f"{C}/handovers", {**body, "amount": "20000"}))
+    assert second["partial_shortfall"] is None
+
+    # A part bigger than the whole is refused.
+    bad = {**body, "split_id": str(uuid.uuid4()), "amount": "70000"}
+    assert mgr.post(f"{C}/handovers", bad).status_code == 422
+
+
+def test_default_remittance_method_is_bank_deposit(api: Api) -> None:
+    f = setup_finance(api)
+    r = f.owner.get("/api/v1/tenant/policies/CASH_CUSTODY/effective")
+    assert r.status_code == 200, r.text
+    assert r.json()["values"]["default_remittance_method"] == "BANK_DEPOSIT"

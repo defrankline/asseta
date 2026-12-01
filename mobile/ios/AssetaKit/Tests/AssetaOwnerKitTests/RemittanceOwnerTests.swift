@@ -22,6 +22,17 @@ struct RemittanceOwnerTests {
         try AssetaJSON.decoder().decode(CashHandoverDTO.self, from: Data(json.utf8))
     }
 
+    @Test func splitHandoverPartShowsTheWholeTotal() throws {
+        let base = RemoteBossTests.handover()
+        let split = UUID().uuidString.lowercased()
+        let part = try Self.decode(String(base.dropLast(base.hasSuffix("\n") ? 2 : 1))
+            + #","split_id":"\#(split)","split_total":"250000.0000"}"#)
+        #expect(part.splitID?.uuidString.lowercased() == split && part.splitTotal?.value == 250_000)
+        #expect(HandoverText.splitLine(part, money: { "\($1) \($0.value)" }) == "Part of a split handover · total TZS 250000")
+        // A handover that is not split (or from an older server) shows no line.
+        #expect(HandoverText.splitLine(try Self.decode(RemoteBossTests.handover())) == nil)
+    }
+
     @Test func handoverDetailsBesideAmountReceived() throws {
         let json = Self.handover(method: "BANK_DEPOSIT", account: "CRDB main", photos: [Self.photo1, Self.photo2])
         #expect(try Contract.missingRequired(schema: "CashHandoverDto", json: json) == [])

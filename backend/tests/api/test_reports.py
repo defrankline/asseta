@@ -232,9 +232,10 @@ def test_permissions_mirror_the_list_endpoints(api: Api, data: FinCtx) -> None:
     assert sup.get(f"{R}/readings.pdf").status_code == 200
     menu = {d["code"] for d in _ok(data.accountant.get(R))}
     adr008 = {"customer_hours", "machine_hours", "sales_collections", "credit_invoices", "credit_invoice_payments"}
-    assert menu == {"cash", "expenses", "subscription", *adr008}
+    revenue = {"revenue", "revenue_by"}  # tenant.finance.report
+    assert menu == {"cash", "expenses", "subscription", *adr008, *revenue}
     assert {d["code"] for d in _ok(data.owner.get(R))} == {
-        "fleet", "readings", "cash", "expenses", "alerts", "subscription", "utilisation", *adr008
+        "fleet", "readings", "cash", "expenses", "alerts", "subscription", "utilisation", *adr008, *revenue
     }  # fmt: skip
     readings_def = next(d for d in _ok(data.owner.get(R)) if d["code"] == "readings")
     assert readings_def["csv_path"] == f"{R}/readings.csv"

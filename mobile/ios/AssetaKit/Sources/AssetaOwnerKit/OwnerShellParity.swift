@@ -72,8 +72,8 @@ extension OwnerFeatures {
     public var machinesScreen: Bool { fleet || machineReports }
     /// Money: sales by method and credit invoices (hours on), cash with supervisors (finance).
     public var moneyScreen: Bool { finance || hoursRead }
-    /// Reports: machine hours (machine reports), hours sold (hours), money (finance).
-    public var reportsScreen: Bool { machineReports || hoursRead || finance }
+    /// Reports: machine hours (machine reports), hours sold (hours), money (finance), revenue (finance report).
+    public var reportsScreen: Bool { machineReports || hoursRead || finance || revenue }
 
     /// Whether the role sees `entry` in the side menu.
     public func shows(_ entry: OwnerMenuEntry) -> Bool {

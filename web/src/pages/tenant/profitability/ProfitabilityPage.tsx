@@ -2,6 +2,7 @@ import { CAPABILITY, useCapabilityEnabled } from '../../../access/capabilities';
 import {
   Alert,
   Box,
+  Button,
   Paper,
   Table,
   TableBody,
@@ -16,6 +17,8 @@ import {
 } from '@mui/material';
 import dayjs from 'dayjs';
 import { useCallback, useState } from 'react';
+import { Link as RouterLink } from 'react-router';
+import { ROUTES } from '../../../navigation/routes';
 import { profitabilityService } from '../../../api/services/financeService';
 import type { ProfitabilityGroupBy, ProfitabilityRowDto } from '../../../api/types';
 import { MoneyText } from '../../../components/display/MoneyText';
@@ -23,7 +26,7 @@ import { AsyncContent } from '../../../components/feedback/AsyncContent';
 import { PageHeader } from '../../../components/feedback/PageHeader';
 import { useAsyncResource } from '../../../hooks/useAsyncResource';
 import { isIsoDate, todayIsoDate } from '../../../utils/dates';
-import { signOfDecimal } from '../../../utils/money';
+import { formatMoney, signOfDecimal } from '../../../utils/money';
 import { groupByCurrency } from '../shared/financeDisplay';
 
 const GROUP_LABELS: Readonly<Record<string, string>> = {
@@ -90,7 +93,19 @@ function CurrencyTable({
                       r.label || r.group_key
                     )}
                   </TableCell>
-                  <TableCell align="right">{m(r.revenue)}</TableCell>
+                  <TableCell align="right">
+                    {m(r.revenue)}
+                    {signOfDecimal(r.expired_revenue) !== 0 && (
+                      <Typography
+                        variant="caption"
+                        color="text.secondary"
+                        component="div"
+                        className="whitespace-nowrap"
+                      >
+                        includes {formatMoney(r.expired_revenue, currency)} from expired hours
+                      </Typography>
+                    )}
+                  </TableCell>
                   <TableCell align="right">{m(r.expense_cost)}</TableCell>
                   {fuelOn && <TableCell align="right">{m(r.fuel_cost)}</TableCell>}
                   <TableCell align="right">{m(r.direct_cost)}</TableCell>
@@ -122,6 +137,7 @@ function CurrencyTable({
 /** Basic profitability (recognized revenue vs categorized direct costs), per currency, never mixed. */
 export function ProfitabilityPage() {
   const fuelOn = useCapabilityEnabled(CAPABILITY.fuel);
+  const hoursOn = useCapabilityEnabled(CAPABILITY.customerHours);
   const [groupBy, setGroupBy] = useState<ProfitabilityGroupBy>('MACHINE');
   const [from, setFrom] = useState(() => dayjs().startOf('month').format('YYYY-MM-DD'));
   const [to, setTo] = useState(todayIsoDate);
@@ -136,6 +152,13 @@ export function ProfitabilityPage() {
       <PageHeader
         title="Profitability"
         subtitle="Customer hours used in approved machine reports at their order's price, against approved, categorized direct costs"
+        actions={
+          hoursOn ? (
+            <Button component={RouterLink} to={ROUTES.tenantRevenue} variant="outlined">
+              Revenue
+            </Button>
+          ) : undefined
+        }
       />
       <Box className="flex flex-col gap-3">
         <Box className="flex flex-wrap items-center gap-3">

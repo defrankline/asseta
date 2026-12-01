@@ -60,7 +60,7 @@ object PaymentTexts {
     const val INVOICE = "INVOICE"
     const val AMOUNT = "Amount"
     const val METHOD = "METHOD"
-    const val REFERENCE = "Reference"
+    const val REFERENCE = "Reference (optional)"
     const val REFERENCE_HINT = "Bank or mobile money transaction reference"
     const val RECEIVED = "RECEIVED"
     const val TODAY = "Today"
@@ -70,7 +70,6 @@ object PaymentTexts {
     const val NO_OPEN = "No open credit invoices."
     const val CHOOSE_INVOICE = "Choose the invoice being paid."
     const val AMOUNT_NEEDED = "Enter the amount received (more than 0)."
-    const val REFERENCE_NEEDED = "Enter the transaction reference for a bank or mobile money payment."
     const val CASH_NOTE = "Cash goes into your cash with you until you hand it over."
     const val CLAIMED_NOTE = "Bank and mobile money stay unconfirmed until the office checks them."
 
@@ -124,7 +123,6 @@ object PaymentRules {
         val amount = amount(d.amount) ?: return PaymentTexts.AMOUNT_NEEDED
         val balance = Figures.dec(invoice.balance)
         if (amount > balance) return PaymentTexts.overBalance(balance)
-        if (d.method.needsReference && d.reference.isBlank()) return PaymentTexts.REFERENCE_NEEDED
         return null
     }
 

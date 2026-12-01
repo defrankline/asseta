@@ -190,7 +190,7 @@ public enum MachineReportTexts {
         default: "Cash received"
         }
     }
-    public static let saleReference = "Reference (required for bank and mobile money)"
+    public static let saleReference = "Reference (optional)"
     public static let salePhoto = "Photo of the slip or message (optional)"
     public static let salePhotoAttached = "Photo of the message attached"
     public static let saleCreditNote = "Amount only. An invoice is created for it; its hours wait for office approval."
@@ -235,8 +235,17 @@ public enum MachineReportTexts {
     public static let moneyWeek = "Week"
     public static let moneyMonth = "Month"
     public static let moneyCashInHand = "CASH IN HAND"
-    public static func moneyCashLine(collected: String, handed: String, expenses: String) -> String {
-        "Collected \(collected) − handed over \(handed) − expenses \(expenses)"
+    /// Under CASH IN HAND, two lines that add up: what is left from earlier days, then what moved in the period.
+    /// Line 1: "From earlier days 120,000".
+    public static func moneyEarlierLine(_ earlier: String) -> String { "From earlier days \(earlier)" }
+    /// Line 2: "Today: cash collected 50,000 − handed over 20,000 − expenses 5,000".
+    public static func moneyCashLine(period: ActivityPeriod, cash: String, handed: String, expenses: String) -> String {
+        let name = switch period { case .today: "Today"; case .week: "This week"; case .month: "This month" }
+        return "\(name): cash collected \(cash) − handed over \(handed) − expenses \(expenses)"
+    }
+    /// Cash in hand less what moved in the period (collected − handed over − expenses); 0 when that is negative.
+    public static func moneyEarlier(inHand: Decimal, cash: Decimal, handed: Decimal, expenses: Decimal) -> Decimal {
+        max(inHand - (cash - handed - expenses), 0)
     }
     public static let moneyByMethod = "COLLECTIONS BY METHOD"
     public static let moneyCash = "Cash"

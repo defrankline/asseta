@@ -8,6 +8,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -75,7 +76,7 @@ data class CashForm(
     /** Another cash holder (recorders may record for others per tenant policy); null = me. */
     val holderId: String? = null,
     /** Remittance details (REMITTANCE_DETAILS_V1): how and where the money went, with deposit slip photos. */
-    val method: RemittanceMethod = RemittanceMethod.CASH_TO_OFFICE,
+    val method: RemittanceMethod = RemittanceMethod.BANK_DEPOSIT,
     val depositAccountId: String? = null,
     val photos: List<CapturedPhoto> = emptyList(),
     /** The purchase this collection pays for (id, or an unsynced purchase's client id). */
@@ -83,6 +84,18 @@ data class CashForm(
     /** Why part of the balance stays with the holder (DEC-032, full-remittance policy). */
     val partialReason: String = "",
     val partialReasonId: String? = null,
+    /** A split handover: [parts] (2 or more) replace the single amount, method, account and photos. */
+    val split: Boolean = false,
+    val parts: List<HandoverPart> = emptyList(),
+)
+
+/** One part of a split handover; [key] is generated once and becomes the part's client id. */
+data class HandoverPart(
+    val key: String = UUID.randomUUID().toString(),
+    val amount: String = "",
+    val method: RemittanceMethod = RemittanceMethod.BANK_DEPOSIT,
+    val depositAccountId: String? = null,
+    val photos: List<CapturedPhoto> = emptyList(),
 )
 
 /** What the handover form shows for the remittance details (pure, unit-tested; same rules on iOS). */
@@ -103,16 +116,89 @@ object RemittanceForm {
         return form.copy(method = method, depositAccountId = form.depositAccountId.takeIf { account == null || account.accountType == method.accountType })
     }
 
+    /** The same two rules for one part of a split handover. */
+    fun selectAccount(part: HandoverPart, accountId: String?, accounts: List<DepositAccountOption>): HandoverPart {
+        val account = accounts.firstOrNull { it.id == accountId }
+        return part.copy(depositAccountId = accountId, method = RemittanceMethod.ofAccountType(account?.accountType) ?: part.method)
+    }
+
+    fun selectMethod(part: HandoverPart, method: RemittanceMethod, accounts: List<DepositAccountOption>): HandoverPart {
+        val account = accounts.firstOrNull { it.id == part.depositAccountId }
+        return part.copy(method = method, depositAccountId = part.depositAccountId.takeIf { account == null || account.accountType == method.accountType })
+    }
+
     fun issues(form: CashForm, req: RemittanceRequirements, accounts: List<DepositAccountOption>): List<String> =
-        RemittanceRules.check(req, form.method, form.depositAccountId, accounts.firstOrNull { it.id == form.depositAccountId }, form.currency,
-            form.reference, form.photos.size)
+        RemittanceRules.check(req, form.method, form.depositAccountId, accounts.firstOrNull { it.id == form.depositAccountId }, form.currency, form.photos.size)
+
+    fun issues(part: HandoverPart, currency: String, req: RemittanceRequirements, accounts: List<DepositAccountOption>): List<String> =
+        RemittanceRules.check(req, part.method, part.depositAccountId, accounts.firstOrNull { it.id == part.depositAccountId }, currency, part.photos.size)
 
     fun accountLabel(req: RemittanceRequirements): String = if (req.accountRequired) T.REMIT_ACCOUNT else T.REMIT_ACCOUNT_OPTIONAL
 
-    fun referenceLabel(req: RemittanceRequirements, method: RemittanceMethod): String =
-        if (RemittanceRules.referenceRequired(req, method)) T.REMIT_REFERENCE else T.REMIT_REFERENCE_OPTIONAL
+    /** The slip photo is required (when the tenant requires it) for bank deposits and mobile money, never for cash to the office. */
+    fun photosLabel(req: RemittanceRequirements, method: RemittanceMethod): String =
+        if (RemittanceRules.evidenceRequired(req, method)) T.REMIT_PHOTOS else T.REMIT_PHOTOS_OPTIONAL
 
-    fun photosLabel(req: RemittanceRequirements): String = if (req.evidenceRequired) T.REMIT_PHOTOS else T.REMIT_PHOTOS_OPTIONAL
+    // --- Split handover -------------------------------------------------------------------------------------------
+
+    /** Splitting keeps what was typed as part 1 and adds an empty part 2 at the tenant's default method. */
+    fun startSplit(form: CashForm, defaultMethod: RemittanceMethod): CashForm = form.copy(
+        split = true,
+        parts = listOf(HandoverPart(amount = form.amount, method = form.method, depositAccountId = form.depositAccountId, photos = form.photos),
+            HandoverPart(method = defaultMethod)),
+    )
+
+    /** Back to one part: part 1 becomes the single handover. */
+    fun endSplit(form: CashForm): CashForm {
+        val first = form.parts.firstOrNull() ?: return form.copy(split = false, parts = emptyList())
+        return form.copy(split = false, parts = emptyList(), amount = first.amount, method = first.method, depositAccountId = first.depositAccountId, photos = first.photos)
+    }
+
+    fun addPart(form: CashForm, defaultMethod: RemittanceMethod): CashForm = form.copy(parts = form.parts + HandoverPart(method = defaultMethod))
+
+    /** A split keeps at least 2 parts. */
+    fun removePart(form: CashForm, index: Int): CashForm =
+        if (form.parts.size <= RemittanceRules.MIN_SPLIT_PARTS) form else form.copy(parts = form.parts.filterIndexed { i, _ -> i != index })
+
+    fun editPart(form: CashForm, index: Int, change: (HandoverPart) -> HandoverPart): CashForm =
+        form.copy(parts = form.parts.mapIndexed { i, p -> if (i == index) change(p) else p })
+
+    /** What is handed over in all: the split's sum, or the single amount (null while an amount is missing or invalid). */
+    fun total(form: CashForm): BigDecimal? =
+        if (form.split) RemittanceRules.splitTotal(form.parts.map { AmountParser.valueOrNull(it.amount, DecimalLimit.MONEY) })
+        else AmountParser.valueOrNull(form.amount, DecimalLimit.MONEY)
+
+    /** Every part's issues, "Part 2: …" (empty = fine). */
+    fun splitIssues(form: CashForm, req: RemittanceRequirements, accounts: List<DepositAccountOption>): List<String> =
+        form.parts.flatMapIndexed { i, part -> issues(part, form.currency, req, accounts).map { "${T.splitPartTitle(i + 1)}: $it" } }
+
+    /**
+     * One request per part, each with its own client id (the part's key), the same [splitId] and the split total; the
+     * partial reason (worked out on the total) goes on every part.
+     */
+    fun splitRequests(
+        tenantId: String,
+        splitId: String,
+        form: CashForm,
+        atMs: Long,
+        holderId: String?,
+        access: RemittanceAccess,
+        mode: PartialReasonMode,
+        photoBytes: (CapturedPhoto) -> ByteArray = { it.jpeg },
+    ): List<CashHandoverRequest> {
+        val total = total(form)
+        return form.parts.map { part ->
+            CashHandoverRequest(
+                tenantId, part.key, part.amount, form.currency, "", form.note, atMs, holderId,
+                RemittanceDetails(part.method, part.depositAccountId.takeIf { access.depositAccounts }, part.photos.map(photoBytes), access.requirements),
+                partialReason = form.partialReason.takeIf { mode != PartialReasonMode.NONE }.orEmpty(),
+                partialReasonId = form.partialReasonId.takeIf { mode != PartialReasonMode.NONE },
+                partialReasonRequired = mode == PartialReasonMode.REQUIRED,
+                splitId = splitId,
+                splitTotal = total,
+            )
+        }
+    }
 
     /** "Pays for" rows of the customer chosen on the collection form. */
     fun linkOptions(links: List<CollectionLinkOption>): List<PickerOption> = links.map { PickerOption(it.id, it.title, it.subtitle) }
@@ -171,6 +257,8 @@ class CashFormViewModel(
     private val permissions: Set<String> = emptySet(),
 ) : ViewModel() {
     private val clientId = UUID.randomUUID().toString()
+    /** Shared by every part of a split handover (generated once per visit). */
+    private val splitId = UUID.randomUUID().toString()
     val form = MutableStateFlow(CashForm(kind = kind, atMs = field.clock.nowMs()))
     val save = MutableStateFlow(SaveState())
     private val repo = field.financeRepository
@@ -192,6 +280,10 @@ class CashFormViewModel(
 
     /** Whether the server takes remittance details, and the tenant's requirements on them. */
     val remittance = MutableStateFlow(RemittanceAccess(false, RemittanceRequirements()))
+
+    /** The method a handover (and each new part) starts with: the tenant's default, bank deposit when not set. */
+    var defaultMethod: RemittanceMethod = RemittanceMethod.BANK_DEPOSIT
+        private set
 
     /** "Pays for" options of the chosen customer: cached open purchases and this phone's unsynced ones. */
     val purchaseLinks: StateFlow<List<CollectionLinkOption>> = combine(
@@ -217,6 +309,8 @@ class CashFormViewModel(
             val access = field.accountability.access(tenantId, permissions)
             remittance.value = RemittanceAccess(access.remittanceDetails, access.remittanceRequirements, access.depositAccounts,
                 access.collectionLink, access.collectionLinkRequired, access.partialReason)
+            defaultMethod = access.defaultRemittanceMethod
+            form.update { f -> if (f.depositAccountId == null && !f.split) f.copy(method = defaultMethod) else f }
             if (access.recordForOthers) {
                 holders.value = com.asseta.supervisor.ui.accountability.custodianOptions(field.accountability.cache.value.custodians, me.value)
             }
@@ -225,12 +319,14 @@ class CashFormViewModel(
 
     private fun holder(): String? = form.value.holderId?.takeIf { holders.value.isNotEmpty() && it != me.value }
 
-    /** Whether the handover asks why part of the cash stays: the phone's estimate against the amount handed over. */
+    /** Whether the handover asks why part of the cash stays: the phone's estimate against the total handed over. */
     fun partialMode(): PartialReasonMode {
         val f = form.value
-        val balance = custody.value.firstOrNull { it.currency.equals(f.currency, ignoreCase = true) }?.estimatedInHand
-        return RemittanceRules.partialReasonMode(remittance.value.partial, holder() != null, balance, AmountParser.valueOrNull(f.amount, DecimalLimit.MONEY))
+        return RemittanceRules.partialReasonMode(remittance.value.partial, holder() != null, balance(), RemittanceForm.total(f))
     }
+
+    /** The phone's estimate of my cash in the form's currency (null = unknown). */
+    fun balance(): BigDecimal? = form.value.let { f -> custody.value.firstOrNull { it.currency.equals(f.currency, ignoreCase = true) }?.estimatedInHand }
 
     /** Choosing another customer drops a purchase of the previous one. */
     fun selectCustomer(id: String?) = edit { it.copy(customerId = id, purchaseId = null) }
@@ -252,12 +348,15 @@ class CashFormViewModel(
                         purchaseId = f.purchaseId, purchaseOperationId = purchaseLinks.value.firstOrNull { it.id == f.purchaseId }?.operationId,
                         linkRequired = remittance.value.linkRequired),
                 )
+                HANDOVER if f.split -> field.finance.cashHandoverSplit(
+                    RemittanceForm.splitRequests(tenantId, splitId, f, at, holder(), remittance.value, partialMode()),
+                )
                 HANDOVER -> {
                     val r = remittance.value
                     val details = if (r.enabled) RemittanceDetails(f.method, f.depositAccountId, f.photos.map { it.jpeg }, r.requirements) else null
                     val mode = partialMode()
                     field.finance.cashHandover(
-                        CashHandoverRequest(tenantId, clientId, f.amount, f.currency, f.reference, f.note, at, holder(), details,
+                        CashHandoverRequest(tenantId, clientId, f.amount, f.currency, "", f.note, at, holder(), details,
                             partialReason = f.partialReason.takeIf { mode != PartialReasonMode.NONE }.orEmpty(),
                             partialReasonId = f.partialReasonId.takeIf { mode != PartialReasonMode.NONE },
                             partialReasonRequired = mode == PartialReasonMode.REQUIRED),
@@ -336,16 +435,16 @@ fun CashFormScreen(vm: CashFormViewModel, onDone: () -> Unit) {
                 }
                 val details = remittance.enabled
                 val req = remittance.requirements
+                val split = details && form.split
                 Section(null, footer = "Your custody goes down only when finance verifies the handover.") {
                     holderPicker()
-                    DecimalField("Amount handed over", form.amount, { v -> vm.edit { it.copy(amount = v) } }, editable)
+                    if (!split) DecimalField("Amount handed over", form.amount, { v -> vm.edit { it.copy(amount = v) } }, editable)
                     TextInput("Currency", form.currency, { v -> vm.edit { it.copy(currency = v.uppercase().take(3)) } }, editable)
-                    if (!details) TextInput("Reference (deposit slip, receipt no.)", form.reference, { v -> vm.edit { it.copy(reference = v) } }, editable)
                     DateTimeField("Handed over", form.atMs, { v -> vm.edit { it.copy(atMs = v) } }, editable, notAfter = now)
                     TextInput("Note (who received it…)", form.note, { v -> vm.edit { it.copy(note = v) } }, editable, singleLine = false)
                 }
                 var issues = emptyList<String>()
-                if (details) {
+                if (details && !split) {
                     Section(T.REMIT_METHOD) {
                         SegmentedChoice(RemittanceMethod.entries, form.method, T::remitMethod,
                             { m -> vm.edit { RemittanceForm.selectMethod(it, m, accounts) } }, editable)
@@ -354,15 +453,48 @@ fun CashFormScreen(vm: CashFormViewModel, onDone: () -> Unit) {
                                 form.depositAccountId, { id -> vm.edit { RemittanceForm.selectAccount(it, id, accounts) } },
                                 noneLabel = T.REMIT_ACCOUNT_NONE, emptyText = T.REMIT_ACCOUNTS_EMPTY, enabled = editable)
                         }
-                        TextInput(RemittanceForm.referenceLabel(req, form.method), form.reference, { v -> vm.edit { it.copy(reference = v) } }, editable)
                     }
                     EvidencePhotos(form.photos, { p -> vm.edit { it.copy(photos = it.photos + p) } },
                         { i -> vm.edit { it.copy(photos = it.photos.filterIndexed { j, _ -> j != i }) } }, vm::onPhotoError, editable,
-                        title = RemittanceForm.photosLabel(req), footer = T.REMIT_PHOTOS_FOOTER, photograph = T.REMIT_PHOTOGRAPH,
+                        title = RemittanceForm.photosLabel(req, form.method), footer = T.REMIT_PHOTOS_FOOTER, photograph = T.REMIT_PHOTOGRAPH,
                         addPhoto = T.REMIT_ADD_PHOTO, remove = T.REMIT_REMOVE_PHOTO)
+                    Section(null, footer = T.SPLIT_FOOTER) {
+                        TextButton(onClick = { vm.edit { RemittanceForm.startSplit(it, vm.defaultMethod) } }, enabled = editable) { Text(T.SPLIT_START) }
+                    }
                     issues = RemittanceForm.issues(form, req, accounts)
                     if (issues.isNotEmpty() && save.messages.isEmpty() && form.amount.isNotEmpty()) Section(null) { issues.forEach { Text(it, color = WarningColor) } }
                 }
+                if (split) {
+                    form.parts.forEachIndexed { index, part ->
+                        Section(T.splitPartTitle(index + 1)) {
+                            DecimalField(T.SPLIT_AMOUNT, part.amount, { v -> vm.edit { RemittanceForm.editPart(it, index) { p -> p.copy(amount = v) } } }, editable)
+                            SegmentedChoice(RemittanceMethod.entries, part.method, T::remitMethod,
+                                { m -> vm.edit { RemittanceForm.editPart(it, index) { p -> RemittanceForm.selectMethod(p, m, accounts) } } }, editable)
+                            if (remittance.depositAccounts) {
+                                SearchablePickerField(RemittanceForm.accountLabel(req), RemittanceForm.accountOptions(accounts, part.method, form.currency),
+                                    part.depositAccountId, { id -> vm.edit { RemittanceForm.editPart(it, index) { p -> RemittanceForm.selectAccount(p, id, accounts) } } },
+                                    noneLabel = T.REMIT_ACCOUNT_NONE, emptyText = T.REMIT_ACCOUNTS_EMPTY, enabled = editable)
+                            }
+                            EvidencePhotos(part.photos, { ph -> vm.edit { RemittanceForm.editPart(it, index) { p -> p.copy(photos = p.photos + ph) } } },
+                                { i -> vm.edit { RemittanceForm.editPart(it, index) { p -> p.copy(photos = p.photos.filterIndexed { j, _ -> j != i }) } } },
+                                vm::onPhotoError, editable, title = RemittanceForm.photosLabel(req, part.method), footer = T.REMIT_PHOTOS_FOOTER,
+                                photograph = T.REMIT_PHOTOGRAPH, addPhoto = T.REMIT_ADD_PHOTO, remove = T.REMIT_REMOVE_PHOTO, inline = true)
+                            if (form.parts.size > RemittanceRules.MIN_SPLIT_PARTS) {
+                                TextButton(onClick = { vm.edit { RemittanceForm.removePart(it, index) } }, enabled = editable) { Text(T.SPLIT_REMOVE, color = WarningColor) }
+                            }
+                        }
+                    }
+                    val total = RemittanceForm.total(form)
+                    Section(null) {
+                        TextButton(onClick = { vm.edit { RemittanceForm.addPart(it, vm.defaultMethod) } }, enabled = editable) { Text(T.SPLIT_ADD) }
+                        LabeledRow(T.SPLIT_TOTAL, total?.let { formatMoney(it, form.currency) } ?: "—")
+                        RemittanceRules.remainingInHand(vm.balance(), total)?.let { LabeledRow(T.SPLIT_REMAINS, formatMoney(it, form.currency)) }
+                        TextButton(onClick = { vm.edit { RemittanceForm.endSplit(it) } }, enabled = editable) { Text(T.SPLIT_END) }
+                    }
+                    issues = RemittanceForm.splitIssues(form, req, accounts)
+                    if (issues.isNotEmpty() && save.messages.isEmpty() && total != null) Section(null) { issues.forEach { Text(it, color = WarningColor) } }
+                }
+                val hasAmount = if (split) RemittanceForm.total(form) != null else form.amount.isNotEmpty()
                 val partialMode = vm.partialMode()
                 if (partialMode != PartialReasonMode.NONE) {
                     val balance = custody.firstOrNull { it.currency.equals(form.currency, ignoreCase = true) }?.estimatedInHand?.plainText().orEmpty()
@@ -376,8 +508,8 @@ fun CashFormScreen(vm: CashFormViewModel, onDone: () -> Unit) {
                     }
                 }
                 val partialOk = RemittanceForm.partialReasonOk(partialMode, form.partialReason)
-                if (!partialOk && save.messages.isEmpty() && form.amount.isNotEmpty()) Section(null) { Text(T.HANDOVER_PARTIAL_ERROR, color = WarningColor) }
-                SaveSection(save, vm::save, onDone, enabled = form.amount.isNotEmpty() && issues.isEmpty() && partialOk)
+                if (!partialOk && save.messages.isEmpty() && hasAmount) Section(null) { Text(T.HANDOVER_PARTIAL_ERROR, color = WarningColor) }
+                SaveSection(save, vm::save, onDone, enabled = hasAmount && issues.isEmpty() && partialOk)
             }
             else -> FuelFields(vm, form, save, machines, editable, now, onDone)
         }

@@ -16,7 +16,7 @@ You work in the **web console** at <https://asseta.co.tz> on a laptop or desktop
 - **Manage custodians' cash.** Issue cash floats, record opening balances, confirm remittances with the amount actually received, and run the daily cash reconciliation for each custodian (any staff member who holds cash, with or without a login).
 - **Follow the cash chain** (when your company switches it on): transfers between custodians and their acknowledgement, cash differences (variances) and write-offs, requests to keep cash (retentions), custody adjustments, overdue remittances and the cash reason lists.
 - **Customer hours**: link payments to hours purchases, verify those payments (which activates the hours), and activate hours on approved credit. Follow hours **in use by running jobs**, **low-balance warnings** and the customer **hours statement**.
-- **Deposit accounts**: keep the list of company bank accounts, mobile-money wallets and cash offices that remittances are paid into, and check each remittance's account, reference and slip photos against the statement.
+- **Deposit accounts**: keep the list of company bank accounts, mobile-money wallets and cash offices that remittances are paid into, and check each remittance's account and slip photos against the statement.
 - **Adjustments**: read the **Adjustments ledger**, propose and decide corrections, refunds, reversals (including bounced payments) and invoice voids (never your own).
 - **Variances**: assign, explain and close them, including customer-hour differences (never your own proposal).
 - **Partial remittance reasons**: decide them for other people.
@@ -53,7 +53,7 @@ These are your side-menu groups in the web console. The exact menus depend on yo
 | Fleet | Machines, Idle machines | Looking up machines and machines without work (read-only) |
 | Customer hours | Hours purchases, Balances, Hours ledger, Prepaid hours used, and the other hours pages (read) | Linking payments to purchases and activating hours on credit |
 | Engine hours | Non-revenue hours, Daily machine sheet | Revenue checks: reading each machine's day and explaining non-revenue time |
-| Finance | Hire finance, Cash custody, Expenses & fuel, Deposit accounts, Petty cash, Adjustments ledger, Revenue differences, Unbilled work, Profitability | Your main daily work |
+| Finance | Hire finance, Cash custody, Expenses & fuel, Deposit accounts, Petty cash, Adjustments ledger, Revenue differences, Unbilled work, Profitability, Revenue | Your main daily work |
 | Risk & review | Investigations | Reading investigation cases (read-only) |
 | Administration | Subscription, Notifications, My access | Your company's Asseta subscription, your inbox, your sign-in settings |
 
@@ -137,7 +137,7 @@ Use this when a customer pays by bank transfer, mobile money or cash at the offi
 1. Go to **Finance → Hire finance → Customer payments**. You can also click **Record payment** on an invoice's detail page.
 2. Click **Record payment**. The **Record customer payment** dialog opens.
 3. Fill in **Customer**, **Amount**, **Currency**, **Method** (Cash, Bank transfer or Mobile money) and **Received at**.
-4. For bank and mobile money, enter the **Transaction reference**. A method plus reference pair can only be used once, which prevents double entry.
+4. For bank and mobile money, enter the **Reference (optional)** if you have it. A method plus reference pair can only be used once, which prevents double entry.
    When the payment is for prepaid hours, choose the **Hours purchase (optional)** ("Linked up to its open amount; the rest stays as customer credit."). If your company requires it, it reads **Hours purchase it pays for** and the payment must name a purchase or an invoice.
 5. Optionally fill in **Received by**, the staff member who received the money.
 6. Under **Allocations**, choose the issued invoice or invoices this payment pays, and how much goes to each. You can leave allocations empty. Unallocated money becomes customer credit (a deposit or advance) once verified, and can be allocated later.
@@ -219,8 +219,8 @@ If your company has **Receiver acknowledges floats** on, the float counts in the
 When a custodian hands cash to the company, they (or a recorder on their behalf) record a **remittance**, called a handover in the apps. It arrives **Awaiting confirmation**. "Remittances awaiting confirmation do not reduce a custodian's outstanding cash until someone other than the recorder confirms the amount received."
 
 1. Count the cash, or check the bank deposit slip or mobile-money statement.
-2. Go to **Finance → Cash custody → Remittances**. It shows **Awaiting confirmation** by default; you can switch to **Confirmed**, **Rejected** or **All**, and filter by **Custodian**. The columns include **Paid by**, **Company account**, **Reference**, **Declared**, **Received** and **Short of full balance**.
-3. Click **Confirm / reject** on the remittance. The **Confirm remittance** dialog opens. It shows the **Custodian**, **Amount declared**, **Handed over**, **Paid by** (**Cash handed to the office**, **Bank deposit** or **Mobile money**), **Company account**, **Reference** and **Photos** (**View photo 1** and so on). "Confirm only after counting the cash or seeing the deposit." Compare the account, reference and photos with your statement.
+2. Go to **Finance → Cash custody → Remittances**. It shows **Awaiting confirmation** by default; you can switch to **Confirmed**, **Rejected** or **All**, and filter by **Custodian**. The columns include **Paid by**, **Company account**, **Declared**, **Received** and **Short of full balance**. A part of a split handover says "Part of a split handover (total …)".
+3. Click **Confirm / reject** on the remittance. The **Confirm remittance** dialog opens. It shows the **Custodian**, **Amount declared**, **Handed over**, **Paid by** (**Cash handed to the office**, **Bank deposit** or **Mobile money**), **Company account** and **Photos** (**View photo 1** and so on). "Confirm only after counting the cash or seeing the deposit." Compare the account and the slip photo with your statement. Field staff no longer type a transaction reference; older remittances still show theirs.
 4. Choose the **Decision**:
    - **Confirm (cash counted)**: enter the **Amount received**, the amount you actually counted.
    - **Reject (not received)**: a **Note / reason** is required.
@@ -230,13 +230,15 @@ When a custodian hands cash to the company, they (or a recorder on their behalf)
 
 "Enter the amount actually received; a difference from the declared amount opens a variance. A rejected remittance never reduces the custodian's outstanding cash." If your company expects the full balance to be remitted (**Remit the full balance**), a remittance that leaves cash not covered by an approved retention is flagged as a **Partial remittance**, and the people who confirm remittances are notified.
 
+**Split handovers.** A supervisor who paid one handover in several ways (for example part at the bank, part in cash at the office) records it as parts. Each part is its own remittance with its own number, method, account and photos, so confirm each part against its own evidence: the bank part against the statement, the cash part when you count it. With **Remit the full balance** on, the parts are checked as one handover: a split that covers the whole balance is not flagged.
+
 **Evidence status.** Each remittance has a **Number** (RMT-…) and an **Evidence** status: **Declared** (only the field's word), **Supported** (a photo or message is attached) or **Confirmed** (someone else verified it). Only the confirmed amount reduces custody. A photo never confirms money by itself.
 
 **Partial remittance reason.** With **Remit the full balance** on, a remittance short of the balance needs a reason (**Why part of the balance stays**, and **Reason (from the tenant's list)** if your company keeps a **Partial remittance** list). The remittance stays recorded. Someone other than the proposer, holding the retention decide permission, clicks **Decide partial reason** on it, approves or rejects, and adds a note. "Partial reason approved." or "Partial reason rejected." Deciding the reason does not decide the money: a rejected reason does not reject the remittance, which you confirm separately.
 
 Handovers can also be confirmed (verified) or disputed (rejected) in the Asseta Owner app by people with verify permission, often the owner when away from the office. The result is the same, and the same segregation-of-duties rule applies. The custodian can never confirm their own, even when someone else recorded it ("A custodian cannot confirm their own remittance").
 
-You can also record a remittance on someone's behalf: **Record remittance** on the **Custody** tab, with **Handed over by (custodian)**, **How was it paid?**, **Company account**, **Transaction reference** and **Photo of the deposit slip or payment confirmation** (**Add photo**). This needs office cash permission (or your company's permission for recorders). Another person must then confirm it.
+You can also record a remittance on someone's behalf: **Record remittance** on the **Custody** tab, with **Handed over by (custodian)**, **How was it paid?** (starts at **Bank deposit**, or your company's chosen method), **Company account** and **Photo of the deposit slip or payment confirmation** (**Add photo**; needed for bank deposits and mobile money unless your company switched it off). **Split into parts** records one handover paid more than one way. This needs office cash permission (or your company's permission for recorders). Another person must then confirm it.
 
 ### 9. Run the daily cash reconciliation
 
@@ -295,10 +297,30 @@ The steps are described in the [Supervisor manual](03-supervisor.md#working-from
 ### 13. Profitability report
 
 1. Go to **Finance → Profitability**.
-2. Choose the period (**From** / **To**) and **Group by**: **By machine**, **By job** or **By customer**.
-3. The report shows recognised hire revenue against approved direct costs, per currency, plus **Costs by category**.
+2. Choose the period (**From** / **To**) and **Group by**: **By machine** or **By customer**.
+3. The report shows earned revenue against approved direct costs, per currency, plus **Costs by category**.
 
-Revenue means **issued invoices, excluding tax**. Voided invoices reverse their revenue. Costs are **approved, categorised** expenses and fuel only. Pending or rejected expenses are not counted.
+Revenue is **earned**: customer hours used in approved machine reports, each hour at the price of the order it came from, counted on the day the report was approved. When your company counts expired hours as earned (on by default), hours that expired unused count too, on the day they expired, and the page shows how much of the revenue came from them. Costs are **approved, categorised** expenses and fuel only. Pending or rejected expenses are not counted.
+
+### 13a. Revenue report
+
+**Finance → Revenue** follows the money from sale to work done, for a period (this month by default), one block per currency (currencies are never added together):
+
+| Section | Line | What it counts |
+|---|---|---|
+| Sold | **Sold** | Hours orders placed in the period (not cancelled), with their hours |
+| Earned | **Hours used** | Hours used in approved machine reports, at their order's price |
+| | **Hours expired** | Hours that expired unused. Counted as earned when your company says so (**Expired hours count as earned**, on by default); otherwise shown as "not counted as earned" |
+| | **Refunded** | Unused hours paid back |
+| | **Total earned** | Used + expired (when counted) |
+| Collected | **Verified by the office** | Customer payments received in the period and verified |
+| | **Awaiting verification** | Received in the period, not verified yet |
+| | **Cash still with field staff** | At the end of the period, cash held by supervisors and other custodians |
+| | **Handed over, not yet checked** | At the end of the period, handovers waiting for the office |
+| Unused hours (owed as work) | start → end | The value of hours customers paid for or got on credit and have not used: start + activated + corrections − cancelled − used − expired − refunded = end |
+| Unpaid credit (owed to us) | start → end | Credit invoices less their verified payments: start + invoiced − paid = end |
+
+**By customer** and **By machine** show sold, earned, unused hours at the end and, for customers, unpaid credit at the end. Used hours count on the machine that did the work. Figures open the records behind them, and the report exports to CSV and PDF (**Revenue** and **Revenue by customer or machine**). The Owner app shows the same report under **Reports → Revenue**.
 
 ### 14. Check the company's Asseta subscription
 
@@ -399,7 +421,7 @@ You cannot verify a payment you recorded yourself, including one recorded with a
 
 **Look after the list:** filter by **Type**, search by name or bank / operator, and tick **Show inactive** to see old accounts. Open an account to see its details, who created it, and **Edit** it ("Leave empty to keep it" for the stored number). When an account is closed, **Deactivate** it with a reason: "New remittances can no longer name this account. Remittances already recorded keep it." You can **Reactivate** it later.
 
-Supervisors' phones receive the active accounts at their next sync. Your company can require every remittance to name an account (**Require the company account the money was paid into**), to give the transaction reference for bank and mobile-money payments, and to include a photo of the deposit slip (see [Task 8](#8-confirm-a-remittance-cash-handover)).
+Supervisors' phones receive the active accounts at their next sync. Your company can require every remittance to name an account (**Require the company account the money was paid into**). Bank and mobile-money remittances need a photo of the deposit slip or confirmation (on by default); no transaction reference is asked for (see [Task 8](#8-confirm-a-remittance-cash-handover)).
 
 ### 24. Revenue differences and the daily machine sheet
 
@@ -554,7 +576,7 @@ These are things to check, not findings. The people who approve expenses are not
 ## Good practice
 
 - **Verify daily.** Supervisors' cash stays "claimed" until you verify it. Late verification makes the reconciliation look worse than reality.
-- **Always enter references** (bank transaction ID, mobile-money code, receipt book number). They prevent double entry and help audits.
+- **Enter references when you have them** (bank transaction ID, mobile-money code, receipt book number). They are optional, but they prevent double entry and help audits.
 - **Never edit around a mistake.** Void the invoice or reject the payment, and record it again correctly. Asseta keeps the full trail.
 - **Keep different currencies apart.** Asseta never adds TZS and USD together, so check the currency before saving.
 - **Export month-end reports** (Reconciliation, Cash custody, Expenses) for your records.

@@ -162,8 +162,7 @@ struct MoneyTabView: View {
             Section(group.title) {
                 ForEach(group.items) { c in
                     NavigationLink(value: FieldRoute.cash(c.id, collection: c.isCollection)) {
-                        let detail = [c.number, c.reference, c.note].compactMap { $0 }.joined(separator: " · ")
-                        InboxRow(InboxTexts.money(c.amount, c.currency), c.status, detail.isEmpty ? nil : detail, c.at.listText,
+                        InboxRow(InboxTexts.money(c.amount, c.currency), c.status, InboxTexts.handoverDetail(c), c.at.listText,
                                  c.decisionNote.map { "Office note: \($0)" })
                     }
                 }
@@ -337,6 +336,7 @@ struct CashDetailView: View {
                         LabeledContent(collection ? FieldAccountabilityTexts.moneyCollectionNumber : FieldAccountabilityTexts.moneyRemittanceNumber, value: number)
                     }
                     if let reference = c.reference { LabeledContent("Reference", value: reference) }
+                    if let total = c.splitTotal { Text(InboxTexts.splitPart(total: total, currency: c.currency)).font(.subheadline) }
                     LabeledContent(collection ? "Received" : "Handed over", value: c.at.listText)
                 }
                 if let note = c.note { Section("Note") { Text(note).font(.subheadline) } }

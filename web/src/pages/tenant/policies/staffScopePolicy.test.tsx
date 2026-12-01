@@ -31,12 +31,13 @@ describe('cash holding allowance (CASH_CUSTODY site / staff overrides)', () => {
     const keys = allowedFields('CASH_CUSTODY', 'TENANT').map((f) => f.key);
     expect(keys).toEqual(
       expect.arrayContaining([
-        'remittance_reference_required',
         'remittance_evidence_required',
+        'default_remittance_method',
         'remittance_account_required',
         'max_holding_days',
       ]),
     );
+    expect(keys).not.toContain('remittance_reference_required');
   });
 
   it("creates a staff member's own allowance", async () => {

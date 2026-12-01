@@ -23,6 +23,7 @@ import {
   OWN_REQUEST_TOOLTIP,
 } from './custodyDisplay';
 import { RemittanceEvidence } from './remittanceDeposit';
+import { splitPartText } from './cashForms';
 import { remittanceAccountText, remittanceMethodText } from './remittanceDetails';
 import { RemittanceDecisionDialog } from './CustodyDialogs';
 
@@ -188,6 +189,7 @@ export function remittanceItems(
     { label: 'Evidence status', value: remittanceEvidenceChip(h) },
     { label: 'Photos', value: <RemittanceEvidence handover={h} /> },
     { label: 'Declared', value: <MoneyText amount={h.amount} currency={h.currency} /> },
+    ...(h.split_id == null ? [] : [{ label: 'Split handover', value: splitPartText(h) }]),
     { label: 'Received', value: money(h.amount_received, h.currency) },
     { label: 'Expected balance', value: money(h.expected_balance, h.currency) },
     { label: 'Short of full balance', value: money(h.partial_shortfall, h.currency) },

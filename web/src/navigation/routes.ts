@@ -98,6 +98,8 @@ export const ROUTES = {
   tenantSyncConflictDetail: '/tenant/sync-conflicts/:operationId',
   /** Matches the backend `tenant.profitability` menu path. */
   tenantProfitability: '/tenant/profitability',
+  /** Revenue (customer hours): sold, earned, collected, owed. Finance group, next to Profitability. */
+  tenantRevenue: '/tenant/revenue',
   tenantExceptions: '/tenant/exceptions',
   tenantMeterCaptureDetail: '/tenant/meter-captures/:captureId',
   /** Matches the backend `tenant.meter_resets` menu path (company-wide reset approvals). */
@@ -311,6 +313,7 @@ export const IMPLEMENTED_PATHS: ReadonlySet<string> = new Set([
   ROUTES.tenantSecurityEvents,
   ROUTES.tenantSyncConflicts,
   ROUTES.tenantProfitability,
+  ROUTES.tenantRevenue,
   ROUTES.tenantExceptions,
   ROUTES.tenantEngineHours,
   ROUTES.tenantEngineHoursUnallocated,

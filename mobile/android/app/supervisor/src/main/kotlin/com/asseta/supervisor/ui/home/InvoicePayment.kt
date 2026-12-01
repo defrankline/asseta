@@ -140,8 +140,7 @@ fun InvoicePaymentScreen(vm: InvoicePaymentViewModel, onDone: () -> Unit) {
                 }
                 DecimalField(HomeTexts.AMOUNT_RECEIVED, form.amount, { v -> vm.edit { it.copy(amount = v) } }, editable)
                 if (form.method.needsReference) {
-                    TextInput(FieldAccountabilityTexts.REFERENCE, form.reference, { v -> vm.edit { it.copy(reference = v) } }, editable,
-                        error = AccountabilityMessages.REFERENCE_LINE.takeIf { form.reference.isBlank() })
+                    TextInput(FieldAccountabilityTexts.REFERENCE, form.reference, { v -> vm.edit { it.copy(reference = v) } }, editable)
                     EvidencePhotos(form.photos, { p -> vm.edit { it.copy(photos = it.photos + p) } }, { i -> vm.edit { it.copy(photos = it.photos.filterIndexed { j, _ -> j != i }) } },
                         vm::onPhotoError, editable, title = FieldAccountabilityTexts.LINE_PHOTO, inline = true)
                 }
@@ -150,8 +149,7 @@ fun InvoicePaymentScreen(vm: InvoicePaymentViewModel, onDone: () -> Unit) {
         }
         Column(Modifier.padding(horizontal = 20.dp)) { save.messages.forEach { Text(it, color = palette.offline) } }
         val amount = form.amount.replace(',', '.').toBigDecimalOrNull()
-        val ok = form.invoiceId != null && amount != null && amount.signum() > 0 && (vm.balance(form)?.let { amount <= it } == true) &&
-            (!form.method.needsReference || form.reference.isNotBlank())
+        val ok = form.invoiceId != null && amount != null && amount.signum() > 0 && (vm.balance(form)?.let { amount <= it } == true)
         PrimaryAction(HomeTexts.SAVE_PAYMENT, enabled = ok && editable, onClick = vm::save)
         Text(HomeTexts.INVOICE_PAYMENT_FOOTER, style = MaterialTheme.typography.bodySmall, color = palette.secondaryText, modifier = Modifier.padding(horizontal = 20.dp))
     }

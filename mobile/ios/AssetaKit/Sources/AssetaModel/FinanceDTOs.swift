@@ -182,10 +182,16 @@ public struct CashHandoverPayload: Codable, Hashable, Sendable {
     /// CASH_DETAILS_V2: why less than the expected balance is being remitted (tenant reason and/or free text).
     public let partialReason: String?
     public let partialReasonID: UUID?
+    /// Parts of one split handover share `split_id`; `split_total` is the whole handover (keys omitted when not split).
+    public let splitID: UUID?
+    public let splitTotal: DecimalString?
 
     public init(clientID: UUID, amount: Decimal, currency: String?, handedAt: Date, reference: String?, note: String?,
                 staffMemberID: UUID? = nil, method: RemittanceMethod? = nil, depositAccountID: UUID? = nil,
-                evidenceUploadIDs: [UUID]? = nil, partialReason: String? = nil, partialReasonID: UUID? = nil) {
+                evidenceUploadIDs: [UUID]? = nil, partialReason: String? = nil, partialReasonID: UUID? = nil,
+                splitID: UUID? = nil, splitTotal: Decimal? = nil) {
+        self.splitID = splitID
+        self.splitTotal = splitTotal.map(DecimalString.init)
         self.clientID = clientID
         self.amount = DecimalString(amount)
         self.currency = currency
@@ -204,6 +210,7 @@ public struct CashHandoverPayload: Codable, Hashable, Sendable {
         case amount, currency, reference, note, method, clientID = "client_id", handedAt = "handed_at"
         case staffMemberID = "staff_member_id", depositAccountID = "deposit_account_id"
         case evidenceUploadIDs = "evidence_upload_ids", partialReason = "partial_reason", partialReasonID = "partial_reason_id"
+        case splitID = "split_id", splitTotal = "split_total"
     }
 }
 

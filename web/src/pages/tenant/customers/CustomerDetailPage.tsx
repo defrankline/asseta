@@ -1,6 +1,6 @@
 import { Box, Paper, Tab, Tabs } from '@mui/material';
 import { useCallback, useState } from 'react';
-import { useParams } from 'react-router';
+import { useParams, useSearchParams } from 'react-router';
 import { CAPABILITY, useCapabilityEnabled } from '../../../access/capabilities';
 import { PERMISSIONS } from '../../../access/permissionCodes';
 import { customerService } from '../../../api/services/customerService';
@@ -33,7 +33,11 @@ function CustomerTabs({ customerId }: { customerId: string }) {
   const hoursOn = useCapabilityEnabled(CAPABILITY.customerHours);
   const finance = hasPermission(PERMISSIONS.tenantFinanceRead);
   const hours = hoursOn && hasPermission(PERMISSIONS.tenantHoursRead);
-  const [tab, setTab] = useState<TabKey>(finance ? 'balance' : 'hours');
+  const [params] = useSearchParams();
+  // `?tab=hours` (e.g. from Revenue by customer) opens the hours statement.
+  const [tab, setTab] = useState<TabKey>(() =>
+    hours && params.get('tab') === 'hours' ? 'hours' : finance ? 'balance' : 'hours',
+  );
   if (!finance && !hours) return null;
   return (
     <Paper variant="outlined">

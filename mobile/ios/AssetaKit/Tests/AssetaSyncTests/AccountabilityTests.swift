@@ -86,8 +86,7 @@ struct AccountabilityTests {
             Issue.record("valid"); return
         }
         #expect(p2.messages == [FieldAccountabilityTexts.hoursErrWalkInOff, FieldAccountabilityTexts.hoursErrWalkInName,
-                                FieldAccountabilityTexts.hoursErrPhone, FieldAccountabilityTexts.hoursErrHours,
-                                FieldAccountabilityTexts.hoursErrReference])
+                                FieldAccountabilityTexts.hoursErrPhone, FieldAccountabilityTexts.hoursErrHours])
         d.walkInName = "  Asha  "
         d.walkInPhone = "0712 000 111"
         d.hoursText = "5.5"

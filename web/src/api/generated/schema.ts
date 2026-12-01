@@ -4749,6 +4749,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tenant/finance/revenue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Revenue
+         * @description Sold, earned, collected and still owed (hours as work, credit as money) for a tenant-local period.
+         */
+        get: operations["getRevenue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/tenant/fleet/machines/{machine_id}": {
         parameters: {
             query?: never;
@@ -7660,6 +7680,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tenant/reports/revenue.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Revenue (CSV)
+         * @description Sold, earned (hours used and expired), collected and still owed, as work or as money. Same filters, sort and permission (tenant.finance.report) as `getRevenue`; at most 10,000 rows, then a truncation note. Every export is audited.
+         */
+        get: operations["exportTenantRevenueReportCsv"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tenant/reports/revenue.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Revenue (PDF)
+         * @description Sold, earned (hours used and expired), collected and still owed, as work or as money. Same filters, sort and permission (tenant.finance.report) as `getRevenue`; at most 2,000 rows, then a truncation note. Every export is audited.
+         */
+        get: operations["exportTenantRevenueReportPdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tenant/reports/revenue_by.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Revenue by customer or machine (CSV)
+         * @description Sold, earned and still owed per customer or per machine. Same filters, sort and permission (tenant.finance.report) as `getRevenue`; at most 10,000 rows, then a truncation note. Every export is audited.
+         */
+        get: operations["exportTenantRevenueByReportCsv"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tenant/reports/revenue_by.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Revenue by customer or machine (PDF)
+         * @description Sold, earned and still owed per customer or per machine. Same filters, sort and permission (tenant.finance.report) as `getRevenue`; at most 2,000 rows, then a truncation note. Every export is audited.
+         */
+        get: operations["exportTenantRevenueByReportPdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/tenant/reports/sales_collections.csv": {
         parameters: {
             query?: never;
@@ -10240,6 +10340,16 @@ export interface components {
             /** Source */
             source: string;
             /**
+             * Split Id
+             * @description Parts of one split handover share it
+             */
+            split_id?: string | null;
+            /**
+             * Split Total
+             * @description The whole split handover's amount
+             */
+            split_total?: string | null;
+            /**
              * Staff Member Id
              * Format: uuid
              */
@@ -10293,9 +10403,19 @@ export interface components {
             partial_reason_id?: string | null;
             /**
              * Reference
-             * @description Deposit slip / mobile-money transaction reference (tenant may require it)
+             * @description Not asked for any more (the slip photo is the evidence); kept for older clients
              */
             reference?: string | null;
+            /**
+             * Split Id
+             * @description Shared by every part of one split handover
+             */
+            split_id?: string | null;
+            /**
+             * Split Total
+             * @description The whole split handover's amount
+             */
+            split_total?: number | string | null;
             /**
              * Staff Member Id
              * @description Defaults to the caller's staff record
@@ -11636,7 +11756,7 @@ export interface components {
             received_at: string;
             /**
              * Reference
-             * @description Required for BANK and MOBILE_MONEY
+             * @description Bank or mobile-money transaction reference (optional)
              */
             reference?: string | null;
             /**
@@ -12171,7 +12291,7 @@ export interface components {
             received_by_staff_id?: string | null;
             /**
              * Reference
-             * @description Required for BANK and MOBILE_MONEY
+             * @description Bank or mobile-money transaction reference (optional)
              */
             reference?: string | null;
         };
@@ -19546,6 +19666,11 @@ export interface components {
             direct_cost: string;
             /** Expense Cost */
             expense_cost: string;
+            /**
+             * Expired Revenue
+             * @default 0.0000
+             */
+            expired_revenue: string;
             /** Fuel Cost */
             fuel_cost: string;
             /** Group Key */
@@ -19650,7 +19775,7 @@ export interface components {
             received_at?: string | null;
             /**
              * Reference
-             * @description Required for BANK and MOBILE_MONEY
+             * @description Bank or mobile-money transaction reference (optional)
              */
             reference?: string | null;
             /**
@@ -20296,6 +20421,118 @@ export interface components {
             old_reading: number | string;
             /** Reason */
             reason: string;
+        };
+        /** RevenueDto */
+        RevenueDto: {
+            /** By Customer */
+            by_customer: components["schemas"]["RevenueRowDto"][];
+            /** By Machine */
+            by_machine: components["schemas"]["RevenueRowDto"][];
+            /**
+             * Expired Hours Earned
+             * @description The company counts expired hours as earned
+             */
+            expired_hours_earned: boolean;
+            /**
+             * Period From
+             * Format: date
+             */
+            period_from: string;
+            /**
+             * Period To
+             * Format: date
+             */
+            period_to: string;
+            /** Summaries */
+            summaries: components["schemas"]["RevenueSummaryDto"][];
+            /** Timezone */
+            timezone: string;
+        };
+        /** RevenueRowDto */
+        RevenueRowDto: {
+            /** Currency */
+            currency: string;
+            /** Earned */
+            earned: string;
+            /** Earned Expired */
+            earned_expired: string;
+            /** Earned Used */
+            earned_used: string;
+            /**
+             * Key
+             * Format: uuid
+             */
+            key: string;
+            /** Label */
+            label: string;
+            /** Sold */
+            sold: string;
+            /**
+             * Unpaid Credit Closing
+             * @description Customers only; null by machine
+             */
+            unpaid_credit_closing: string | null;
+            /** Unused Closing */
+            unused_closing: string;
+        };
+        /** RevenueSummaryDto */
+        RevenueSummaryDto: {
+            /**
+             * Collected Awaiting
+             * @description Customer payments received in the period, not yet verified
+             */
+            collected_awaiting: string;
+            /**
+             * Collected Verified
+             * @description Customer payments received in the period and verified
+             */
+            collected_verified: string;
+            /** Currency */
+            currency: string;
+            /**
+             * Earned
+             * @description earned_used + earned_expired
+             */
+            earned: string;
+            /**
+             * Earned Expired
+             * @description Hours that expired unused (0 when expired hours are not earned)
+             */
+            earned_expired: string;
+            /**
+             * Earned Used
+             * @description Hours used in approved machine reports x their order's price
+             */
+            earned_used: string;
+            /**
+             * Expired
+             * @description Value of hours that expired, whether or not counted as earned
+             */
+            expired: string;
+            /**
+             * Field Cash Handed Over
+             * @description Handed over to the office, awaiting its check, at the end
+             */
+            field_cash_handed_over: string;
+            /**
+             * Field Cash Held
+             * @description Cash with field staff at the end of the period
+             */
+            field_cash_held: string;
+            /**
+             * Refunded
+             * @description Unused hours refunded, at their order's price
+             */
+            refunded: string;
+            /**
+             * Sold
+             * @description Hours orders placed in the period, not cancelled
+             */
+            sold: string;
+            /** Sold Hours */
+            sold_hours: string;
+            unpaid_credit: components["schemas"]["UnpaidCreditMovementDto"];
+            unused: components["schemas"]["UnusedHoursMovementDto"];
         };
         /** ReviewIn */
         ReviewIn: {
@@ -21180,6 +21417,16 @@ export interface components {
             remittance_number?: string | null;
             /** Source */
             source: string;
+            /**
+             * Split Id
+             * @description Parts of one split handover share it
+             */
+            split_id?: string | null;
+            /**
+             * Split Total
+             * @description The whole split handover's amount
+             */
+            split_total?: string | null;
             /**
              * Staff Member Id
              * Format: uuid
@@ -22608,12 +22855,58 @@ export interface components {
              */
             reason_id: string;
         };
+        /**
+         * UnpaidCreditMovementDto
+         * @description Credit invoices still owed: opening + invoiced - paid (verified) = closing.
+         */
+        UnpaidCreditMovementDto: {
+            /** Closing */
+            closing: string;
+            /** Invoiced */
+            invoiced: string;
+            /** Opening */
+            opening: string;
+            /** Paid */
+            paid: string;
+        };
         /** UnresolvedVariancesDto */
         UnresolvedVariancesDto: {
             /** By Source */
             by_source: components["schemas"]["VarianceSourceDto"][];
             /** Total */
             total: number;
+        };
+        /**
+         * UnusedHoursMovementDto
+         * @description Money value of customers' unused hours (owed as work), each hour at its order's price:
+         *     opening + activated + corrections - cancelled - used - expired - refunded = closing.
+         */
+        UnusedHoursMovementDto: {
+            /**
+             * Activated
+             * @description Hours that became usable (verified payment or approved credit)
+             */
+            activated: string;
+            /**
+             * Cancelled
+             * @description Hours withdrawn by approved cancellations
+             */
+            cancelled: string;
+            /** Closing */
+            closing: string;
+            /**
+             * Corrections
+             * @description Approved corrections, net (given back less taken away)
+             */
+            corrections: string;
+            /** Expired */
+            expired: string;
+            /** Opening */
+            opening: string;
+            /** Refunded */
+            refunded: string;
+            /** Used */
+            used: string;
         };
         /** UtilisationInsightDto */
         UtilisationInsightDto: {
@@ -50456,6 +50749,95 @@ export interface operations {
             };
         };
     };
+    getRevenue: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: {
+                "x-tenant-id"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RevenueDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     getMachineStatus: {
         parameters: {
             query?: never;
@@ -67361,6 +67743,374 @@ export interface operations {
                 captured_from?: string | null;
                 /** @description Exclusive */
                 captured_to?: string | null;
+            };
+            header?: {
+                "x-tenant-id"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description PDF file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    exportTenantRevenueReportCsv: {
+        parameters: {
+            query?: {
+                /** @description Tenant-local first day (default: first day of this month) */
+                from?: string | null;
+                /** @description Tenant-local last day (default: today) */
+                to?: string | null;
+            };
+            header?: {
+                "x-tenant-id"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description CSV file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": unknown;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    exportTenantRevenueReportPdf: {
+        parameters: {
+            query?: {
+                /** @description Tenant-local first day (default: first day of this month) */
+                from?: string | null;
+                /** @description Tenant-local last day (default: today) */
+                to?: string | null;
+            };
+            header?: {
+                "x-tenant-id"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description PDF file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    exportTenantRevenueByReportCsv: {
+        parameters: {
+            query?: {
+                /** @description Tenant-local first day (default: first day of this month) */
+                from?: string | null;
+                /** @description Tenant-local last day (default: today) */
+                to?: string | null;
+                /** @description Per customer or per machine */
+                group_by?: "CUSTOMER" | "MACHINE";
+            };
+            header?: {
+                "x-tenant-id"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description CSV file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": unknown;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    exportTenantRevenueByReportPdf: {
+        parameters: {
+            query?: {
+                /** @description Tenant-local first day (default: first day of this month) */
+                from?: string | null;
+                /** @description Tenant-local last day (default: today) */
+                to?: string | null;
+                /** @description Per customer or per machine */
+                group_by?: "CUSTOMER" | "MACHINE";
             };
             header?: {
                 "x-tenant-id"?: string | null;

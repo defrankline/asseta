@@ -17,6 +17,7 @@ import type {
   HirePaymentMethod,
   ProfitabilityDto,
   ProfitabilityGroupBy,
+  RevenueDto,
   SettlementStatus,
   StatementLineKind,
 } from '../types';
@@ -257,6 +258,7 @@ export const profitabilitySchema: Schema<ProfitabilityDto> = object({
       label: text(),
       currency: text(),
       revenue: text(),
+      expired_revenue: text().default('0'),
       net_revenue: text(),
       expense_cost: text(),
       fuel_cost: text(),
@@ -265,4 +267,58 @@ export const profitabilitySchema: Schema<ProfitabilityDto> = object({
       cost_by_category: mixed<Record<string, string>>(isStringRecord).required(),
     }),
   ).required(),
+});
+
+const revenueRowSchema = object({
+  key: id(),
+  label: text(),
+  currency: text(),
+  sold: text(),
+  earned_used: text(),
+  earned_expired: text(),
+  earned: text(),
+  unused_closing: text(),
+  unpaid_credit_closing: nullableText().default(null),
+});
+
+/** Revenue (getRevenue): per currency, never summed across currencies. */
+export const revenueSchema: Schema<RevenueDto> = object({
+  period_from: text(),
+  period_to: text(),
+  timezone: text(),
+  expired_hours_earned: bool(),
+  summaries: array(
+    object({
+      currency: text(),
+      sold: text(),
+      sold_hours: text(),
+      earned_used: text(),
+      earned_expired: text(),
+      expired: text(),
+      earned: text(),
+      refunded: text(),
+      collected_verified: text(),
+      collected_awaiting: text(),
+      field_cash_held: text(),
+      field_cash_handed_over: text(),
+      unused: object({
+        opening: text(),
+        activated: text(),
+        corrections: text(),
+        cancelled: text(),
+        used: text(),
+        expired: text(),
+        refunded: text(),
+        closing: text(),
+      }),
+      unpaid_credit: object({
+        opening: text(),
+        invoiced: text(),
+        paid: text(),
+        closing: text(),
+      }),
+    }),
+  ).required(),
+  by_customer: array(revenueRowSchema).required(),
+  by_machine: array(revenueRowSchema).required(),
 });

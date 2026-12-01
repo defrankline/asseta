@@ -2,11 +2,12 @@
 
 Recognized revenue = customer hours used in approved machine reports, valued at the effective hourly price of the
 order each hour came from, dated when the report was approved and attributed to the machine that did the work and to
-the customer. Direct costs = APPROVED expenses (by category, dated `incurred_at`) + attributed fuel cost (ISSUE events,
-and PURCHASE events straight into a machine), attributed to their machine; grouped by customer they are not
-attributable and show as one "Unattributed" row. To avoid double counting, an expense that paid for a fuel PURCHASE is
-costed through the fuel event, and such a purchase counts only while its expense is APPROVED. Rejected and pending
-expenses never count."""
+the customer; plus, when the company counts expired hours as earned (CUSTOMER_HOURS.expired_hours_earned), hours that
+expired unused, dated when they expired and attributed to the machine they were on.
+Direct costs = APPROVED expenses (by category, dated `incurred_at`) + attributed fuel cost (ISSUE events, and PURCHASE
+events straight into a machine), attributed to their machine; grouped by customer they are not attributable and show
+as one "Unattributed" row. To avoid double counting, an expense that paid for a fuel PURCHASE is costed through the
+fuel event, and such a purchase counts only while its expense is APPROVED. Rejected and pending expenses never count."""
 
 import uuid
 from collections import defaultdict
@@ -24,6 +25,7 @@ from asseta.modules.expenses.models import Expense, ExpenseCategory, ExpenseStat
 from asseta.modules.finance.common import ZERO, local_bounds, tenant_settings
 from asseta.modules.finance.dto import ProfitabilityDto, ProfitabilityRowDto
 from asseta.modules.fleet.models import Machine
+from asseta.modules.hours.engine import hours_policy
 from asseta.modules.hours.models import HoursLedgerEntry, HoursPurchase, LedgerEntryType
 from asseta.modules.machine_reports.models import MachineReport
 from asseta.modules.platform_billing.models_commercial import Currency
@@ -36,6 +38,25 @@ Key = tuple[uuid.UUID | None, str]  # (group key, currency)
 class ProfitabilityService:
     def __init__(self, session: Session, tenant_id: uuid.UUID):
         self._s, self._tid = session, tenant_id
+
+    def _expired(self, group_by: GroupBy, start: datetime, end: datetime) -> dict[Key, Decimal]:
+        if not hours_policy(self._s, self._tid, utcnow()).policy.expired_hours_earned:
+            return {}
+        key = HoursLedgerEntry.machine_id if group_by == "MACHINE" else HoursLedgerEntry.customer_id
+        units = dict(self._s.execute(select(Currency.code, Currency.minor_units)).tuples().all())
+        out: dict[Key, Decimal] = defaultdict(lambda: ZERO)
+        rows = self._s.execute(
+            select(key, HoursPurchase.currency, HoursLedgerEntry.hours, HoursPurchase.effective_rate)
+            .join(HoursPurchase, HoursPurchase.id == HoursLedgerEntry.purchase_id)
+            .where(
+                HoursLedgerEntry.entry_type == LedgerEntryType.EXPIRED,
+                HoursLedgerEntry.occurred_at >= start,
+                HoursLedgerEntry.occurred_at < end,
+            )
+        ).tuples()
+        for k, currency, hours, rate in rows:
+            out[(k, currency)] += quantize(hours * rate, int(units.get(currency, 2)))
+        return out
 
     def _revenue(self, group_by: GroupBy, start: datetime, end: datetime) -> dict[Key, Decimal]:
         key = MachineReport.machine_id if group_by == "MACHINE" else HoursLedgerEntry.customer_id
@@ -110,10 +131,13 @@ class ProfitabilityService:
         tz = tenant_settings(self._s, self._tid).timezone
         start, end = local_bounds(tz, first, last)
         revenue, costs = self._revenue(group_by, start, end), self._costs(group_by, start, end)
-        labels = self._labels(group_by, {k for k, _ in (*revenue, *costs) if k is not None})
+        expired = self._expired(group_by, start, end)
+        labels = self._labels(group_by, {k for k, _ in (*revenue, *expired, *costs) if k is not None})
         rows = []
-        for key in sorted({*revenue, *costs}, key=lambda k: (k[1], k[0] is None, labels.get(k[0], "") if k[0] else "")):
-            earned = revenue.get(key, ZERO)
+        keys = {*revenue, *expired, *costs}
+        for key in sorted(keys, key=lambda k: (k[1], k[0] is None, labels.get(k[0], "") if k[0] else "")):
+            lapsed = expired.get(key, ZERO)
+            earned = revenue.get(key, ZERO) + lapsed
             cats = dict(costs.get(key, {}))
             fuel = cats.get("FUEL", ZERO)
             expense = sum((v for c, v in cats.items() if c != "FUEL"), ZERO)
@@ -123,6 +147,7 @@ class ProfitabilityService:
                     label=labels.get(key[0], "") if key[0] else "Unattributed",
                     currency=key[1],
                     revenue=earned,
+                    expired_revenue=lapsed,
                     net_revenue=earned,
                     expense_cost=expense,
                     fuel_cost=fuel,

@@ -26,8 +26,6 @@ struct MoneyView: View {
         let base = summary?.baseCurrency ?? model.baseCurrency
         let line = summary?.lines.first { $0.currency == base } ?? summary?.lines.first
         let sales = FieldActivity.salesByMethod(model.myOperations, since: since)
-        // Collected: my sales and credit-invoice payments of the period, credit left out.
-        let collected = sales.total - sales.credit
         let handovers = model.inbox.handovers.filter { $0.at >= since && $0.status != .rejected }
         let handed = sum(handovers.map(\.amount))
         let expenses = model.inbox.expenses.filter { $0.at >= since && $0.status != .rejected }
@@ -47,8 +45,11 @@ struct MoneyView: View {
                         } else {
                             Text(S.noCash).font(.system(size: 17, weight: .bold)).accessibilityIdentifier("money.inHand")
                         }
-                        Text(T.moneyCashLine(collected: F.grouped(collected), handed: F.grouped(handed), expenses: F.grouped(spent)))
-                            .font(.system(size: 13)).padding(.top, 2)
+                        let earlier = T.moneyEarlier(inHand: line?.estimatedInHand ?? 0, cash: sales.cash, handed: handed, expenses: spent)
+                        Text(T.moneyEarlierLine(F.grouped(earlier)))
+                            .font(.system(size: 13)).padding(.top, 2).accessibilityIdentifier("money.earlier")
+                        Text(T.moneyCashLine(period: period, cash: F.grouped(sales.cash), handed: F.grouped(handed), expenses: F.grouped(spent)))
+                            .font(.system(size: 13)).accessibilityIdentifier("money.period")
                     }
                     .foregroundStyle(Shell.onAccent)
                     .padding(18).frame(maxWidth: .infinity, alignment: .leading)
@@ -190,9 +191,6 @@ struct InvoicePaymentFormView: View {
                         .accessibilityIdentifier("pay.amount")
                     if method != "CASH" {
                         TextField(T.saleReference, text: $reference)
-                        if reference.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                            Text(FieldAccountabilityTexts.hoursReferenceLine).font(.footnote).foregroundStyle(.red)
-                        }
                     }
                     DatePicker(FieldAccountabilityTexts.hoursReceived, selection: $receivedAt, in: ...Date())
                 } footer: { Text(T.payFooter) }

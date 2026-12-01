@@ -63,6 +63,9 @@ data class CashHandoverPayload(
     /** CASH_DETAILS_V2 only (null = not sent): why part of the balance is not remitted. */
     @SerialName("partial_reason") val partialReason: String? = null,
     @SerialName("partial_reason_id") val partialReasonId: String? = null,
+    /** One part of a split handover: every part carries the same id and the whole split's total (null = not split). */
+    @SerialName("split_id") val splitId: String? = null,
+    @SerialName("split_total") val splitTotal: DecimalAmount? = null,
 )
 
 @Serializable

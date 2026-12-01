@@ -104,6 +104,18 @@ public enum InboxTexts {
 
     public static func litres(_ value: String) -> String { plain(value) + " L" }
 
+    /// A handover that is one part of a split handover: "Part of a split handover · total 150,000 TZS".
+    public static func splitPart(total: String, currency: String?) -> String {
+        "Part of a split handover · total " + money(total, currency)
+    }
+
+    /// The handover list row's detail: number, reference, note, and the split line when it is a part.
+    public static func handoverDetail(_ c: CashItem) -> String? {
+        let parts = [c.number, c.reference, c.note, c.splitTotal.map { splitPart(total: $0, currency: c.currency) }]
+        let line = parts.compactMap { $0 }.joined(separator: " · ")
+        return line.isEmpty ? nil : line
+    }
+
     public static func hours(_ value: Decimal) -> String {
         var copy = value
         return NSDecimalString(&copy, Locale(identifier: "en_US_POSIX")) + " h"

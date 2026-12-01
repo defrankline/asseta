@@ -287,14 +287,20 @@ class CashCustodyService:
         balance = self._balance(staff.id, currency)
         shortfall = None
         if eff.policy.remit_full_balance:
+            # A split handover is checked as a whole, once: parts already recorded are in the balance (claimed or
+            # verified); the rest of the split, this part included, is what is still being handed over.
+            earlier = self._split_parts(body.split_id)
+            recorded = sum((p.amount for p in earlier), ZERO)
+            still = body.amount if body.split_total is None else body.split_total - recorded
             gap = (
                 balance.outstanding
                 - balance.claimed_unverified_handovers
                 - balance.in_transit_out
-                - body.amount
+                - max(still, body.amount)
                 - balance.approved_retention
             )
-            shortfall = gap if gap > 0 else None
+            flagged = any(p.partial_shortfall is not None for p in earlier)
+            shortfall = gap if gap > 0 and not flagged else None
         reason_id = self._partial_reason(body, shortfall)
         row = CashHandover(
             id=uuid.uuid4(),
@@ -315,6 +321,8 @@ class CashCustodyService:
             method=method,
             deposit_account_id=account.id if account is not None else None,
             remittance_number=reference(self._s, self._tid, REMITTANCE, self._now),
+            split_id=body.split_id,
+            split_total=body.split_total,
         )
         insert(self._s, row, "DUPLICATE_HANDOVER", "Handover already recorded")
         if shortfall is not None:
@@ -339,6 +347,8 @@ class CashCustodyService:
                 "deposit_account_id": str(account.id) if account is not None else None,
                 "reference": row.reference,
                 "evidence_attachment_ids": [str(a) for a in dict.fromkeys(body.evidence_attachment_ids)],
+                "split_id": str(body.split_id) if body.split_id is not None else None,
+                "split_total": str(body.split_total) if body.split_total is not None else None,
             },
             policy_version=eff.version_stamp[:64],
         )
@@ -361,6 +371,18 @@ class CashCustodyService:
                 tenant_id=self._tid,
             )
         return CashHandoverDto.model_validate(row)
+
+    def _split_parts(self, split_id: uuid.UUID | None) -> list[CashHandover]:
+        """Parts of the same split handover recorded before this one (rejected parts no longer count)."""
+        if split_id is None:
+            return []
+        return list(
+            self._s.execute(
+                select(CashHandover).where(
+                    CashHandover.split_id == split_id, CashHandover.status != SettlementStatus.REJECTED
+                )
+            ).scalars()
+        )
 
     def _partial_reason(self, body: CashHandoverIn, shortfall: Decimal | None) -> uuid.UUID | None:
         """Under the full-remittance policy a remittance that leaves cash behind needs a reason (guideline 3.3 #9);
@@ -480,13 +502,11 @@ class CashCustodyService:
             raise BusinessRuleViolation(
                 "Name the company deposit account this remittance was paid into", code="REMITTANCE_ACCOUNT_REQUIRED"
             )
+        # No transaction reference is asked for (the slip photo is the evidence); a bank or mobile-money remittance
+        # needs the photo of its deposit slip or confirmation when the company requires it. Cash to the office is
+        # counted by the office, so it needs none.
         non_cash = method in (RemittanceMethod.BANK_DEPOSIT, RemittanceMethod.MOBILE_MONEY)
-        if policy.remittance_reference_required and non_cash and not body.reference:
-            raise BusinessRuleViolation(
-                "A bank or mobile-money remittance needs its transaction reference",
-                code="REMITTANCE_REFERENCE_REQUIRED",
-            )
-        if policy.remittance_evidence_required and not body.evidence_attachment_ids:
+        if policy.remittance_evidence_required and non_cash and not body.evidence_attachment_ids:
             raise BusinessRuleViolation(
                 "Attach a photo of the deposit slip or payment confirmation", code="REMITTANCE_EVIDENCE_REQUIRED"
             )
@@ -918,6 +938,34 @@ class CashCustodyService:
             approved_retention=self.approved_retention(staff_id, currency),
             as_of=self._now,
         )
+
+    def field_cash_at(self, end: datetime) -> dict[str, tuple[Decimal, Decimal]]:
+        """Cash with field staff just before `end`, per currency, over every custodian: (still held, handed over and
+        awaiting the office's check). Held = custody outstanding less handovers claimed but not yet verified."""
+        staff_ids = {
+            *self._s.execute(select(SupervisorCashCustody.staff_member_id)).scalars(),
+            *self._s.execute(
+                select(CustomerPayment.received_by_staff_id).where(CustomerPayment.received_by_staff_id.is_not(None))
+            ).scalars(),
+            *self._s.execute(select(CashHandover.staff_member_id)).scalars(),
+            *self._s.execute(
+                select(Expense.custodian_staff_id).where(Expense.custodian_staff_id.is_not(None))
+            ).scalars(),
+            *self._s.execute(select(CashTransfer.from_staff_id)).scalars(),
+            *self._s.execute(select(CashTransfer.to_staff_id)).scalars(),
+            *self._s.execute(select(CustodyAdjustment.staff_member_id)).scalars(),
+        }
+        out: dict[str, tuple[Decimal, Decimal]] = {}
+        for staff_id in staff_ids:
+            for currency in self._currencies(staff_id):
+                totals: dict[str, Decimal] = defaultdict(Decimal)
+                for m in self._movements(staff_id, currency, end):
+                    totals[m.figure] += m.amount
+                outstanding = sum((sign * totals[fig] for fig, sign in SIGN.items()), ZERO)
+                claimed = totals[F.CLAIMED_UNVERIFIED_HANDOVERS]
+                held, awaiting = out.get(currency, (ZERO, ZERO))
+                out[currency] = (held + outstanding - claimed, awaiting + claimed)
+        return out
 
     def balances(self, staff_id: uuid.UUID | None) -> list[CashCustodyBalanceDto]:
         """Current custody per currency (for the custodian's device and dashboards)."""

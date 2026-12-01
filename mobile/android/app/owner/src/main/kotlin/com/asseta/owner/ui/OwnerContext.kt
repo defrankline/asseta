@@ -91,8 +91,11 @@ data class OwnerFeatures(val permissions: Set<String>, val disabled: Set<String>
     /** Money: sales by method and credit invoices (hours on), cash with supervisors (finance). */
     val money get() = finance || customerHours
 
-    /** Reports: machine hours (machine reports), hours sold (hours), money (finance). */
-    val reports get() = machineReports || customerHours || finance
+    /** Reports: machine hours (machine reports), hours sold (hours), money (finance), revenue. */
+    val reports get() = machineReports || customerHours || finance || revenue
+
+    /** Revenue (sold, earned, still owed): tenant.finance.report with customer hours in use. */
+    val revenue get() = "tenant.finance.report" in permissions && TenantAccess.CUSTOMER_HOURS !in disabled
     val cases get() = "tenant.case.read" in permissions && TenantAccess.INVESTIGATIONS !in disabled
 
     /** Live tracking is in use (TRACKING not switched off): trackers, alerts, geofences and connectivity figures. */
@@ -182,6 +185,7 @@ data class OwnerFeatures(val permissions: Set<String>, val disabled: Set<String>
         OwnerDestination.Machines -> if (machines) d else OwnerDestination.Home
         OwnerDestination.Money -> if (money) d else OwnerDestination.Home
         OwnerDestination.Reports, OwnerDestination.HoursByReason -> if (reports) d else OwnerDestination.Home
+        OwnerDestination.Revenue -> if (revenue) d else OwnerDestination.Home
         OwnerDestination.Dashboard -> if (overview) d else OwnerDestination.Home
         is OwnerDestination.MachineReport -> if (machineReports) d else OwnerDestination.Notifications()
         is OwnerDestination.RecordPayment -> if (recordInvoicePayments) d else OwnerDestination.Money

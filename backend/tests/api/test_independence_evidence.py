@@ -188,7 +188,7 @@ def test_partial_remittance_reason_approval_and_evidence_status_scenarios_9_and_
     mgr, acct = f.manager, f.accountant
     operator = _staff(f, "Operator Partial")
     _collect(mgr, f, operator, "100000")
-    cash_policy(f, remit_full_balance=True)
+    cash_policy(f, remit_full_balance=True, remittance_evidence_required=False)
     short = {
         "staff_member_id": operator,
         "amount": "60000",

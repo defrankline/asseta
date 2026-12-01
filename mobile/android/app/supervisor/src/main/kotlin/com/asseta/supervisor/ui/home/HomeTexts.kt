@@ -32,7 +32,16 @@ object HomeTexts {
 
     // Money (design Money)
     const val CASH_IN_HAND_CAPS = "Cash in hand"
-    fun cashFormula(collected: String, handedOver: String, expenses: String) = "Collected $collected − handed over $handedOver − expenses $expenses"
+    /**
+     * Two lines under cash in hand that add up on screen: what came from earlier days (cash in hand minus the period's
+     * net, never below 0), then the period's cash collected, handed over and expenses.
+     */
+    fun cashFormula(period: Period, inHand: BigDecimal, cash: BigDecimal, handedOver: BigDecimal, expenses: BigDecimal): String {
+        val name = when (period) { Period.TODAY -> "Today"; Period.WEEK -> "This week"; Period.MONTH -> "This month" }
+        val earlier = (inHand - (cash - handedOver - expenses)).max(BigDecimal.ZERO)
+        return "From earlier days ${ShellModel.grouped(earlier)}\n" +
+            "$name: cash collected ${ShellModel.grouped(cash)} − handed over ${ShellModel.grouped(handedOver)} − expenses ${ShellModel.grouped(expenses)}"
+    }
     const val COLLECTIONS_BY_METHOD = "Collections by method"
     const val CASH = "Cash"
     const val BANK = "Bank"

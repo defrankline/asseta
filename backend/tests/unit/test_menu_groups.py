@@ -75,6 +75,7 @@ def test_finance_only_role_sees_only_finance_and_its_administration_items() -> N
         ("tenant.finance", "Expenses & fuel"),
         ("tenant.finance", "Expense approvals"),
         ("tenant.finance", "Profitability"),
+        ("tenant.finance", "Revenue"),
         ("tenant.admin", "Notifications"),
     ]
     assert menus_for(_rows(), "TENANT", frozenset()) == ([], [])

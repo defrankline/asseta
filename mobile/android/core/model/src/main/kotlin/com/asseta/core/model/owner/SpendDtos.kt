@@ -88,6 +88,9 @@ data class CashHandoverDto(
     /** What the office counted differs from the claim by this much, still open; null or 0 = nothing open. */
     @SerialName("outstanding_difference") val outstandingDifference: DecimalAmount? = null,
     @SerialName("partial_approval") val partialApproval: PartialRemittanceApprovalDto? = null,
+    /** Part of a split handover: the id every part shares and the whole split's total (null = not split). */
+    @SerialName("split_id") val splitId: String? = null,
+    @SerialName("split_total") val splitTotal: DecimalAmount? = null,
 )
 
 /** `PartialRemittanceApprovalDto`: why a remittance left part of the balance with the custodian, decided by a second person. */

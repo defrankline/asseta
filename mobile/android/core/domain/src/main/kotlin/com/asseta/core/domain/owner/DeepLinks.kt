@@ -26,6 +26,9 @@ sealed interface OwnerDestination {
     /** Non-productive hours by reason for the period the Reports screen shows. */
     data object HoursByReason : OwnerDestination
 
+    /** Revenue: sold, earned, collected and still owed per currency, by customer and by machine (read only). */
+    data object Revenue : OwnerDestination
+
     /** One machine report, with approve / reject while it waits (MACHINE_REPORT_SUBMITTED). */
     data class MachineReport(val reportId: String) : OwnerDestination
 

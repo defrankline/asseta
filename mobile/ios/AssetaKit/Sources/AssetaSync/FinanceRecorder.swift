@@ -88,7 +88,8 @@ extension FieldRecorder {
                                    depositAccountID: UUID? = nil,
                                    requirements: RemittanceRequirements = RemittanceRequirements(),
                                    evidence: [StoredEvidence] = [], partialReason: String? = nil, partialReasonID: UUID? = nil,
-                                   partialReasonRequired: Bool = false, clientID: UUID = UUID()) throws -> ClientOperation {
+                                   partialReasonRequired: Bool = false, clientID: UUID = UUID(),
+                                   splitID: UUID? = nil, splitTotal: Decimal? = nil) throws -> ClientOperation {
         let amount = try FinanceRules.amount(amountText)
         let code = try FinanceRules.currency(currency)
         let partial = FinanceRules.clean(partialReason, max: 1000)
@@ -104,7 +105,7 @@ extension FieldRecorder {
             }
             let account = try depositAccountID.flatMap { try RemittanceRules.depositAccount($0, store: store, tenantID: tenantID) }
             let problems = RemittanceRules.check(requirements, method: method, accountID: depositAccountID, account: account,
-                                                 currency: code, reference: reference ?? "", photoCount: evidence.count)
+                                                 currency: code, photoCount: evidence.count)
             if let problem = problems.first { throw FieldRecorderError.invalid(problem) }
         } else if depositAccountID != nil || !evidence.isEmpty {
             throw FieldRecorderError.notAllowed(FieldAccountabilityTexts.serverTooOld)
@@ -119,9 +120,44 @@ extension FieldRecorder {
                 reference: FinanceRules.clean(reference, max: 120), note: FinanceRules.clean(note, max: 1000),
                 staffMemberID: custodianID, method: method, depositAccountID: depositAccountID,
                 // With details the key is always sent (empty, filled as each photo upload completes), as Android.
-                evidenceUploadIDs: method == nil ? nil : [], partialReason: partial, partialReasonID: partial == nil ? nil : partialReasonID)
+                evidenceUploadIDs: method == nil ? nil : [], partialReason: partial, partialReasonID: partial == nil ? nil : partialReasonID,
+                splitID: splitID, splitTotal: splitID == nil ? nil : splitTotal)
             return try enqueue(.cashHandover, entityType: "cash_handover", entityID: clientID, payload: payload,
                                dependsOn: [], attachments: locals.map { ($0, .evidenceUploads) }, createdAt: handedAt)
+        }
+    }
+
+    /// A handover split into parts (2 or more), each with its own method, account, slip photos and amount. Every
+    /// part is queued as its own `CASH_HANDOVER` (own client id) carrying the same new `split_id` and `split_total` (the
+    /// sum of the parts); the server checks the whole split once. The partial-remittance reason is worked out on the
+    /// total by the form and sent on every part. All parts are checked before any is queued; all or none are saved.
+    @discardableResult
+    public func recordSplitHandover(_ parts: [SplitHandoverPart], currency: String, note: String?, custodianID: UUID? = nil,
+                                    handedAt: Date, requirements: RemittanceRequirements = RemittanceRequirements(),
+                                    partialReason: String? = nil, partialReasonID: UUID? = nil,
+                                    partialReasonRequired: Bool = false, splitID: UUID = UUID()) throws -> [ClientOperation] {
+        guard parts.count >= SplitHandover.minParts else { throw FieldRecorderError.invalid(FieldAccountabilityTexts.splitErrParts) }
+        guard serverCapabilities()?.contains(SyncCapability.remittanceDetails) == true else {
+            throw FieldRecorderError.notAllowed(FieldAccountabilityTexts.serverTooOld)
+        }
+        let code = try FinanceRules.currency(currency)
+        var total = Decimal(0)
+        for part in parts {
+            total += try FinanceRules.amount(part.amountText)
+            let account = try part.accountID.flatMap { try RemittanceRules.depositAccount($0, store: store, tenantID: tenantID) }
+            let problems = RemittanceRules.check(requirements, method: part.method, accountID: part.accountID, account: account,
+                                                 currency: code, photoCount: part.evidence.count)
+            if let problem = problems.first { throw FieldRecorderError.invalid(problem) }
+        }
+        return try store.database.transaction {
+            try parts.map { part in
+                try recordCashHandover(amountText: part.amountText, currency: code, reference: nil, note: note,
+                                       custodianID: custodianID, handedAt: handedAt, method: part.method,
+                                       depositAccountID: part.accountID, requirements: requirements, evidence: part.evidence,
+                                       partialReason: partialReason, partialReasonID: partialReasonID,
+                                       partialReasonRequired: partialReasonRequired, clientID: part.clientID,
+                                       splitID: splitID, splitTotal: total)
+            }
         }
     }
 

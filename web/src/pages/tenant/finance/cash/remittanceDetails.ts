@@ -23,8 +23,8 @@ export function useRemittanceRequirements(): RemittanceRequirements {
 export function requirementLines(req: RemittanceRequirements): string[] {
   const lines: string[] = [];
   if (req.account) lines.push('the company account the money was paid into');
-  if (req.reference) lines.push('the transaction reference for bank and mobile-money remittances');
-  if (req.evidence) lines.push('a photo of the deposit slip or payment confirmation');
+  if (req.evidence)
+    lines.push('a photo of the deposit slip or confirmation for bank and mobile-money handovers');
   return lines;
 }
 

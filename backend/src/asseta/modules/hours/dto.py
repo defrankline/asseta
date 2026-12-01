@@ -255,7 +255,7 @@ class PurchasePaymentIn(BaseModel):
 
     amount: PositiveAmount | None = Field(default=None, description="Defaults to the purchase amount")
     method: SalePaymentMethod
-    reference: Ref | None = Field(default=None, description="Required for BANK and MOBILE_MONEY")
+    reference: Ref | None = Field(default=None, description="Bank or mobile-money transaction reference (optional)")
     received_at: datetime | None = Field(default=None, description="Required for every method except CREDIT")
     staff_member_id: uuid.UUID | None = Field(
         default=None, description="Cash custodian (defaults to the caller's staff record for CASH)"
@@ -265,8 +265,6 @@ class PurchasePaymentIn(BaseModel):
 
     @model_validator(mode="after")
     def _reference(self) -> "PurchasePaymentIn":
-        if self.method in (SalePaymentMethod.BANK, SalePaymentMethod.MOBILE_MONEY) and not self.reference:
-            raise ValueError("reference is required for BANK and MOBILE_MONEY payments")
         if self.method is not SalePaymentMethod.CREDIT and self.received_at is None:
             raise ValueError("received_at is required for money received")
         return self
@@ -797,19 +795,13 @@ class CreditInvoicePaymentIn(BaseModel):
     client_id: uuid.UUID | None = Field(default=None, description="Device/client id (offline idempotency)")
     amount: PositiveAmount = Field(description="At most the invoice balance")
     method: InvoicePaymentMethod
-    reference: Ref | None = Field(default=None, description="Required for BANK and MOBILE_MONEY")
+    reference: Ref | None = Field(default=None, description="Bank or mobile-money transaction reference (optional)")
     received_at: datetime
     staff_member_id: uuid.UUID | None = Field(
         default=None, description="Cash custodian (defaults to the caller's staff record for CASH)"
     )
     note: Note | None = None
     evidence_attachment_ids: list[uuid.UUID] = Field(default_factory=list, max_length=10)
-
-    @model_validator(mode="after")
-    def _reference(self) -> "CreditInvoicePaymentIn":
-        if self.method != "CASH" and not self.reference:
-            raise ValueError("reference is required for BANK and MOBILE_MONEY payments")
-        return self
 
 
 class CustomerHoursSummaryDto(BaseModel):

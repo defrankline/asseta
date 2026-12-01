@@ -377,6 +377,12 @@ fun OwnerRoutes(
             val employee = OwnerDestination.EmployeeAccountability(route.staffId, route.name, from.toString(), to.toString()).takeIf { features.employeeAccountability }
             com.asseta.owner.ui.accountability.ScorecardPersonScreen(vm, features, employee, open)
         }
+        OwnerDestination.Revenue -> {
+            val vm: com.asseta.owner.ui.reports.RevenueViewModel = viewModel(key = "revenue-$t") {
+                com.asseta.owner.ui.reports.RevenueViewModel(data, graph.refreshTriggers(*HOURS_ENTITIES, "cash_handover"))
+            }
+            com.asseta.owner.ui.reports.RevenueScreen(vm)
+        }
         OwnerDestination.IdleMachines -> {
             val vm: com.asseta.owner.ui.accountability.IdleMachinesViewModel = viewModel(key = "idle-$t") {
                 com.asseta.owner.ui.accountability.IdleMachinesViewModel(data, graph.refreshTriggers("machine_report", "machine"))

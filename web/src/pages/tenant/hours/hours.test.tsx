@@ -296,13 +296,13 @@ describe('purchaseSchema payments', () => {
     ).resolves.toBeTruthy();
   });
 
-  it('requires a reference for bank and mobile money', async () => {
+  it('takes bank and mobile money without a reference (optional)', async () => {
     await expect(
-      purchaseSchema.validate({
+      purchaseSchema.validateAt('payments[0].reference', {
         ...base,
         payments: [emptyPaymentLine('MOBILE_MONEY', '1000', at)],
       }),
-    ).rejects.toThrow(/Reference is required/);
+    ).resolves.toBe('');
   });
 
   it('reads field_noncash_payments, off by default', () => {

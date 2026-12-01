@@ -24,8 +24,11 @@ export const PAYMENT_FIELDS = ['customer_id', 'method', 'amount', 'currency', 'r
 export const RECEIPT_FIELDS = ['received_at', 'received_by_staff_id', 'note'] as const;
 export const PURCHASE_FIELDS = ['purchase_id'] as const;
 
-/** Methods whose reference (bank / mobile money transaction id) is mandatory. */
-export const REFERENCE_REQUIRED: ReadonlySet<HirePaymentMethod> = new Set(['BANK', 'MOBILE_MONEY']);
+/** Methods that carry a transaction reference (optional: the office checks the payment). */
+export const HAS_TRANSACTION_REFERENCE: ReadonlySet<HirePaymentMethod> = new Set([
+  'BANK',
+  'MOBILE_MONEY',
+]);
 
 export function emptyPaymentValues(
   now: string,
@@ -49,10 +52,7 @@ export const paymentFormSchema: ObjectSchema<PaymentFormValues> = object({
   method: mixed<HirePaymentMethod>().oneOf(PAYMENT_METHODS).required(),
   amount: positiveDecimalField('Amount'),
   currency: string().ensure(),
-  reference: optionalText('Reference', 120).when('method', {
-    is: (m: HirePaymentMethod) => REFERENCE_REQUIRED.has(m),
-    then: (s) => s.required('A reference is required for bank and mobile money payments'),
-  }),
+  reference: optionalText('Reference', 120),
   received_at: requiredInstant('Received at'),
   received_by_staff_id: string().ensure(),
   note: optionalText('Note', 1000),

@@ -65,6 +65,7 @@ import {
   ManagedServicePage,
   PoliciesPage,
   ProfitabilityPage,
+  RevenuePage,
   StaffDetailPage,
   StaffPage,
   TelemetryCatalogPage,
@@ -359,6 +360,13 @@ export function AppRoutes() {
         <Route
           path={ROUTES.tenantProfitability}
           element={guard(PERMISSIONS.tenantFinanceReport, <ProfitabilityPage />)}
+        />
+        <Route
+          path={ROUTES.tenantRevenue}
+          element={capabilityOn(
+            CAPABILITY.customerHours,
+            guard(PERMISSIONS.tenantFinanceReport, <RevenuePage />),
+          )}
         />
         <Route
           path={ROUTES.tenantExceptions}

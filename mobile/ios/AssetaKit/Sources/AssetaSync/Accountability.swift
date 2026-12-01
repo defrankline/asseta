@@ -84,9 +84,11 @@ public struct FieldAccess: Sendable, Equatable {
     /// or while the policy is unknown.
     public var remittanceRequirements: RemittanceRequirements {
         guard remittanceDetails, cashCustodyOn, let cash else { return RemittanceRequirements() }
-        return RemittanceRequirements(account: depositAccountsOn && cash.remittanceAccountRequired, reference: cash.remittanceReferenceRequired,
+        return RemittanceRequirements(account: depositAccountsOn && cash.remittanceAccountRequired,
                                       evidence: cash.remittanceEvidenceRequired)
     }
+    /// The method the hand-over form starts at: the tenant's `default_remittance_method`, else bank deposit.
+    public var defaultRemittanceMethod: RemittanceMethod { cash?.defaultRemittanceMethod ?? .bankDeposit }
     /// DEC-032 Phase 3: collection link, partial-remittance reason and transfer evidence (server CASH_DETAILS_V2).
     public var cashDetails: Bool { supports(SyncCapability.cashDetailsV2) }
     /// Collections offer "Pays for" (a purchase, or an offline purchase's client id).
@@ -249,7 +251,6 @@ public enum AccountabilityRules {
             }
             if line.method != "CASH" {
                 if !noncashAllowed { add(FieldAccountabilityTexts.hoursErrNoncashOff) }
-                if reference == nil { add(FieldAccountabilityTexts.hoursErrReference) }
             }
             return amount.map { PaymentPart(method: line.method, amount: $0, reference: line.method == "CASH" ? nil : reference) }
         }
@@ -262,11 +263,6 @@ public enum AccountabilityRules {
         guard m.isEmpty, let hours else { return .failure(Problems(messages: m)) }
         return .success(HoursSaleValues(hours: hours, payments: parts, walkInName: name,
                                         walkInPhone: phone, note: trimmed(d.note, max: maxNote)))
-    }
-
-    /// True when a bank or mobile-money line has no reference yet (shown under that line's Reference field).
-    public static func referenceMissing(_ line: PaymentLine) -> Bool {
-        line.method != "CASH" && line.method != "CREDIT" && line.reference.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     /// Every rule of ``hoursSale(_:walkInAllowed:noncashAllowed:price:)`` that keeps Save off, as one plain line
@@ -303,8 +299,6 @@ public enum AccountabilityRules {
         } else if credit.count > 1 {
             todo.append(MachineReportTexts.saleTodoOneCredit)
         }
-        let noReference = numbers(referenceMissing)
-        if !noReference.isEmpty { todo.append(T.hoursTodoReference(noReference)) }
         if let quote = price.quote, HoursPayments.paid(d.payments) > quote.amount {
             todo.append(T.hoursTodoLower(HoursPricing.money(quote.amount, currency: quote.currency, minorUnits: quote.minorUnits)))
         }

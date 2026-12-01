@@ -209,8 +209,10 @@ class OwnerBusinessScreensTest {
         assertEquals(PaymentTexts.AMOUNT_NEEDED, PaymentRules.problem(PaymentDraft(invoiceId = ID1, amount = "12.345"), i))
         assertEquals(PaymentTexts.overBalance(BigDecimal("2000000")), PaymentRules.problem(PaymentDraft(invoiceId = ID1, amount = "2000001"), i))
         assertNull(PaymentRules.problem(PaymentDraft(invoiceId = ID1, amount = "2,000,000"), i))
-        assertEquals(PaymentTexts.REFERENCE_NEEDED, PaymentRules.problem(PaymentDraft(invoiceId = ID1, amount = "170000", method = PayMethod.BANK), i))
-        assertEquals(PaymentTexts.REFERENCE_NEEDED, PaymentRules.problem(PaymentDraft(invoiceId = ID1, amount = "170000", method = PayMethod.MOBILE_MONEY, reference = " "), i))
+        // The reference is optional for bank and mobile money.
+        assertNull(PaymentRules.problem(PaymentDraft(invoiceId = ID1, amount = "170000", method = PayMethod.BANK), i))
+        assertNull(PaymentRules.problem(PaymentDraft(invoiceId = ID1, amount = "170000", method = PayMethod.MOBILE_MONEY, reference = " "), i))
+        assertEquals("Reference (optional)", PaymentTexts.REFERENCE)
         assertNull(PaymentRules.problem(PaymentDraft(invoiceId = ID1, amount = "170000", method = PayMethod.MOBILE_MONEY, reference = "QK12AB34"), i))
         // Open invoices only: balance left, not paid or cancelled; overdue first.
         val open = PaymentRules.open(listOf(inv(invoice(id = "p", status = "PAID", balance = "0")), inv(invoice(id = "c", status = "CANCELLED")), inv(), inv(invoice(id = "late", overdue = true))))

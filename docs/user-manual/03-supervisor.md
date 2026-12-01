@@ -42,7 +42,7 @@ If your company has switched these controls on, you can also:
 - **Transfer cash to a colleague**, and **acknowledge** cash transfers and floats you receive.
 - **Ask to keep cash** instead of remitting all of it.
 - Take **daily readings** outside jobs, **propose a meter baseline**, and **propose a correction** of a wrong reading.
-- Say **how a handover was paid** (cash to the office, bank deposit or mobile money), **which company account** it went into, its **transaction reference** and **photos of the deposit slip**.
+- Say **how a handover was paid** (bank deposit by default, cash to the office or mobile money), **which company account** it went into and **photos of the deposit slip**. Split one handover into parts paid different ways.
 - See prepaid hours **in use by running jobs** when you request an hours transfer.
 - **Explain non-revenue time**, such as moving the machine to site, so it can be approved as not customer work (only if your company gives your role this permission).
 - **Check in at the site** by GPS at the times your company sets while you run a job, and see all your own check-ins.
@@ -361,15 +361,15 @@ Once it has synced, the money record shows its **Collection number** (COL-…). 
 
 1. **Money** tab → **+** → **Hand over cash**.
 2. The form shows **Your cash** (an estimate per currency).
-3. Enter **Amount handed over**, **Currency**, **Reference (deposit slip, receipt no.)**, **Handed over** (time) and a **Note** (for example, who received it).
+3. Enter **Amount handed over**, **Currency**, **Handed over** (time) and a **Note** (for example, who received it). No transaction reference is asked for: the photo of the slip is the evidence.
 4. If your company records remittance details, the form also asks:
-   - **How was it handed over?**: **Cash to the office**, **Bank deposit** or **Mobile money**.
+   - **How was it handed over?**: **Bank deposit** (selected at the start; your company can choose another starting method), **Cash to the office** or **Mobile money**.
    - **Paid into**: the company account the money went into. Only your company's active accounts for that currency and method are listed. "Your company's accounts for this currency appear here after a sync." Choosing an account also sets the method.
-   - **Transaction reference**: the reference from the deposit slip or the payment message. Cash to the office never needs one.
-   - **Deposit slip or payment confirmation**: tap **Photograph the slip**, and **Add another photo** if needed (up to 10). "Stored encrypted on this phone and uploaded before the handover is sent."
+   - **Deposit slip or payment confirmation**: tap **Photograph the slip**, and **Add another photo** if needed (up to 10). "Stored encrypted on this phone and uploaded before the handover is sent." A bank deposit or mobile-money handover needs at least one photo (unless your company switched this off). Cash handed to the office never needs one: the office counts it.
 
    Fields your company requires lose the word "(optional)", and **Save** stays disabled until they are filled in, with a line such as "Photograph the deposit slip or payment confirmation."
-   If your company expects the **full balance** and you hand over less than **Your cash**, the section **Part of your cash stays with you** appears: "<balance> is your cash. Your company requires the full balance to be remitted, so say why part of it stays with you." Write **Why part of the cash stays (required)** (at least 3 characters) and choose a **Reason category (optional)** if your company has a list.
+   **Split into parts**: when the money went more than one way (for example 3,000,000 deposited at the bank and 500,000 handed to the office in cash), tap **Split into parts**. What you typed becomes part 1 and part 2 starts at the default method. Each part has its own amount, method, account and photos; **Add a part** adds more. The form shows **Total handed over** and what stays in hand, and a problem names its part, for example "Part 2: Photograph the deposit slip or payment confirmation." **Hand over in one part** goes back to a single handover. Each part is saved as its own handover with its own number (RMT-…) and is checked by the office on its own; your list shows "Part of a split handover · total …".
+   If your company expects the **full balance** and you hand over less than **Your cash** (for a split, the total of the parts), the section **Part of your cash stays with you** appears: "<balance> is your cash. Your company requires the full balance to be remitted, so say why part of it stays with you." Write **Why part of the cash stays (required)** (at least 3 characters) and choose a **Reason category (optional)** if your company has a list.
 5. Tap **Save**.
 
 The handover works offline. It is sent after its photos have uploaded; until then the Sync status screen shows "Waiting for its photos to upload".
@@ -414,7 +414,14 @@ Normally you hand over all the cash you hold. If you need to keep some (for exam
 
 #### Your cash figures
 
-The **Money** tab shows your cash per currency:
+At the top of the **Money** tab, **Cash in hand** is all the cash you hold now, from every day, not only the chosen period. The two lines under it add up to it:
+
+- **From earlier days**: cash you still hold from before the chosen period.
+- **Today** (or **This week**, **This month**): **cash collected** − **handed over** − **expenses** in that period.
+
+For example, 4,985,000 from earlier days plus 4,000,000 collected in cash today, with nothing handed over and no expenses, is 8,985,000 in hand. **Collections by method** below counts only the chosen period, and bank and mobile money never become cash in hand. Cash in hand goes down when the office verifies your handovers.
+
+**Cash records, transfers and more** shows your cash per currency:
 
 - **Synced balance**: what the office's books say you hold, as of the last sync.
 - **Handed over, awaiting verification**, and **Expenses awaiting approval**.
@@ -552,7 +559,7 @@ These buttons appear when your company sells prepaid hours. A customer buys hour
 1. **Money** tab → **+** → **Sell customer hours**.
 2. **Customer**: choose **Registered** and pick the **Customer**, or **Walk-in** and enter the **Customer name** and **Phone (optional)**. "The office gives a walk-in customer a code. A phone number helps find them again."
 3. **Hours**: choose the **Machine** and enter the **Hours**. "The price comes from your company's rate card and any approved discount." You never type a price. The total shows as you type, for example "Total: TZS 570,000 (6 h × 95,000/h)"; it works offline from the prices of your last sync.
-4. **Payment**: tap **Add payment** for each way the customer paid, for example 200,000 cash, 300,000 bank and 70,000 M-Pesa. For each line choose the method, enter the **Amount received** and, for bank and mobile money, the **Reference**, and add a photo of the slip or the M-Pesa message if you have one. A new line starts at what is still owed. Under the lines you see "Paid … of … · Balance …" and **Fully paid**, **Part paid** or **Not paid yet**; payments above the total cannot be saved. With no payment line the sale is **Not paid yet**: "The hours stay inactive until a payment is verified or credit is approved by the office." If you record for a colleague, choose them under **Cash held by**.
+4. **Payment**: tap **Add payment** for each way the customer paid, for example 200,000 cash, 300,000 bank and 70,000 M-Pesa. For each line choose the method, enter the **Amount received** and, if you have it, the **Reference (optional)** for bank and mobile money, and add a photo of the slip or the M-Pesa message if you have one. A new line starts at what is still owed. Under the lines you see "Paid … of … · Balance …" and **Fully paid**, **Part paid** or **Not paid yet**; payments above the total cannot be saved. With no payment line the sale is **Not paid yet**: "The hours stay inactive until a payment is verified or credit is approved by the office." If you record for a colleague, choose them under **Cash held by**.
    - Bank and mobile-money lines are offered only when your company allows field staff to record them; otherwise you see "Bank and mobile-money payments are recorded by the office."
    - "Hours become available only after someone else verifies this payment." The office checks each line on its own: the cash when you hand it over, the bank and M-Pesa lines against the statements. Hours unlock as each part is verified.
 6. Tap **Save**.
@@ -877,7 +884,7 @@ Lower on the page you see the job's details (rate, minimum hours, standby terms,
   - **Remit cash** (hand over cash). Afterwards you see: "Remittance recorded; it is awaiting confirmation until the office counts it."
   - With the accountability controls on, the page also shows the tabs **My remittances**, **Transfers**, **Floats** and **Keep cash requests**, and your custody card shows **Sent, not yet acknowledged (still held)**, **Incoming, not yet acknowledged**, **Floats awaiting acknowledgement** and **Approved to keep (retention)**. Every figure in **Today's reconciliation** can be clicked to see the transactions behind it.
   - If you may record for others, **Record cash collection** asks **Collected by (custodian)** and **Remit cash** asks **Handed over by (custodian)**. Leave them empty for your own cash.
-  - **Remit cash** also asks **How was it paid?** (**Cash handed to the office**, **Bank deposit** or **Mobile money**), the **Company account**, the **Transaction reference** ("From the deposit slip or the payment message.") and **Photo of the deposit slip or payment confirmation** (**Add photo**, up to 10). When your company requires some of these, the form says so: "Your organisation requires …". Your **My remittances** list shows **Paid by**, **Company account** and **Reference**.
+  - **Remit cash** also asks **How was it paid?** (**Bank deposit** to start with, **Cash handed to the office** or **Mobile money**), the **Company account** and **Photo of the deposit slip or payment confirmation** (**Add photo**, up to 10; needed for bank deposits and mobile money unless your company switched it off). No transaction reference is asked for. **Split into parts** records one handover paid more than one way, as on the phone. Your **My remittances** list shows **Paid by**, **Company account** and, for a split, "Part of a split handover".
   - If your company expects the full balance and the amount is short of it: "This leaves part of the balance with the custodian. Your company policy expects the full balance, so say why; someone else decides the reason." Fill in **Why part of the balance stays** (and **Reason (from the tenant's list)** if your company keeps one).
   - On **Transfers**, use **Record transfer** (**Received by (receiver)**, **Amount handed over**) and **Acknowledge / dispute** on a transfer sent to you (**Acknowledge (cash received)** with the **Amount actually received**, or **Dispute (not received)** with a note). Floats are acknowledged the same way on **Floats**.
   - On **Keep cash requests**, use **Request to keep cash** (**Amount to keep**, **Why the cash is kept**, **Valid until (optional)**, then **Send request**).

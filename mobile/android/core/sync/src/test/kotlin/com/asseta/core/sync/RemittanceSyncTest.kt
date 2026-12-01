@@ -107,16 +107,63 @@ class RemittanceSyncTest : SyncTestBase() {
         success(engine().sync(tenant))
         val strict = RemittanceRequirements(accountRequired = true, referenceRequired = true, evidenceRequired = true)
         val r = finance.cashHandover(handover(RemittanceDetails(RemittanceMethod.MOBILE_MONEY, null, emptyList(), strict)))
-        assertEquals(
-            listOf(RemittanceRules.ERR_ACCOUNT, RemittanceRules.ERR_REFERENCE, RemittanceRules.ERR_EVIDENCE),
-            (r as FinanceResult.Invalid).messages,
-        )
+        assertEquals(listOf(RemittanceRules.ERR_ACCOUNT, RemittanceRules.ERR_EVIDENCE), (r as FinanceResult.Invalid).messages)
+        // Under the evidence rule a bank deposit needs its slip photo; without the rule it may go without.
+        val photoRule = RemittanceRequirements(evidenceRequired = true)
+        val noPhoto = finance.cashHandover(handover(RemittanceDetails(RemittanceMethod.BANK_DEPOSIT, null, emptyList(), photoRule)))
+        assertEquals(listOf(RemittanceRules.ERR_EVIDENCE), (noPhoto as FinanceResult.Invalid).messages)
+        saved(finance.cashHandover(handover(RemittanceDetails(RemittanceMethod.BANK_DEPOSIT, null, emptyList(), RemittanceRequirements()))))
         // An account of another type than the method is refused on the phone (the server would answer REMITTANCE_ACCOUNT_MISMATCH).
-        val mismatch = finance.cashHandover(handover(RemittanceDetails(RemittanceMethod.MOBILE_MONEY, bankId, emptyList(), RemittanceRequirements())))
-        assertEquals(listOf(RemittanceRules.ERR_ACCOUNT_MISMATCH), (mismatch as FinanceResult.Invalid).messages)
-        // Cash to the office never needs a reference.
-        saved(finance.cashHandover(handover(RemittanceDetails(RemittanceMethod.CASH_TO_OFFICE, null, emptyList(), RemittanceRequirements(referenceRequired = true)))))
+        val mismatch = finance.cashHandover(handover(RemittanceDetails(RemittanceMethod.MOBILE_MONEY, bankId, emptyList(), photoRule)))
+        assertEquals(listOf(RemittanceRules.ERR_ACCOUNT_MISMATCH, RemittanceRules.ERR_EVIDENCE), (mismatch as FinanceResult.Invalid).messages)
+        // Cash to the office needs neither a reference nor a photo.
+        val cash = saved(finance.cashHandover(handover(RemittanceDetails(RemittanceMethod.CASH_TO_OFFICE, null, emptyList(),
+            RemittanceRequirements(referenceRequired = true, evidenceRequired = true)))))
+        assertNull(payload(cash.operationId)["reference"])
         Unit
+    }
+
+    @Test
+    fun splitHandoverQueuesEachPartWithTheSameSplitIdAndTotal() = runBlocking {
+        announce()
+        fake.capabilities = fake.capabilities.orEmpty() + SyncCapabilities.CASH_DETAILS_V2
+        success(engine().sync(tenant))
+        val splitId = UUID.randomUUID().toString()
+        fun part(amount: String, d: RemittanceDetails) = CashHandoverRequest(
+            tenant, UUID.randomUUID().toString(), amount, "TZS", "", "", clock.now, details = d,
+            partialReason = "Fuel for tomorrow", partialReasonRequired = true, splitId = splitId, splitTotal = java.math.BigDecimal("150000"),
+        )
+        val bank = part("100000", RemittanceDetails(RemittanceMethod.BANK_DEPOSIT, bankId, listOf(photo), RemittanceRequirements()))
+        val cash = part("50000", RemittanceDetails(RemittanceMethod.CASH_TO_OFFICE, null, emptyList(), RemittanceRequirements()))
+        val saved = saved(finance.cashHandoverSplit(listOf(bank, cash)))
+        assertEquals(bank.clientId, saved.clientId)
+        val ops = listOf(bank, cash).map { db.clientOperationDao().findByEntity(tenant, com.asseta.core.sync.data.FieldOps.CASH_HANDOVER, it.clientId)!! }
+        assertEquals(2, ops.map { it.id }.toSet().size)
+        val sent = ops.map { payload(it.id) }
+        assertEquals(listOf(splitId, splitId), sent.map { it["split_id"]!!.jsonPrimitive.content })
+        assertEquals(listOf("150000", "150000"), sent.map { it["split_total"]!!.jsonPrimitive.content })
+        assertEquals(listOf("100000", "50000"), sent.map { it["amount"]!!.jsonPrimitive.content })
+        assertEquals(listOf("BANK_DEPOSIT", "CASH_TO_OFFICE"), sent.map { it["method"]!!.jsonPrimitive.content })
+        assertEquals(listOf("Fuel for tomorrow", "Fuel for tomorrow"), sent.map { it["partial_reason"]!!.jsonPrimitive.content })
+        assertTrue(sent.all { it["reference"] == null })
+        assertEquals(1, db.clientOperationDao().attachmentsOf(ops[0].id).size)
+        // Saving the same split again does nothing.
+        assertEquals(FinanceResult.AlreadySaved, finance.cashHandoverSplit(listOf(bank, cash)))
+
+        // A bank part without its photo stops the whole split; nothing is queued.
+        val other = UUID.randomUUID().toString()
+        fun part2(amount: String, d: RemittanceDetails) = CashHandoverRequest(tenant, UUID.randomUUID().toString(), amount, "TZS", "", "", clock.now,
+            details = d, splitId = other, splitTotal = java.math.BigDecimal("3"))
+        val a = part2("1", RemittanceDetails(RemittanceMethod.CASH_TO_OFFICE, null, emptyList(), RemittanceRequirements()))
+        val b = part2("2", RemittanceDetails(RemittanceMethod.MOBILE_MONEY, null, emptyList(), RemittanceRequirements(evidenceRequired = true)))
+        val refused = finance.cashHandoverSplit(listOf(a, b)) as FinanceResult.Invalid
+        assertEquals(listOf("Part 2: ${RemittanceRules.ERR_EVIDENCE}"), refused.messages)
+        assertNull(db.clientOperationDao().findByEntity(tenant, com.asseta.core.sync.data.FieldOps.CASH_HANDOVER, a.clientId))
+        // One part alone is not a split.
+        assertTrue(finance.cashHandoverSplit(listOf(a)) is FinanceResult.Invalid)
+
+        success(engine().sync(tenant))
+        ops.forEach { assertEquals(ACKED, status(it.id)) }
     }
 
     @Test

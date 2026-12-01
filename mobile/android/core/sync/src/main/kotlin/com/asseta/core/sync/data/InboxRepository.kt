@@ -126,6 +126,8 @@ data class CashItem(
     val op: ClientOperationEntity?,
     /** The human number the server gave it (collection or remittance number); null until synced. */
     val number: String? = null,
+    /** A handover that is one part of a split handover: the whole split's total (null = not split). */
+    val splitTotal: String? = null,
 )
 
 /** Something that needs the supervisor's attention (Inbox "Needs attention"). */
@@ -288,6 +290,7 @@ class InboxRepository(
                 status = InboxStatusRules.combined(op?.status, s?.let { InboxStatusRules.settlement(it.status) }),
                 decisionNote = s?.decisionNote, verifiedAtMs = s?.verifiedAt?.let(::ms), op = op,
                 number = s?.remittanceNumber,
+                splitTotal = (s?.splitTotal ?: p?.splitTotal?.toPlainString())?.takeIf { s?.splitId != null || p?.splitId != null },
             )
         }
 

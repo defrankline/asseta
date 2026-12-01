@@ -45,13 +45,13 @@ struct OwnerRecordPaymentView: View {
                     }
                     SectionLabel(T.method).padding(.top, 4)
                     ShellSegments(OwnerPayMethod.allCases.map { ($0, $0.label) }, selection: $draft.method)
-                    if draft.method.needsReference {
+                    if draft.method.takesReference {
                         FieldBox(T.reference) {
                             TextField(T.referenceHint, text: $draft.reference).textInputAutocapitalization(.characters)
                                 .accessibilityIdentifier("payment-reference")
                         }
                     }
-                    Text(draft.method.needsReference ? T.claimedNote : T.cashNote).font(.system(size: 13)).foregroundStyle(Shell.muted)
+                    Text(draft.method.takesReference ? T.claimedNote : T.cashNote).font(.system(size: 13)).foregroundStyle(Shell.muted)
                     SectionLabel(T.received).padding(.top, 4)
                     ShellSegments([(false, T.today), (true, T.yesterday)], selection: $draft.yesterday)
                     FieldBox(T.note) { TextField("", text: $draft.note, axis: .vertical).lineLimit(2...5) }

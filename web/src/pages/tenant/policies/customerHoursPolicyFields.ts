@@ -68,7 +68,7 @@ export const CUSTOMER_HOURS_FIELDS: readonly PolicyFieldDef[] = [
   {
     key: 'field_noncash_payments',
     label:
-      'Field staff may record bank and mobile-money parts of an hours sale (reference required; the office verifies)',
+      'Field staff may record bank and mobile-money parts of an hours sale (the office verifies)',
     kind: 'bool',
   },
   {
@@ -131,6 +131,12 @@ export const CUSTOMER_HOURS_FIELDS: readonly PolicyFieldDef[] = [
     label: "Warn when a machine wasn't visited for (hours)",
     kind: 'nullableNumber',
     help: 'Machine reports over this time since the last visit are marked for the approver; leave empty for no warning.',
+  },
+  {
+    key: 'expired_hours_earned',
+    label: 'Expired hours count as earned',
+    kind: 'bool',
+    help: 'On: hours that expire unused count as earned on the revenue and profitability reports. Off: they are shown but not counted.',
   },
   {
     key: 'cash_activation',

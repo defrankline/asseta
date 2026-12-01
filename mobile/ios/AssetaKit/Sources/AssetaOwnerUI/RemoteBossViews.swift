@@ -34,6 +34,7 @@ struct PendingHandoverRow: View {
         VStack(alignment: .leading, spacing: 4) {
             Text(HandoverText.title(handover, supervisor: supervisor)).font(.headline)
             Text(HandoverText.claimed(handover)).font(.subheadline).foregroundStyle(.secondary)
+            if let split = HandoverText.splitLine(handover) { Text(split).font(.caption).foregroundStyle(.secondary) }
             if let number = handover.remittanceNumber, !number.isEmpty { Text(number).font(.caption).foregroundStyle(.secondary) }
             if let note = handover.note, !note.isEmpty {
                 Text(note).font(.caption).foregroundStyle(.secondary).lineLimit(3)
@@ -92,6 +93,7 @@ struct HandoverDetailView: View {
                 Section(HandoverText.card) {
                     Text(HandoverText.title(handover, supervisor: names[handover.staffMemberID])).font(.headline)
                     Text(HandoverText.claimed(handover)).foregroundStyle(.secondary)
+                    if let split = HandoverText.splitLine(handover) { Text(split).foregroundStyle(.secondary) }
                     // How and where the money went (DEC-031 D2), with the deposit slip photos (online only).
                     ForEach(HandoverText.details(handover), id: \.self) { LabeledContent($0.label, value: $0.value) }
                     ForEach(Array(handover.evidence.enumerated()), id: \.offset) { index, _ in
@@ -209,6 +211,7 @@ struct HandoverDecisionSheet: View {
                 Section {
                     Text(HandoverText.title(handover, supervisor: supervisor))
                     Text(HandoverText.claimed(handover)).foregroundStyle(.secondary)
+                    if let split = HandoverText.splitLine(handover) { Text(split).foregroundStyle(.secondary) }
                     // Method, account and reference beside "Amount received", so the office checks the slip against them.
                     if confirm {
                         ForEach(HandoverText.details(handover), id: \.self) { LabeledContent($0.label, value: $0.value) }

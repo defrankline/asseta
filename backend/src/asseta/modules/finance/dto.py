@@ -40,17 +40,11 @@ class CustomerPaymentIn(BaseModel):
     amount: PositiveAmount
     currency: CurrencyCode | None = Field(default=None, description="Defaults to the tenant currency")
     method: HirePaymentMethod
-    reference: Ref | None = Field(default=None, description="Required for BANK and MOBILE_MONEY")
+    reference: Ref | None = Field(default=None, description="Bank or mobile-money transaction reference (optional)")
     received_at: datetime
     received_by_staff_id: uuid.UUID | None = None
     note: Note | None = None
     client_id: uuid.UUID | None = Field(default=None, description="Device/client id (offline idempotency)")
-
-    @model_validator(mode="after")
-    def _reference(self) -> "CustomerPaymentIn":
-        if self.method is not HirePaymentMethod.CASH and not self.reference:
-            raise ValueError("reference is required for BANK and MOBILE_MONEY payments")
-        return self
 
 
 class CashCollectionIn(BaseModel):
@@ -199,7 +193,7 @@ class CashHandoverIn(BaseModel):
     currency: CurrencyCode | None = None
     handed_at: datetime
     reference: Ref | None = Field(
-        default=None, description="Deposit slip / mobile-money transaction reference (tenant may require it)"
+        default=None, description="Not asked for any more (the slip photo is the evidence); kept for older clients"
     )
     note: Note | None = None
     # DEC-031 D2 (all optional unless the tenant's CASH_CUSTODY policy requires them).
@@ -216,6 +210,18 @@ class CashHandoverIn(BaseModel):
     partial_reason_id: uuid.UUID | None = Field(
         default=None, description="A reason from the tenant's PARTIAL_REMITTANCE list"
     )
+    # A handover split into parts (e.g. part bank deposit, part cash to the office): one record per part, all with the
+    # same split id and the whole handover's amount. The full-balance check looks at the whole split, once.
+    split_id: uuid.UUID | None = Field(default=None, description="Shared by every part of one split handover")
+    split_total: PositiveAmount | None = Field(default=None, description="The whole split handover's amount")
+
+    @model_validator(mode="after")
+    def _split(self) -> "CashHandoverIn":
+        if (self.split_id is None) != (self.split_total is None):
+            raise ValueError("split_id and split_total go together")
+        if self.split_total is not None and self.split_total < self.amount:
+            raise ValueError("A part cannot be more than the whole handover")
+        return self
 
 
 class PartialRemittanceApprovalDto(Dto):
@@ -268,6 +274,8 @@ class CashHandoverDto(Dto):
     evidence_status: RemittanceEvidenceStatus | None = None
     outstanding_difference: Money | None = Field(default=None, description="Declared minus confirmed, once confirmed")
     partial_approval: PartialRemittanceApprovalDto | None = None
+    split_id: uuid.UUID | None = Field(default=None, description="Parts of one split handover share it")
+    split_total: Money | None = Field(default=None, description="The whole split handover's amount")
 
 
 class RemittanceDecisionIn(SettlementDecisionIn):
@@ -351,7 +359,8 @@ class ProfitabilityRowDto(BaseModel):
     group_key: uuid.UUID | None  # None = costs not attributable to this grouping
     label: str
     currency: str
-    revenue: Money  # customer hours used in approved machine reports x their order's effective price
+    revenue: Money  # used hours (approved machine reports) + expired hours when counted as earned, at order prices
+    expired_revenue: Money = Decimal(0)  # the expired-hours part of `revenue` (0 when expired hours are not earned)
     net_revenue: Money
     expense_cost: Money
     fuel_cost: Money
@@ -366,3 +375,66 @@ class ProfitabilityDto(BaseModel):
     period_to: date
     timezone: str
     rows: list[ProfitabilityRowDto]
+
+
+# --- revenue ------------------------------------------------------------------------------------------------
+class UnusedHoursMovementDto(BaseModel):
+    """Money value of customers' unused hours (owed as work), each hour at its order's price:
+    opening + activated + corrections - cancelled - used - expired - refunded = closing."""
+
+    opening: Money
+    activated: Money = Field(description="Hours that became usable (verified payment or approved credit)")
+    corrections: Money = Field(description="Approved corrections, net (given back less taken away)")
+    cancelled: Money = Field(description="Hours withdrawn by approved cancellations")
+    used: Money
+    expired: Money
+    refunded: Money
+    closing: Money
+
+
+class UnpaidCreditMovementDto(BaseModel):
+    """Credit invoices still owed: opening + invoiced - paid (verified) = closing."""
+
+    opening: Money
+    invoiced: Money
+    paid: Money
+    closing: Money
+
+
+class RevenueSummaryDto(BaseModel):
+    currency: str
+    sold: Money = Field(description="Hours orders placed in the period, not cancelled")
+    sold_hours: Decimal
+    earned_used: Money = Field(description="Hours used in approved machine reports x their order's price")
+    earned_expired: Money = Field(description="Hours that expired unused (0 when expired hours are not earned)")
+    expired: Money = Field(description="Value of hours that expired, whether or not counted as earned")
+    earned: Money = Field(description="earned_used + earned_expired")
+    refunded: Money = Field(description="Unused hours refunded, at their order's price")
+    collected_verified: Money = Field(description="Customer payments received in the period and verified")
+    collected_awaiting: Money = Field(description="Customer payments received in the period, not yet verified")
+    field_cash_held: Money = Field(description="Cash with field staff at the end of the period")
+    field_cash_handed_over: Money = Field(description="Handed over to the office, awaiting its check, at the end")
+    unused: UnusedHoursMovementDto
+    unpaid_credit: UnpaidCreditMovementDto
+
+
+class RevenueRowDto(BaseModel):
+    key: uuid.UUID
+    label: str
+    currency: str
+    sold: Money
+    earned_used: Money
+    earned_expired: Money
+    earned: Money
+    unused_closing: Money
+    unpaid_credit_closing: Money | None = Field(description="Customers only; null by machine")
+
+
+class RevenueDto(BaseModel):
+    period_from: date
+    period_to: date
+    timezone: str
+    expired_hours_earned: bool = Field(description="The company counts expired hours as earned")
+    summaries: list[RevenueSummaryDto]
+    by_customer: list[RevenueRowDto]
+    by_machine: list[RevenueRowDto]

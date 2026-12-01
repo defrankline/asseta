@@ -307,6 +307,9 @@ export type CashReconciliationDayDto = Schemas['CashReconciliationDayDto'];
 export type ProfitabilityDto = Schemas['ProfitabilityDto'];
 export type ProfitabilityRowDto = Schemas['ProfitabilityRowDto'];
 export type ProfitabilityGroupBy = ProfitabilityDto['group_by'];
+export type RevenueDto = Schemas['RevenueDto'];
+export type RevenueSummaryDto = Schemas['RevenueSummaryDto'];
+export type RevenueRowDto = Schemas['RevenueRowDto'];
 
 // ---- Field expenses, fuel and approvals (Gate 5, R1-G) ----
 

@@ -49,17 +49,16 @@ class RemittanceDetailsPresentationTest {
         val all = RemittanceRequirements(accountRequired = true, referenceRequired = true, evidenceRequired = true)
         assertEquals("Paid into (optional)", RemittanceForm.accountLabel(none))
         assertEquals("Paid into", RemittanceForm.accountLabel(all))
-        assertEquals("Transaction reference", RemittanceForm.referenceLabel(all, RemittanceMethod.BANK_DEPOSIT))
-        assertEquals("Reference (deposit slip, transaction no.) (optional)", RemittanceForm.referenceLabel(all, RemittanceMethod.CASH_TO_OFFICE))
-        assertEquals("Deposit slip or payment confirmation", RemittanceForm.photosLabel(all))
-        assertEquals("Deposit slip or payment confirmation (optional)", RemittanceForm.photosLabel(none))
+        // No reference field; when required the slip photo is for bank deposits and mobile money, never cash.
+        assertEquals("Deposit slip or payment confirmation", RemittanceForm.photosLabel(all, RemittanceMethod.BANK_DEPOSIT))
+        assertEquals("Deposit slip or payment confirmation", RemittanceForm.photosLabel(all, RemittanceMethod.MOBILE_MONEY))
+        assertEquals("Deposit slip or payment confirmation (optional)", RemittanceForm.photosLabel(all, RemittanceMethod.CASH_TO_OFFICE))
+        assertEquals("Deposit slip or payment confirmation (optional)", RemittanceForm.photosLabel(none, RemittanceMethod.BANK_DEPOSIT))
 
         val form = CashForm(kind = "HANDOVER", currency = "TZS", amount = "1000", method = RemittanceMethod.BANK_DEPOSIT)
-        assertEquals(
-            listOf(RemittanceRules.ERR_ACCOUNT, RemittanceRules.ERR_REFERENCE, RemittanceRules.ERR_EVIDENCE),
-            RemittanceForm.issues(form, all, accounts),
-        )
+        assertEquals(listOf(RemittanceRules.ERR_ACCOUNT, RemittanceRules.ERR_EVIDENCE), RemittanceForm.issues(form, all, accounts))
         assertTrue(RemittanceForm.issues(form, none, accounts).isEmpty())
+        assertTrue(RemittanceForm.issues(form.copy(method = RemittanceMethod.CASH_TO_OFFICE), all.copy(accountRequired = false), accounts).isEmpty())
         assertEquals(listOf(RemittanceRules.ERR_ACCOUNT_GONE), RemittanceForm.issues(form.copy(depositAccountId = "a4"), none, accounts))
         assertEquals(listOf(RemittanceRules.ERR_ACCOUNT_CURRENCY), RemittanceForm.issues(form.copy(depositAccountId = "a2"), none, accounts))
     }

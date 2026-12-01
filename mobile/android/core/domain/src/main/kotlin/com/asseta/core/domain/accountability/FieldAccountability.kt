@@ -24,12 +24,15 @@ data class CashCustodyPolicy(
     val floatAckRequired: Boolean,
     val remitFullBalance: Boolean,
     val retentionAllowed: Boolean,
-    /** DEC-031 D2 remittance requirements (missing from older servers = not required). */
+    /** DEC-031 D2 remittance requirements. The reference key is retired (handovers have no reference). */
     val remittanceReferenceRequired: Boolean = false,
-    val remittanceEvidenceRequired: Boolean = false,
+    /** A slip photo for bank deposits and mobile money (`remittance_evidence_required`; missing = required). */
+    val remittanceEvidenceRequired: Boolean = true,
     val remittanceAccountRequired: Boolean = false,
     /** DEC-032: every collection names its purchase or invoice (missing from older servers = not required). */
     val collectionLinkRequired: Boolean = false,
+    /** The method the handover form starts with (`default_remittance_method`; missing or unknown = bank deposit). */
+    val defaultRemittanceMethod: RemittanceMethod = RemittanceMethod.BANK_DEPOSIT,
 ) {
     /** The remittance requirements the form enforces (the server applies them as well). */
     val remittanceRequirements: RemittanceRequirements
@@ -47,9 +50,11 @@ data class CashCustodyPolicy(
                 remitFullBalance = values.flag("remit_full_balance"),
                 retentionAllowed = values.flag("retention_allowed"),
                 remittanceReferenceRequired = values.optionalFlag("remittance_reference_required"),
-                remittanceEvidenceRequired = values.optionalFlag("remittance_evidence_required"),
+                remittanceEvidenceRequired = (values["remittance_evidence_required"] as? JsonPrimitive)?.booleanOrNull ?: true, // missing = required (server default)
                 remittanceAccountRequired = values.optionalFlag("remittance_account_required"),
                 collectionLinkRequired = values.optionalFlag("collection_link_required"),
+                defaultRemittanceMethod = RemittanceMethod.ofWire((values["default_remittance_method"] as? JsonPrimitive)?.contentOrNull)
+                    ?: RemittanceMethod.BANK_DEPOSIT,
             )
         }.getOrNull()
     }
@@ -227,6 +232,9 @@ data class FieldAccess(
         get() = cash?.takeIf { cashCustody && remittanceDetails }?.remittanceRequirements
             ?.let { if (depositAccounts) it else it.copy(accountRequired = false) } ?: RemittanceRequirements()
 
+    /** The method the handover form starts with (bank deposit unless the tenant chose another). */
+    val defaultRemittanceMethod: RemittanceMethod get() = cash?.defaultRemittanceMethod ?: RemittanceMethod.BANK_DEPOSIT
+
     /** DEC-032 Phase 3: the server takes the collection link, partial reason and transfer evidence. */
     val cashDetailsV2: Boolean get() = supports(SyncCapabilities.CASH_DETAILS_V2)
 
@@ -280,7 +288,7 @@ data class FieldAccess(
 enum class PaymentMethod(val wire: String) {
     CASH("CASH"), BANK("BANK"), MOBILE_MONEY("MOBILE_MONEY"), CREDIT("CREDIT");
 
-    /** Bank and mobile money carry the bank or mobile-money reference. */
+    /** Bank and mobile money may carry the bank or mobile-money reference (optional). */
     val needsReference: Boolean get() = this == BANK || this == MOBILE_MONEY
 }
 
@@ -385,7 +393,6 @@ object AccountabilityRules {
                 if (d.walkIn) lineProblems += AccountabilityMessages.CREDIT_WALK_IN
             } else if (line.method != PaymentMethod.CASH) {
                 if (!noncashAllowed) lineProblems += AccountabilityMessages.NONCASH_OFF
-                if (reference == null) lineProblems += AccountabilityMessages.REFERENCE
             }
             amount?.let { PaymentPart(line.method, it, reference.takeIf { line.method.needsReference }) }
         }
@@ -397,9 +404,6 @@ object AccountabilityRules {
         val note = d.note.trim().take(MAX_NOTE).ifEmpty { null }
         return if (m.isEmpty()) FormCheck.Valid(HoursSaleValues(hours!!, parts, name, phone, note)) else FormCheck.Invalid(m)
     }
-
-    /** True when a bank or mobile-money line has no reference yet (shown under that line's Reference field). */
-    fun referenceMissing(line: PaymentLine): Boolean = line.method.needsReference && line.reference.isBlank()
 
     /**
      * Every rule of [hoursSale] that keeps Save off, as one plain line ("To save: enter the reference for payments 2 and
@@ -436,7 +440,6 @@ object AccountabilityRules {
         } else if (d.payments.count { it.method == PaymentMethod.CREDIT } > 1) {
             todo += AccountabilityMessages.TODO_ONE_CREDIT
         }
-        numbers(::referenceMissing).takeIf { it.isNotEmpty() }?.let { todo += AccountabilityMessages.todoReference(it) }
         if (price is HoursSalePrice.Priced && HoursPayments.paid(d.payments) > price.quote.amount) {
             todo += AccountabilityMessages.todoLower(HoursPricing.money(price.quote.amount, price.quote.currency, price.quote.minorUnits))
         }
@@ -534,16 +537,12 @@ object AccountabilityMessages {
     const val MACHINE = "Choose the machine."
     const val HOURS = "Enter the hours (more than 0, at most 2 decimal places)."
     const val AMOUNT_RECEIVED = "Enter the amount received (more than 0)."
-    const val REFERENCE = "Enter the reference for bank and mobile-money payments."
     const val NONCASH_OFF = "Bank and mobile-money payments are recorded by the office."
     const val TOO_MANY_PAYMENTS = "At most 10 payments per sale."
     fun paymentsExceed(total: String) = "The payments add up to more than the total of $total."
     const val CREDIT_OFF = "Credit sales are recorded by the office."
     const val CREDIT_WALK_IN = "A walk-in customer cannot buy on credit."
     const val ONE_CREDIT = "A sale can have only one credit part."
-
-    /** Under a bank or mobile-money line's Reference field while it is empty. */
-    const val REFERENCE_LINE = "Enter the reference for this payment"
 
     // "To save: …" line under the payment summary: what keeps Save off (field.hours.toSave*).
     const val TODO_REGISTERED = "choose a registered customer"
@@ -555,7 +554,6 @@ object AccountabilityMessages {
     const val TODO_TOO_MANY = "remove payments (at most 10)"
     fun todoAmount(n: List<Int>) = "enter the amount for ${payments(n)}"
     fun todoCash(n: List<Int>) = "change ${payments(n)} to cash"
-    fun todoReference(n: List<Int>) = "enter the reference for ${payments(n)}"
     fun todoLower(total: String) = "lower the payments to the total of $total"
     const val TODO_ONE_CREDIT = "keep one credit part"
 
@@ -585,6 +583,8 @@ object AccountabilityMessages {
     const val CORRECTION_REASON = "Enter a reason of at least 10 characters."
     const val COLLECTION_LINK_REQUIRED = "Your company requires every collection to name its purchase or invoice."
     const val PARTIAL_REASON = "Enter why part of the cash stays with you (at least 3 characters)."
+    const val SPLIT_PARTS = "A split handover needs at least 2 parts with an amount each."
+    fun splitPart(n: Int, message: String) = "Part $n: $message"
     const val TRANSFER_EVIDENCE_REQUIRED = "Photograph the evidence for this transfer."
     const val PURCHASE_GONE = "The purchase you chose was not accepted by the server. Choose another one."
 

@@ -6,6 +6,7 @@ import type {
   Page,
   ProfitabilityDto,
   ProfitabilityGroupBy,
+  RevenueDto,
   SettlementDecisionIn,
 } from '../types';
 import {
@@ -13,6 +14,7 @@ import {
   customerPaymentSchema,
   customerStatementSchema,
   profitabilitySchema,
+  revenueSchema,
 } from './financeSchemas';
 import {
   seg,
@@ -119,5 +121,12 @@ export const profitabilityService = {
         to,
       },
     );
+  },
+};
+
+export const revenueService = {
+  /** GET /tenant/finance/revenue (getRevenue): sold, earned, collected and what is owed, per currency. */
+  report(from: string, to: string, signal?: AbortSignal): Promise<RevenueDto> {
+    return tenantGet('/tenant/finance/revenue', revenueSchema, 'revenue', signal, { from, to });
   },
 };

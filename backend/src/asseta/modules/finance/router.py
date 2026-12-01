@@ -23,6 +23,7 @@ from asseta.modules.finance.dto import (
     CustomerPaymentIn,
     CustomerStatementDto,
     ProfitabilityDto,
+    RevenueDto,
     SettlementDecisionIn,
 )
 from asseta.modules.finance.models import CustomerPayment, HirePaymentMethod, SettlementStatus
@@ -36,6 +37,7 @@ from asseta.modules.finance.permissions import (
 )
 from asseta.modules.finance.profitability import ProfitabilityService
 from asseta.modules.finance.receivables import ReceivablesService
+from asseta.modules.finance.revenue import RevenueService
 from asseta.modules.identity.principal import RequestContext
 
 router = APIRouter(prefix="/api/v1/tenant", tags=["finance"], responses=ERROR_RESPONSES)
@@ -158,3 +160,16 @@ def profitability(
 ) -> ProfitabilityDto:
     assert ctx.tenant_id is not None
     return ProfitabilityService(session, ctx.tenant_id).report(group_by, period_from, period_to)
+
+
+@router.get("/finance/revenue", response_model=RevenueDto, operation_id="getRevenue")
+@named
+def revenue(
+    session: DbSession,
+    now: Now,
+    ctx: Annotated[RequestContext, Depends(REPORT)],
+    period_from: Annotated[date, Query(alias="from")],
+    period_to: Annotated[date, Query(alias="to")],
+) -> RevenueDto:
+    """Sold, earned, collected and still owed (hours as work, credit as money) for a tenant-local period."""
+    return RevenueService(session, ctx, now).report(period_from, period_to)

@@ -24,6 +24,7 @@ import { formatInstantIn } from '../../../utils/time';
 import { HandoverDialog } from '../finance/cash/CashDialogs';
 import { remittanceAccountText, remittanceMethodText } from '../finance/cash/remittanceDetails';
 import { useCashPolicy } from '../finance/cash/custodyHooks';
+import { SplitPartNote } from '../finance/cash/remittanceParts';
 import { FloatsTab } from '../finance/cash/FloatsTab';
 import { RetentionsTab } from '../finance/cash/RetentionsTab';
 import { TransactionsDrawer, type DrillDown } from '../finance/cash/TransactionsDrawer';
@@ -166,7 +167,12 @@ export function FieldCashPage() {
     {
       id: 'number',
       header: 'Number',
-      render: (h) => <strong>{h.remittance_number ?? '—'}</strong>,
+      render: (h) => (
+        <>
+          <strong>{h.remittance_number ?? '—'}</strong>
+          <SplitPartNote handover={h} />
+        </>
+      ),
     },
     { id: 'at', header: 'Handed over', render: (h) => formatInstantIn(h.handed_at, timeZone) },
     { id: 'method', header: 'Paid by', render: remittanceMethodText },

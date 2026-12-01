@@ -15,6 +15,7 @@ const row = (o: Partial<ProfitabilityRowDto>): ProfitabilityRowDto => ({
   label: 'EX-01 · Excavator',
   currency: 'TZS',
   revenue: '1200000.0000',
+  expired_revenue: '0.0000',
   net_revenue: '1200000.0000',
   expense_cost: '45000.0000',
   fuel_cost: '128000.0000',
@@ -93,5 +94,21 @@ describe('ProfitabilityPage', () => {
         expect.any(AbortSignal),
       );
     });
+  });
+
+  it('shows the expired-hours part of revenue only when there is one', async () => {
+    mocks.report.mockResolvedValue({
+      group_by: 'MACHINE',
+      period_from: '2026-11-01',
+      period_to: '2026-11-20',
+      timezone: 'Africa/Dar_es_Salaam',
+      rows: [
+        row({ expired_revenue: '200000.0000' }),
+        row({ group_key: 'aaaaaaaa-0000-4000-8000-000000000002', label: 'EX-02' }),
+      ],
+    });
+    renderWithProviders(<ProfitabilityPage />, { tenantPermissions: [P.tenantFinanceReport] });
+    const tzs = await screen.findByRole('region', { name: 'Profitability in TZS' });
+    expect(within(tzs).getAllByText('includes TZS 200,000.00 from expired hours')).toHaveLength(1);
   });
 });

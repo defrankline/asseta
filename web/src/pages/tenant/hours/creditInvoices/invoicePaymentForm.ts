@@ -47,13 +47,7 @@ export const invoicePaymentSchema: ObjectSchema<InvoicePaymentValues> = object({
   method: mixed<HirePaymentMethod>()
     .oneOf([...PAYMENT_METHODS])
     .required('Choose the method'),
-  reference: optionalText('Reference', 120).test(
-    'reference',
-    'Reference is required for bank and mobile money',
-    function (v) {
-      return (this.parent as InvoicePaymentValues).method === 'CASH' || v.trim() !== '';
-    },
-  ),
+  reference: optionalText('Reference', 120),
   received_at: string()
     .required('Received at is required')
     .test('instant', 'Enter a valid date and time', (v) => !Number.isNaN(Date.parse(v))),
@@ -73,7 +67,7 @@ export function toInvoicePaymentPayload(
     client_id: clientId,
     amount: v.amount.trim(),
     method: v.method,
-    reference: v.method === 'CASH' ? orNull(v.reference) : v.reference.trim(),
+    reference: orNull(v.reference),
     received_at: v.received_at,
     staff_member_id: options.office && v.method === 'CASH' ? orNull(v.staff_member_id) : null,
     note: orNull(v.note),

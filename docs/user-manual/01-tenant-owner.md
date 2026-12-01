@@ -262,6 +262,7 @@ The most important settings:
 | | **Hours activate from** | **Verified payments** and/or **Approved credit** |
 | | **Partial payments activate hours pro rata**, **Activation step** | Whether part-payment activates part of the hours, and the step activated hours are rounded down to |
 | | **Unused hours expire after**, **Warn before expiry** | Days from activation (empty = never expire), and how many days before expiry a warning is sent |
+| | **Expired hours count as earned** | On by default: the customer paid and the company keeps the money, so expired hours count in the revenue and profitability reports |
 | | **When a prepaid job has no hours left** | **Do not let the job start**, or **Allow it and flag the excess** |
 | | **Excess hours block the job until reviewed** | Whether hours beyond the purchase block invoicing until reviewed |
 | | **Transfers between machines need a second person**, **Cancellations need a second person**, **Discounts need a second person** | Whether these requests wait for a second person's approval |
@@ -301,8 +302,8 @@ The most important settings:
 | | **Variance closure needs a second person** | On by default: closing a variance is a proposal someone else decides ([Task 41](#41-variances)) |
 | | **Closing a variance needs evidence**, **Custody adjustments need evidence** | Off by default |
 | | **Every collection names its purchase or invoice** | Off by default. On: a free-standing collection is refused |
-| | **Require a transaction reference for bank / mobile-money remittances** | A bank or mobile-money remittance needs its transaction reference. Cash handed to the office never needs one |
-| | **Require a photo of the deposit slip or payment confirmation** | Every remittance needs at least one photo of the slip or payment message |
+| | **Bank and mobile-money handovers need a photo of the deposit slip or confirmation** | On by default. Cash handed to the office never needs one. No transaction reference is asked for |
+| | **Handovers start with** | The method a new handover starts with: **Bank deposit** (default), **Cash to the office** or **Mobile money**. The person can change it or split the handover into parts |
 | | **Require the company account the money was paid into** | Every remittance must name one of your [deposit accounts](04-accountant.md#23-deposit-accounts) |
 | | **Deposit accounts** | Off: the deposit accounts and the account picker are hidden, and no account is required on a remittance ([Task 44](#44-five-per-company-switches)) |
 | | **Days a custodian may hold unremitted cash** | Empty = no limit. Cash covered by an approved retention does not count. Can be set per site or per staff member |
@@ -419,7 +420,8 @@ You cannot approve your own expense, and you cannot verify a payment or cash han
 - **Expenses & fuel**: all expenses and fuel events, and expense categories.
 - **Deposit accounts**: the company accounts remittances are paid into ([Task 28](#28-deposits-and-how-long-cash-may-be-held)).
 - **Revenue differences** and **Revenue reasons**: engine hours that did not turn into the expected money ([Task 25](#25-revenue-differences)).
-- **Profitability**: by machine, job or customer.
+- **Profitability**: by machine or customer.
+- **Revenue**: sold, earned, collected and still owed, as work or as money ([Accountant manual, Task 13a](04-accountant.md#13a-revenue-report)). Also in the Owner app under **Reports → Revenue**.
 
 All of these are described in the [Accountant manual](04-accountant.md). Customer hours are described in the [Manager manual](02-manager-dispatcher.md#14-customer-hours-how-it-works).
 
@@ -764,12 +766,12 @@ A signal or an investigation is a prompt to look, not a conclusion about anyone.
 These settings make sure cash collected in the field reaches the company and can be checked against the bank or mobile-money statement. Finance keeps the details; see the [Accountant manual](04-accountant.md#23-deposit-accounts).
 
 1. **Add your deposit accounts** in **Finance → Deposit accounts**: every bank account, mobile-money wallet and cash office that remittances are paid into. Supervisors pick one when they remit.
-2. **Choose what a remittance must show** in the **Cash custody** policy: **Require the company account the money was paid into**, **Require a transaction reference for bank / mobile-money remittances** and **Require a photo of the deposit slip or payment confirmation**.
+2. **Choose what a remittance must show** in the **Cash custody** policy: **Require the company account the money was paid into** and **Bank and mobile-money handovers need a photo of the deposit slip or confirmation** (on by default). Choose the method handovers start with in **Handovers start with** (Bank deposit by default).
 3. **Set how long cash may be held** with **Days a custodian may hold unremitted cash**. Remote sites may need longer: add a **Site override** for a site, or a **Staff member override** for one person. Cash covered by an approved retention does not count.
 
 Cash held longer than allowed is flagged as an overdue remittance with the reason **Held longer than allowed**, and a "Remittance overdue" notification goes to the custodian and the people who confirm remittances ("… has held … since …, longer than the allowed N days. Please remit or explain."). This works alongside the **Daily remittance cut-off**, which is flagged as **Not remitted by the cut-off**.
 
-When you confirm a remittance, check the **Paid by**, **Company account**, **Reference** and **Photos** against your statement before entering the **Amount received**. If the statement shows more than was declared, the difference opens as **Surplus to explain**.
+When you confirm a remittance, check the **Paid by**, **Company account** and **Photos** against your statement (each part of a split handover on its own) before entering the **Amount received**. If the statement shows more than was declared, the difference opens as **Surplus to explain**.
 
 ### 29. Prepaid hours used over days and weeks
 

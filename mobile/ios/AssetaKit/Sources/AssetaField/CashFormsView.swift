@@ -107,38 +107,52 @@ struct CashCollectionFormView: View {
 }
 
 /// Hand over cash (`CASH_HANDOVER`) to the office; it stays "claimed" until finance verifies it. With the server's
-/// REMITTANCE_DETAILS_V1 it also says how the money went (method), where (company account) and carries deposit slip
-/// photos, enforcing the tenant's requirements (DEC-031 D2; same layout as Android `CashFormScreen`).
+/// REMITTANCE_DETAILS_V1 it also says how the money went (method, starting at the tenant's default), where (company
+/// account) and carries deposit slip photos (required for bank deposits and mobile money). "Split into parts" sends one
+/// handover in several parts, each with its own method, account, photos and amount (same layout as Android `CashFormScreen`).
 struct CashHandoverFormView: View {
     typealias T = FieldAccountabilityTexts
+    typealias Photos = [(evidence: StoredEvidence, data: Data)]
     let model: FieldModel
     @Environment(\.dismiss) private var dismiss
     @State private var clientID = UUID()
     @State private var amount = ""
     @State private var currency = ""
-    @State private var reference = ""
     @State private var note = ""
     @State private var handedAt = Date()
     @State private var holderID: UUID?
     @State private var remittance = RemittanceDraft()
-    @State private var photos: [(evidence: StoredEvidence, data: Data)] = []
+    @State private var started = false
+    @State private var photos: Photos = []
+    @State private var split = false
+    @State private var splitID = UUID()
+    @State private var parts: [SplitHandoverPart] = []
+    @State private var partPhotos: [UUID: Photos] = [:]
     @State private var partialReason = ""
     @State private var partialCategoryID: UUID?
     @State private var error: String?
 
+    /// The amount the partial-remittance check works on: the whole handover (the sum of the parts when split).
+    private var handedTotalText: String { split ? SplitHandover.totalText(parts) : amount }
+
+    private var estimate: Decimal? { PartialRemittance.estimate(model.cashSummary(), currency: currency) }
+
     private var partialNeed: PartialRemittanceNeed {
-        PartialRemittance.need(access: model.access, amountText: amount, estimate: PartialRemittance.estimate(model.cashSummary(), currency: currency),
-                               otherHolder: holder != nil)
+        PartialRemittance.need(access: model.access, amountText: handedTotalText, estimate: estimate, otherHolder: holder != nil)
     }
+
+    private var hasPhotos: Bool { !photos.isEmpty || partPhotos.values.contains { !$0.isEmpty } }
 
     var body: some View {
         let details = model.access.remittanceDetails
         let requirements = model.access.remittanceRequirements
         let accounts = model.depositAccounts
         let need = partialNeed
-        let issues = details ? RemittanceForm.issues(remittance, requirements: requirements, accounts: accounts, currency: currency,
-                                                     reference: reference, photoCount: photos.count) : []
+        let issues: [String] = !details ? [] : split
+            ? SplitHandover.issues(withEvidence(parts), requirements: requirements, accounts: accounts, currency: currency)
+            : RemittanceForm.issues(remittance, requirements: requirements, accounts: accounts, currency: currency, photoCount: photos.count)
         let partialIssues = PartialRemittance.issues(need, reason: partialReason)
+        let filled = !handedTotalText.isEmpty
         NavigationStack {
             Form {
                 if let summary = model.cashSummary(), !summary.lines.isEmpty {
@@ -151,63 +165,177 @@ struct CashHandoverFormView: View {
                 }
                 Section {
                     holderPicker
-                    TextField("Amount handed over", text: $amount).keyboardType(.decimalPad)
-                        .font(.title3.monospacedDigit()).accessibilityIdentifier("handover.amount")
+                    if !split {
+                        TextField("Amount handed over", text: $amount).keyboardType(.decimalPad)
+                            .font(.title3.monospacedDigit()).accessibilityIdentifier("handover.amount")
+                    }
                     TextField("Currency", text: $currency)
                         .textInputAutocapitalization(.characters).autocorrectionDisabled()
-                    if !details { TextField("Reference (deposit slip, receipt no.)", text: $reference) }
                     DatePicker("Handed over", selection: $handedAt, in: ...Date())
                     TextField("Note (who received it…)", text: $note, axis: .vertical)
                 } footer: {
                     Text("Your custody goes down only when finance verifies the handover.")
                 }
                 if details {
-                    Section(T.remitMethod) {
-                        Picker(T.remitMethod, selection: Binding(
-                            get: { remittance.method },
-                            set: { RemittanceForm.selectMethod(&remittance, method: $0, accounts: accounts) })) {
-                            ForEach(RemittanceMethod.allCases, id: \.self) { Text(T.remitMethodText($0)).tag($0) }
+                    if split {
+                        ForEach(Array(parts.enumerated()), id: \.element.id) { index, part in
+                            partSection(index, part: part, requirements: requirements, accounts: accounts)
                         }
-                        .pickerStyle(.segmented).accessibilityIdentifier("handover.method")
-                        if model.access.depositAccountsOn {
-                            SearchablePickerField(label: RemittanceForm.accountLabel(requirements),
-                                                  options: model.depositAccountOptions(method: remittance.method, currency: currency),
-                                                  selection: Binding(
-                                                      get: { remittance.accountID },
-                                                      set: { RemittanceForm.selectAccount(&remittance, accountID: $0, accounts: accounts) }),
-                                                  noneTitle: T.remitAccountNone, emptyMessage: T.remitAccountsEmpty,
-                                                  identifier: "handover.account")
+                        Section {
+                            Button(T.splitAddPart, systemImage: "plus.circle") {
+                                parts.append(SplitHandoverPart(method: model.access.defaultRemittanceMethod))
+                            }.accessibilityIdentifier("handover.split.add")
+                            LabeledContent(T.splitTotal, value: money(SplitHandover.total(parts)))
+                                .font(.headline).accessibilityIdentifier("handover.split.total")
+                            if let left = SplitHandover.remaining(estimate: estimate, parts: parts), holder == nil {
+                                LabeledContent(T.splitRemains, value: money(max(left, 0)))
+                                    .accessibilityIdentifier("handover.split.remains")
+                            }
+                            Button(T.splitSingle, systemImage: "rectangle") { leaveSplit() }
+                        } footer: { Text(T.splitFooter) }
+                    } else {
+                        Section(T.remitMethod) {
+                            methodPicker(Binding(get: { remittance.method },
+                                                 set: { RemittanceForm.selectMethod(&remittance, method: $0, accounts: accounts) }),
+                                         identifier: "handover.method")
+                            if model.access.depositAccountsOn {
+                                SearchablePickerField(label: RemittanceForm.accountLabel(requirements),
+                                                      options: model.depositAccountOptions(method: remittance.method, currency: currency),
+                                                      selection: Binding(
+                                                          get: { remittance.accountID },
+                                                          set: { RemittanceForm.selectAccount(&remittance, accountID: $0, accounts: accounts) }),
+                                                      noneTitle: T.remitAccountNone, emptyMessage: T.remitAccountsEmpty,
+                                                      identifier: "handover.account")
+                            }
+                            Button(T.splitAction, systemImage: "square.split.2x1") { enterSplit() }
+                                .accessibilityIdentifier("handover.split")
                         }
-                        TextField(RemittanceForm.referenceLabel(requirements, method: remittance.method), text: $reference)
-                            .accessibilityIdentifier("handover.reference")
+                        EvidencePhotosSection(model: model, photos: $photos, error: $error,
+                                              title: RemittanceForm.photosLabel(requirements, method: remittance.method), footer: T.remitPhotosFooter,
+                                              photograph: T.remitPhotograph, addPhoto: T.remitAddPhoto, removeLabel: T.remitRemovePhoto)
                     }
-                    EvidencePhotosSection(model: model, photos: $photos, error: $error,
-                                          title: RemittanceForm.photosLabel(requirements), footer: T.remitPhotosFooter,
-                                          photograph: T.remitPhotograph, addPhoto: T.remitAddPhoto, removeLabel: T.remitRemovePhoto)
-                    if !issues.isEmpty && error == nil && !amount.isEmpty {
+                    if !issues.isEmpty && error == nil && filled {
                         Section {
                             ForEach(issues, id: \.self) { Text($0).foregroundStyle(Palette.warning) }
                         }
                     }
                 }
                 partialSection(need)
-                if !partialIssues.isEmpty && error == nil && !amount.isEmpty {
+                if !partialIssues.isEmpty && error == nil && filled {
                     Section { ForEach(partialIssues, id: \.self) { Text($0).foregroundStyle(Palette.warning) } }
                 }
                 if let error { Text(error).foregroundStyle(Palette.offline) }
             }
             .navigationTitle("Hand over cash")
             .navigationBarTitleDisplayMode(.inline)
-            .onAppear { if currency.isEmpty { currency = model.baseCurrency ?? "" } }
+            .onAppear {
+                if currency.isEmpty { currency = model.baseCurrency ?? "" }
+                if !started {
+                    started = true
+                    remittance.method = model.access.defaultRemittanceMethod
+                }
+            }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { discardPhotos(); dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Save", action: save).disabled(amount.isEmpty || !issues.isEmpty || !partialIssues.isEmpty)
+                    Button("Save", action: save).disabled(!filled || !issues.isEmpty || !partialIssues.isEmpty)
                         .accessibilityIdentifier("handover.save")
                 }
             }
         }
-        .interactiveDismissDisabled(!photos.isEmpty)
+        .interactiveDismissDisabled(hasPhotos)
+    }
+
+    /// One part of a split handover: amount, method, account and slip photos.
+    @ViewBuilder private func partSection(_ index: Int, part: SplitHandoverPart, requirements: RemittanceRequirements,
+                                          accounts: [DepositAccountDTO]) -> some View {
+        let id = part.id
+        Section(T.splitPartTitle(index + 1)) {
+            TextField(T.splitAmount, text: partBinding(id, \.amountText)).keyboardType(.decimalPad)
+                .font(.title3.monospacedDigit()).accessibilityIdentifier("handover.split.amount.\(index)")
+            methodPicker(Binding(get: { part.method }, set: { method in
+                update(id) { p in
+                    var draft = RemittanceDraft(method: p.method, accountID: p.accountID)
+                    RemittanceForm.selectMethod(&draft, method: method, accounts: accounts)
+                    p.method = draft.method
+                    p.accountID = draft.accountID
+                }
+            }), identifier: "handover.split.method.\(index)")
+            if model.access.depositAccountsOn {
+                SearchablePickerField(label: RemittanceForm.accountLabel(requirements),
+                                      options: model.depositAccountOptions(method: part.method, currency: currency),
+                                      selection: Binding(get: { part.accountID }, set: { accountID in
+                                          update(id) { p in
+                                              var draft = RemittanceDraft(method: p.method, accountID: p.accountID)
+                                              RemittanceForm.selectAccount(&draft, accountID: accountID, accounts: accounts)
+                                              p.method = draft.method
+                                              p.accountID = draft.accountID
+                                          }
+                                      }),
+                                      noneTitle: T.remitAccountNone, emptyMessage: T.remitAccountsEmpty,
+                                      identifier: "handover.split.account.\(index)")
+            }
+            EvidencePhotosSection(model: model, photos: Binding(get: { partPhotos[id] ?? [] }, set: { partPhotos[id] = $0 }),
+                                  error: $error, title: RemittanceForm.photosLabel(requirements, method: part.method), footer: T.remitPhotosFooter,
+                                  photograph: T.remitPhotograph, addPhoto: T.remitAddPhoto, removeLabel: T.remitRemovePhoto,
+                                  inline: true)
+            if parts.count > SplitHandover.minParts {
+                Button(T.splitRemovePart, role: .destructive) {
+                    partPhotos.removeValue(forKey: id)?.forEach { model.discardEvidence($0.evidence) }
+                    parts.removeAll { $0.id == id }
+                }
+            }
+        }
+    }
+
+    private func methodPicker(_ selection: Binding<RemittanceMethod>, identifier: String) -> some View {
+        Picker(T.remitMethod, selection: selection) {
+            ForEach(RemittanceMethod.allCases, id: \.self) { Text(T.remitMethodText($0)).tag($0) }
+        }
+        .pickerStyle(.segmented).accessibilityIdentifier(identifier)
+    }
+
+    private func partBinding(_ id: UUID, _ key: WritableKeyPath<SplitHandoverPart, String>) -> Binding<String> {
+        Binding(get: { parts.first { $0.id == id }?[keyPath: key] ?? "" }, set: { value in update(id) { $0[keyPath: key] = value } })
+    }
+
+    private func update(_ id: UUID, _ change: (inout SplitHandoverPart) -> Void) {
+        guard let index = parts.firstIndex(where: { $0.id == id }) else { return }
+        change(&parts[index])
+    }
+
+    private func withEvidence(_ parts: [SplitHandoverPart]) -> [SplitHandoverPart] {
+        parts.map { p in
+            var copy = p
+            copy.evidence = (partPhotos[p.id] ?? []).map(\.evidence)
+            return copy
+        }
+    }
+
+    private func money(_ value: Decimal) -> String {
+        MyCashView.money(value, currency.trimmingCharacters(in: .whitespaces).uppercased())
+    }
+
+    /// The single handover becomes part 1 (amount, method, account and photos kept); part 2 starts at the default method.
+    private func enterSplit() {
+        let first = SplitHandoverPart(clientID: clientID, amountText: amount, method: remittance.method, accountID: remittance.accountID)
+        parts = [first, SplitHandoverPart(method: model.access.defaultRemittanceMethod)]
+        partPhotos = [first.id: photos]
+        photos = []
+        splitID = UUID()
+        split = true
+    }
+
+    /// Back to one handover: part 1 is kept, the other parts' photos are discarded.
+    private func leaveSplit() {
+        guard let first = parts.first else { split = false; return }
+        amount = first.amountText
+        remittance = RemittanceDraft(method: first.method, accountID: first.accountID)
+        photos = partPhotos[first.id] ?? []
+        for p in parts.dropFirst() { partPhotos[p.id]?.forEach { model.discardEvidence($0.evidence) } }
+        partPhotos = [:]
+        parts = []
+        split = false
     }
 
     /// The reason for leaving cash behind (DEC-032 Phase 3): required below my own estimate, optional for another holder.
@@ -234,24 +362,40 @@ struct CashHandoverFormView: View {
 
     private func discardPhotos() {
         photos.forEach { model.discardEvidence($0.evidence) }
+        partPhotos.values.forEach { $0.forEach { model.discardEvidence($0.evidence) } }
         photos = []
+        partPhotos = [:]
     }
 
     private func save() {
         let details = model.access.remittanceDetails
+        let need = partialNeed
+        let required: Bool = { if case .required = need { true } else { false } }()
         do {
-            try model.perform {
-                try $0.recordCashHandover(amountText: amount, currency: currency, reference: reference, note: note,
-                                          custodianID: holder, handedAt: handedAt,
-                                          method: details ? remittance.method : nil,
-                                          depositAccountID: details && model.access.depositAccountsOn ? remittance.accountID : nil,
-                                          requirements: model.access.remittanceRequirements,
-                                          evidence: details ? photos.map(\.evidence) : [],
-                                          partialReason: partialNeed == .hidden ? nil : partialReason,
-                                          partialReasonID: partialNeed == .hidden ? nil : partialCategoryID,
-                                          partialReasonRequired: { if case .required = partialNeed { true } else { false } }(), clientID: clientID)
+            if split && details {
+                let ready = withEvidence(parts)
+                try model.perform {
+                    try $0.recordSplitHandover(ready, currency: currency, note: note, custodianID: holder, handedAt: handedAt,
+                                               requirements: model.access.remittanceRequirements,
+                                               partialReason: need == .hidden ? nil : partialReason,
+                                               partialReasonID: need == .hidden ? nil : partialCategoryID,
+                                               partialReasonRequired: required, splitID: splitID)
+                }
+                partPhotos = [:] // now owned by the queued handovers
+            } else {
+                try model.perform {
+                    try $0.recordCashHandover(amountText: amount, currency: currency, reference: nil, note: note,
+                                              custodianID: holder, handedAt: handedAt,
+                                              method: details ? remittance.method : nil,
+                                              depositAccountID: details && model.access.depositAccountsOn ? remittance.accountID : nil,
+                                              requirements: model.access.remittanceRequirements,
+                                              evidence: details ? photos.map(\.evidence) : [],
+                                              partialReason: need == .hidden ? nil : partialReason,
+                                              partialReasonID: need == .hidden ? nil : partialCategoryID,
+                                              partialReasonRequired: required, clientID: clientID)
+                }
+                photos = [] // now owned by the queued handover
             }
-            photos = [] // now owned by the queued handover
             dismiss()
         } catch {
             self.error = FieldErrors.describe(error)

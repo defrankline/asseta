@@ -185,7 +185,7 @@ object FieldAccountabilityTexts {
     const val SECTION_PAYMENT = "Payment"
     const val NOT_PAID = "Not paid yet"
     const val AMOUNT_RECEIVED = "Amount received"
-    const val REFERENCE = "Reference (required for bank and mobile money)"
+    const val REFERENCE = "Reference (optional)"
     const val RECEIVED = "Received"
     const val PAYMENT_FOOTER = "Hours become available only after someone else verifies this payment."
     const val PAYMENT_FOOTER_CASH_ON_RECORDING = "The hours are available once this sale syncs. You hold this cash until you hand it over."
@@ -344,8 +344,6 @@ object FieldAccountabilityTexts {
     const val REMIT_ACCOUNT_OPTIONAL = "Paid into (optional)"
     const val REMIT_ACCOUNT_NONE = "No account"
     const val REMIT_ACCOUNTS_EMPTY = "Your company's accounts for this currency appear here after a sync."
-    const val REMIT_REFERENCE = "Transaction reference"
-    const val REMIT_REFERENCE_OPTIONAL = "Reference (deposit slip, transaction no.) (optional)"
     const val REMIT_PHOTOS = "Deposit slip or payment confirmation"
     const val REMIT_PHOTOS_OPTIONAL = "Deposit slip or payment confirmation (optional)"
     const val REMIT_PHOTOS_FOOTER = "Stored encrypted on this phone and uploaded before the handover is sent."
@@ -353,6 +351,21 @@ object FieldAccountabilityTexts {
     const val REMIT_ADD_PHOTO = "Add another photo"
     const val REMIT_REMOVE_PHOTO = "Remove"
     const val OUTBOX_WAITING_PHOTOS = "Waiting for its photos to upload"
+
+    // Split handover: several parts, each with its own method, account and slip photo.
+    const val SPLIT_START = "Split into parts"
+    const val SPLIT_END = "Hand over in one part"
+    const val SPLIT_FOOTER = "Hand over in several parts, for example part at the bank and part at the office. Each part has its own method and photo."
+    const val SPLIT_ADD = "Add a part"
+    const val SPLIT_REMOVE = "Remove this part"
+    const val SPLIT_AMOUNT = "Amount"
+    const val SPLIT_TOTAL = "Total handed over"
+    const val SPLIT_REMAINS = "Stays in hand"
+    fun splitPartTitle(n: Int): String = "Part $n"
+    const val SPLIT_DETAIL_TOTAL = "Split handover total"
+
+    /** List rows of a handover that is one part of a split handover. */
+    fun splitOf(total: String): String = "Part of a split handover · total $total"
 
     fun remitMethod(method: com.asseta.core.domain.accountability.RemittanceMethod): String = when (method) {
         com.asseta.core.domain.accountability.RemittanceMethod.CASH_TO_OFFICE -> "Cash to the office"

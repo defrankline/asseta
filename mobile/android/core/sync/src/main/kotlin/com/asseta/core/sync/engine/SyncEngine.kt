@@ -61,7 +61,7 @@ class SyncEngine(
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
     private val mutex = Mutex()
-    private val writer = ServerDataWriter(db, json)
+    private val writer = ServerDataWriter(db, json, clock::nowMs)
     private val uploader = BlobUploader(api, db, files, json, clock::nowMs, backoff.maxMs)
     private val pusher = OutboxPusher(api, db, clock, json)
     private val accounts = AccountSwitch(db)

@@ -73,7 +73,6 @@ public enum FieldAccountabilityTexts {
     /// A payment line's photos when the sale has two or more lines (one line keeps ``hoursEvidence``).
     public static let hoursLinePhoto = "Photo of the slip or message (optional)" // field.hours.linePhoto
     /// Under a bank or mobile-money line's Reference field while it is empty.
-    public static let hoursReferenceLine = "Enter the reference for this payment" // field.hours.referenceLine
     // "To save: …" line under the payment summary: what keeps Save off (field.hours.toSave*).
     public static let hoursTodoRegistered = "choose a registered customer"
     public static let hoursTodoName = "enter the customer's name"
@@ -84,7 +83,6 @@ public enum FieldAccountabilityTexts {
     public static let hoursTodoTooMany = "remove payments (at most 10)"
     public static func hoursTodoAmount(_ n: [Int]) -> String { "enter the amount for \(hoursPayments(n))" }
     public static func hoursTodoCash(_ n: [Int]) -> String { "change \(hoursPayments(n)) to cash" }
-    public static func hoursTodoReference(_ n: [Int]) -> String { "enter the reference for \(hoursPayments(n))" }
     public static func hoursTodoLower(_ total: String) -> String { "lower the payments to the total of \(total)" }
     /// "To save: a, b and c."; nil when there is nothing to do.
     public static func hoursToSave(_ todo: [String]) -> String? { todo.isEmpty ? nil : "To save: \(and(todo))." }
@@ -186,7 +184,6 @@ public enum FieldAccountabilityTexts {
     public static let hoursErrMachine = "Choose the machine."
     public static let hoursErrHours = "Enter the hours (more than 0, at most 2 decimal places)."
     public static let hoursErrAmount = "Enter the amount received (more than 0)."
-    public static let hoursErrReference = "Enter the reference for bank and mobile-money payments."
     public static let hoursErrWalkInOff = "Walk-in customers are turned off for your company."
     public static let hoursOff = "Customer hours are turned off for your company."
 
@@ -319,8 +316,6 @@ public enum FieldAccountabilityTexts {
     public static let remitAccountOptional = "Paid into (optional)" // field.remit.accountOptional
     public static let remitAccountNone = "No account" // field.remit.accountNone
     public static let remitAccountsEmpty = "Your company's accounts for this currency appear here after a sync." // field.remit.accountsEmpty
-    public static let remitReference = "Transaction reference" // field.remit.reference
-    public static let remitReferenceOptional = "Reference (deposit slip, transaction no.) (optional)" // field.remit.referenceOptional
     public static let remitPhotos = "Deposit slip or payment confirmation" // field.remit.photos
     public static let remitPhotosOptional = "Deposit slip or payment confirmation (optional)" // field.remit.photosOptional
     public static let remitPhotosFooter = "Stored encrypted on this phone and uploaded before the handover is sent." // field.remit.photosFooter
@@ -328,8 +323,20 @@ public enum FieldAccountabilityTexts {
     public static let remitAddPhoto = "Add another photo" // field.remit.addPhoto
     public static let remitRemovePhoto = "Remove" // field.remit.removePhoto
     public static let remitErrAccount = "Choose the company account the money was paid into." // field.remit.errAccount
-    public static let remitErrReference = "Enter the transaction reference of the bank deposit or mobile-money payment." // field.remit.errReference
     public static let remitErrEvidence = "Photograph the deposit slip or payment confirmation." // field.remit.errEvidence
+    // Split handover: one handover in several parts (each with its own method, account, photos and amount).
+    public static let splitAction = "Split into parts" // field.split.action
+    public static let splitSingle = "Hand over in one part" // field.split.single
+    public static func splitPartTitle(_ n: Int) -> String { "Part \(n)" } // field.split.part
+    public static let splitAmount = "Amount" // field.split.amount
+    public static let splitAddPart = "Add a part" // field.split.add
+    public static let splitRemovePart = "Remove this part" // field.split.remove
+    public static let splitTotal = "Total handed over" // field.split.total
+    public static let splitRemains = "Remains in hand" // field.split.remains
+    public static let splitFooter = "Each part is sent as its own handover and checked by the office." // field.split.footer
+    public static let splitErrParts = "Add at least two parts." // field.split.errParts
+    public static let splitErrAmount = "Enter the amount." // field.split.errAmount
+    public static func splitPartIssue(_ n: Int, _ message: String) -> String { "Part \(n): \(message)" }
     // DEC-032 Phase 3 (strings doc): collection link, partial reason, transfer evidence, numbers.
     public static let collectionLink = "Pays for" // field.collection.link
     public static let collectionLinkOptional = "Pays for (optional)"

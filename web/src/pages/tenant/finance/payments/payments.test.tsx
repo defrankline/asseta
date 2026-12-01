@@ -133,7 +133,7 @@ describe('PaymentsTab', () => {
     expect(screen.queryByRole('button', { name: 'Record payment' })).not.toBeInTheDocument();
   });
 
-  it('records a bank payment: reference required', async () => {
+  it('records a bank payment; the reference is optional', async () => {
     const user = userEvent.setup();
     mocks.record.mockResolvedValue(makePayment());
     renderWithProviders(<PaymentsTab timeZone="UTC" />, { tenantPermissions: VERIFY });
@@ -142,14 +142,10 @@ describe('PaymentsTab', () => {
     await user.click(within(dialog).getByRole('combobox', { name: /Customer/ }));
     await user.click(await screen.findByRole('option', { name: 'ACME · Acme Builders' }));
     await user.type(within(dialog).getByRole('textbox', { name: /^Amount/ }), '100000');
-    await user.click(within(dialog).getByRole('button', { name: 'Next' }));
     expect(
-      await within(dialog).findByText('A reference is required for bank and mobile money payments'),
-    ).toBeInTheDocument();
-    await user.type(
-      within(dialog).getByRole('textbox', { name: /Transaction reference/ }),
-      'TRX-9',
-    );
+      within(dialog).getByRole('textbox', { name: 'Reference (optional)' }),
+    ).not.toBeRequired();
+    await user.type(within(dialog).getByRole('textbox', { name: 'Reference (optional)' }), 'TRX-9');
     await user.click(within(dialog).getByRole('button', { name: 'Next' }));
     await user.click(await within(dialog).findByRole('button', { name: 'Next' }));
     await user.click(await within(dialog).findByRole('button', { name: 'Record payment' }));

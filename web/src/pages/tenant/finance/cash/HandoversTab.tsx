@@ -18,6 +18,7 @@ import { CustodianFilter } from './custodyPickers';
 import { urlPeriod } from '../../shared/urlPeriod';
 import { UrlPeriodChip } from '../../shared/UrlPeriodChip';
 import { remittanceAccountText, remittanceMethodText } from './remittanceDetails';
+import { SplitPartNote } from './remittanceParts';
 import {
   remittanceChip,
   remittanceCustodian,
@@ -78,7 +79,12 @@ export function HandoversTab({ timeZone }: { timeZone: string }) {
     {
       id: 'number',
       header: 'Number',
-      render: (h) => <strong>{h.remittance_number ?? '—'}</strong>,
+      render: (h) => (
+        <>
+          <strong>{h.remittance_number ?? '—'}</strong>
+          <SplitPartNote handover={h} />
+        </>
+      ),
     },
     { id: 'at', header: 'Handed over', render: (h) => formatInstantIn(h.handed_at, timeZone) },
     { id: 'staff', header: 'Custodian', render: remittanceCustodian },

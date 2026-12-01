@@ -71,7 +71,7 @@ function PayStep({
         required
       />
       {values.method !== 'CASH' && (
-        <FormikTextField name="reference" label="Reference (receipt or transaction no.)" required />
+        <FormikTextField name="reference" label="Reference (optional)" />
       )}
       {!nonCashAllowed && (
         <Typography variant="body2" color="text.secondary">
@@ -166,7 +166,9 @@ export function RecordInvoicePaymentDialog({
                 value: v.amount.trim() === invoice.balance ? 'Full payment' : 'Part payment',
               },
               { label: 'Method', value: SALE_METHOD_LABELS[v.method] },
-              ...(v.method === 'CASH' ? [] : [{ label: 'Reference', value: v.reference.trim() }]),
+              ...(v.method === 'CASH'
+                ? []
+                : [{ label: 'Reference', value: v.reference.trim() || '—' }]),
               { label: 'Received at', value: formatInstantIn(v.received_at, timeZone) },
               { label: 'Evidence', value: v.evidence === null ? 'None' : 'Photo attached' },
             ]}

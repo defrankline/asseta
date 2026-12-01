@@ -209,7 +209,7 @@ fun MoneyHomeScreen(data: ShellData, access: FieldAccess?, permissions: Set<Stri
             Text(H.CASH_IN_HAND_CAPS.uppercase(), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = palette.secondaryText)
             val line = data.cash.firstOrNull()
             Text(line?.let { ShellModel.money(it.estimatedInHand, it.currency) } ?: H.NO_CASH, fontSize = 28.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
-            Text(H.cashFormula(ShellModel.grouped(f.collected), ShellModel.grouped(f.handedOver), ShellModel.grouped(f.expenses)),
+            Text(H.cashFormula(period, line?.estimatedInHand ?: BigDecimal.ZERO, f.byMethod.getValue(PaymentMethod.CASH), f.handedOver, f.expenses),
                 style = MaterialTheme.typography.bodySmall, color = palette.secondaryText, modifier = Modifier.padding(top = 4.dp))
         }
         SectionLabel(H.COLLECTIONS_BY_METHOD)

@@ -5,12 +5,16 @@ import java.math.BigDecimal
 /**
  * DEC-031 D2: how a remittance reached the company and the tenant's requirements on it (CASH_CUSTODY policy keys
  * `remittance_account_required`, `remittance_reference_required`, `remittance_evidence_required`; all off by default).
- * The form enforces them so the supervisor fixes the handover before it is saved; the server applies them again.
+ * The handover form no longer takes a reference (`remittance_reference_required` is retired and ignored). Under
+ * `remittance_evidence_required` a deposit slip or payment confirmation photo is required for bank deposits and mobile
+ * money, never for cash to the office; when it is off photos are optional.
+ * The form enforces the rules so the supervisor fixes the handover before it is saved; the server applies them again.
  */
 data class RemittanceRequirements(
     val accountRequired: Boolean = false,
-    /** Only for bank deposits and mobile money; cash to the office never needs a reference. */
+    /** Retired: handovers carry no reference (kept so older settings still parse). */
     val referenceRequired: Boolean = false,
+    /** Only for bank deposits and mobile money; cash to the office never needs a photo. */
     val evidenceRequired: Boolean = false,
 )
 
@@ -47,7 +51,6 @@ enum class PartialReasonMode { NONE, OPTIONAL, REQUIRED }
 
 object RemittanceRules {
     const val ERR_ACCOUNT = "Choose the company account the money was paid into."
-    const val ERR_REFERENCE = "Enter the transaction reference of the bank deposit or mobile-money payment."
     const val ERR_EVIDENCE = "Photograph the deposit slip or payment confirmation."
     const val ERR_ACCOUNT_MISMATCH = "The account you chose does not match how the money was handed over."
     const val ERR_ACCOUNT_CURRENCY = "The account you chose holds a different currency."
@@ -75,7 +78,19 @@ object RemittanceRules {
     /** At least 3 characters, as the server requires. */
     fun partialReasonValid(reason: String): Boolean = reason.trim().length >= MIN_PARTIAL_REASON
 
-    fun referenceRequired(req: RemittanceRequirements, method: RemittanceMethod): Boolean = req.referenceRequired && method.nonCash
+    /** A deposit slip or payment confirmation photo: when the tenant requires it, for bank deposits and mobile money only. */
+    fun evidenceRequired(req: RemittanceRequirements, method: RemittanceMethod): Boolean = req.evidenceRequired && method.nonCash
+
+    /** Fewest parts of a split handover. */
+    const val MIN_SPLIT_PARTS = 2
+
+    /** The total of a split handover: the sum of its parts' amounts, or null while any part has no valid amount. */
+    fun splitTotal(amounts: List<BigDecimal?>): BigDecimal? =
+        if (amounts.isEmpty() || amounts.any { it == null || it.signum() <= 0 }) null else amounts.fold(BigDecimal.ZERO) { s, a -> s + a!! }
+
+    /** What stays in hand after a handover of [total] from [balance] (null when either is unknown; never below 0). */
+    fun remainingInHand(balance: BigDecimal?, total: BigDecimal?): BigDecimal? =
+        if (balance == null || total == null) null else (balance - total).max(BigDecimal.ZERO)
 
     /**
      * Why the remittance cannot be saved yet (empty = fine). [account] is the chosen account (null = none);
@@ -87,7 +102,6 @@ object RemittanceRules {
         accountId: String?,
         account: DepositAccountOption?,
         currency: String,
-        reference: String,
         photoCount: Int,
     ): List<String> {
         val messages = mutableListOf<String>()
@@ -97,8 +111,7 @@ object RemittanceRules {
             account != null && !account.currency.equals(currency.trim(), ignoreCase = true) -> messages += ERR_ACCOUNT_CURRENCY
             accountId == null && req.accountRequired -> messages += ERR_ACCOUNT
         }
-        if (referenceRequired(req, method) && reference.isBlank()) messages += ERR_REFERENCE
-        if (req.evidenceRequired && photoCount == 0) messages += ERR_EVIDENCE
+        if (evidenceRequired(req, method) && photoCount == 0) messages += ERR_EVIDENCE
         if (photoCount > MAX_EVIDENCE) messages += "At most $MAX_EVIDENCE photos per handover."
         return messages
     }

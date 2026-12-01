@@ -19,6 +19,7 @@ from asseta.core.errors import ERROR_RESPONSES
 from asseta.modules.expenses.router import EXPENSE_READ
 from asseta.modules.finance.common import tenant_settings
 from asseta.modules.finance.permissions import FINANCE_READ
+from asseta.modules.finance.permissions import REPORT as FINANCE_REPORT
 from asseta.modules.geospatial.router import FLEET_READ
 from asseta.modules.hours.permissions import HOURS_READ
 from asseta.modules.identity.catalog import PermissionScope
@@ -49,6 +50,7 @@ from asseta.modules.reports.sources_hours import CUSTOMER_HOURS as CUSTOMER_HOUR
 from asseta.modules.reports.sources_money import CASH, EXPENSES, PLATFORM_SUBSCRIPTION, SUBSCRIPTION
 from asseta.modules.reports.sources_ops import ALERTS, FLEET, READINGS, UTILISATION
 from asseta.modules.reports.sources_petty import PETTY_CASH_EXPENSES, PETTY_CASH_STATEMENT
+from asseta.modules.reports.sources_revenue import REVENUE, REVENUE_BY
 from asseta.modules.tenancy.models import Tenant
 
 TENANT_REPORTS: tuple[ReportDefinition, ...] = (
@@ -66,6 +68,8 @@ TENANT_REPORTS: tuple[ReportDefinition, ...] = (
     SALES_COLLECTIONS,
     CREDIT_INVOICES,
     CREDIT_INVOICE_PAYMENTS,
+    REVENUE,
+    REVENUE_BY,
 )
 PLATFORM_REPORTS: tuple[ReportDefinition, ...] = (PLATFORM_SUBSCRIPTION,)
 # Each report reuses its list endpoint's permission dependency (declared by the owning module).
@@ -78,6 +82,7 @@ PERMISSIONS: dict[str, Callable[..., RequestContext]] = {
     "tenant.pettycash.read": PETTY_READ,  # also needs the PETTY_CASH capability
     "tenant.hours.read": HOURS_READ,  # ADR-008 reports also need the CUSTOMER_HOURS capability
     "tenant.machine_report.read": MACHINE_REPORT_READ,
+    "tenant.finance.report": FINANCE_REPORT,
     "platform.invoice.read": INVOICE_READ,
 }
 FORMATS = {"csv": ("text/csv; charset=utf-8", CSV_ROW_CAP), "pdf": ("application/pdf", PDF_ROW_CAP)}
@@ -199,6 +204,8 @@ REPORT_CAPABILITY = {
     "sales_collections": CUSTOMER_HOURS,
     "credit_invoices": CUSTOMER_HOURS,
     "credit_invoice_payments": CUSTOMER_HOURS,
+    "revenue": CUSTOMER_HOURS,
+    "revenue_by": CUSTOMER_HOURS,
 }
 
 

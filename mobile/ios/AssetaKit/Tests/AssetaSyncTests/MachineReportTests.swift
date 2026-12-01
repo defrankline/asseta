@@ -249,7 +249,6 @@ struct MachineReportTests {
             Issue.record("two credit lines accepted"); return
         }
         #expect(t.messages.contains(MachineReportTexts.saleErrCreditTwice))
-        #expect(!AccountabilityRules.referenceMissing(PaymentLine(method: "CREDIT")))
     }
 
     @Test func creditSaleQueuesAmountOnlyLine() throws {
@@ -443,7 +442,13 @@ struct MachineReportTests {
                                                                  noncashAllowed: false) else {
             Issue.record("bank accepted"); return
         }
-        #expect(bank.messages.count == 2)
+        #expect(bank.messages == [FieldAccountabilityTexts.hoursErrNoncashOff])
+        // The reference is optional: a bank payment without one passes (and is sent without one).
+        guard case let .success(noRef) = CreditPaymentRules.check(amountText: "10", balance: 100, method: "MOBILE_MONEY",
+                                                                  reference: " ", noncashAllowed: true) else {
+            Issue.record("no reference refused"); return
+        }
+        #expect(noRef.amount == 10 && noRef.reference == nil)
     }
 
     @Test func invoicePaymentQueuesTheOperationAndLowersTheBalance() throws {

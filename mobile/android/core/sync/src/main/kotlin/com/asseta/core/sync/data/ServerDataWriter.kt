@@ -36,7 +36,7 @@ object IsoTime {
  * Applies server snapshots/deltas to the local cache in one transaction per page, together with the cursor, so a crash
  * can never persist a cursor without its data. Server-owned rows are upserted by (id, version): newer wins.
  */
-class ServerDataWriter(private val db: () -> AssetaDatabase, private val json: Json) {
+class ServerDataWriter(private val db: () -> AssetaDatabase, private val json: Json, private val nowMs: () -> Long = System::currentTimeMillis) {
 
     suspend fun applyRegistration(tenantId: String, session: DeviceSessionDto) {
         val database = db()
@@ -121,7 +121,7 @@ class ServerDataWriter(private val db: () -> AssetaDatabase, private val json: J
         if (refs.isNotEmpty()) field.upsertReferences(refs)
         applyDepositAccounts(database, tenantId, data.depositAccounts.orEmpty())
         applyFinance(database, tenantId, data)
-        InboxWriter(json).apply(database, tenantId, data)
+        InboxWriter(json, nowMs).apply(database, tenantId, data)
     }
 
     /**

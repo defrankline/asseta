@@ -116,6 +116,7 @@ def test_remittance_details_are_optional_by_default_and_carry_account_and_eviden
     mgr, acct = f.manager, f.accountant
     op = _staff(f, "Operator Baraka")
     _collect(mgr, f, op, "90000")
+    cash_policy(f, remittance_evidence_required=False)  # the slip photo is on by default; this company turned it off
 
     # An older client: no method, account, reference or evidence -> recorded exactly as before.
     legacy = _ok(mgr.post(f"{C}/handovers", {"staff_member_id": op, "amount": "10000", "handed_at": T1}))
@@ -189,14 +190,18 @@ def test_remittance_requirements_follow_policy_and_master_switch(api: Api) -> No
     cash = _ok(mgr.post(f"{C}/handovers", {**base, "deposit_account_id": office["id"]}))
     assert cash["method"] == "CASH_TO_OFFICE"
 
+    # No transaction reference is ever asked for, even by an older stored policy that still says so.
     cash_policy(f, remittance_account_required=True, remittance_reference_required=True)
-    _err(mgr.post(f"{C}/handovers", {**base, "deposit_account_id": bank["id"]}), 422, "REMITTANCE_REFERENCE_REQUIRED")
-    _ok(mgr.post(f"{C}/handovers", {**base, "deposit_account_id": office["id"]}))  # cash needs no reference
-    _ok(mgr.post(f"{C}/handovers", {**base, "deposit_account_id": bank["id"], "reference": "NMB-1"}))
-
-    cash_policy(f, remittance_evidence_required=True)
+    _ok(mgr.post(f"{C}/handovers", {**base, "deposit_account_id": office["id"]}))
+    # The slip photo (on by default): bank and mobile money need it, cash handed to the office never does.
     _err(mgr.post(f"{C}/handovers", {**base, "deposit_account_id": bank["id"]}), 422, "REMITTANCE_EVIDENCE_REQUIRED")
-    _ok(mgr.post(f"{C}/handovers", {**base, "evidence_attachment_ids": [_photo(api, mgr)]}))
+    _ok(
+        mgr.post(
+            f"{C}/handovers", {**base, "deposit_account_id": bank["id"], "evidence_attachment_ids": [_photo(api, mgr)]}
+        )
+    )
+    cash_policy(f, remittance_evidence_required=False)
+    _ok(mgr.post(f"{C}/handovers", {**base, "method": "BANK_DEPOSIT"}))
 
     # The CASH_CUSTODY master switch off: the DEC-031 requirements read as off (the details stay optional).
     cash_policy(f, enabled=False, remittance_evidence_required=True, remittance_account_required=True)

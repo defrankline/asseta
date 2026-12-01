@@ -416,6 +416,10 @@ class OwnerData(private val repo: OwnerRepository, val tenantId: String, private
             scorecardDetail(staffId, from.toString(), to.toString())
         }
 
+    /** Revenue for tenant-local days [from]..[to] (tenant.finance.report). */
+    suspend fun revenue(from: java.time.LocalDate, to: java.time.LocalDate): Load<com.asseta.core.model.owner.RevenueDto> =
+        repo.load(tenantId, "revenue:$from:$to", com.asseta.core.model.owner.RevenueDto.serializer()) { revenue(from.toString(), to.toString()) }
+
     suspend fun idleMachines(): Load<List<com.asseta.core.model.owner.IdleMachineDto>> =
         repo.load(tenantId, "idle_machines", ListSerializer(com.asseta.core.model.owner.IdleMachineDto.serializer())) { idleMachines(pageSize = LIST_PAGE).items }
 

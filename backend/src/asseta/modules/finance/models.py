@@ -88,7 +88,6 @@ class CustomerPayment(UuidPk, SyncRevisioned, Base):
         UniqueConstraint("tenant_id", "method", "reference", name="uq_customer_payment_reference"),
         UniqueConstraint("tenant_id", "collection_number", name="uq_customer_payment_number"),
         CheckConstraint("amount > 0", name="ck_customer_payment_amount"),
-        CheckConstraint("method = 'CASH' OR reference IS NOT NULL", name="ck_customer_payment_reference"),
     )
 
     tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tenant.id"), nullable=False, index=True)
@@ -174,6 +173,9 @@ class CashHandover(UuidPk, SyncRevisioned, Base):
     deposit_account_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("company_deposit_account.id"))
     # DEC-032: the generated reference RMT-<yyyy>-<nnnnn>; `reference` stays the bank/mobile transaction reference.
     remittance_number: Mapped[str] = mapped_column(String(32), nullable=False)
+    # One handover split into parts (one row per part): the shared id and the whole amount (null = not split).
+    split_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), index=True)
+    split_total: Mapped[Decimal | None] = mapped_column(MONEY)
     evidence: Mapped[list[RemittanceEvidence]] = relationship(
         RemittanceEvidence,
         primaryjoin="CashHandover.id == foreign(RemittanceEvidence.handover_id)",

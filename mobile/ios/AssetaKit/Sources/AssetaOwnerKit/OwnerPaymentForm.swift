@@ -12,7 +12,7 @@ public enum OwnerPaymentTexts {
     public static let invoice = "INVOICE"
     public static let amount = "Amount"
     public static let method = "METHOD"
-    public static let reference = "Reference"
+    public static let reference = "Reference (optional)"
     public static let referenceHint = "Bank or mobile money transaction reference"
     public static let received = "RECEIVED"
     public static let today = "Today"
@@ -22,7 +22,6 @@ public enum OwnerPaymentTexts {
     public static let noOpen = "No open credit invoices."
     public static let chooseInvoice = "Choose the invoice being paid."
     public static let amountNeeded = "Enter the amount received (more than 0)."
-    public static let referenceNeeded = "Enter the transaction reference for a bank or mobile money payment."
     public static let cashNote = "Cash goes into your cash with you until you hand it over."
     public static let claimedNote = "Bank and mobile money stay unconfirmed until the office checks them."
 
@@ -63,7 +62,7 @@ public enum OwnerPayMethod: String, CaseIterable, Sendable, Hashable {
         }
     }
 
-    public var needsReference: Bool { self != .cash }
+    public var takesReference: Bool { self != .cash }
 }
 
 /// The form as typed. `key` is the visit's Idempotency-Key and the payment's `client_id`.
@@ -102,9 +101,6 @@ public enum OwnerPaymentRules {
         guard let invoice else { return OwnerPaymentTexts.chooseInvoice }
         guard let amount = amount(d.amount) else { return OwnerPaymentTexts.amountNeeded }
         if amount > invoice.balance.value { return OwnerPaymentTexts.overBalance(invoice.balance.value) }
-        if d.method.needsReference && d.reference.trimmingCharacters(in: .whitespaces).isEmpty {
-            return OwnerPaymentTexts.referenceNeeded
-        }
         return nil
     }
 
@@ -119,7 +115,7 @@ public enum OwnerPaymentRules {
         let reference = d.reference.trimmingCharacters(in: .whitespaces)
         let note = d.note.trimmingCharacters(in: .whitespacesAndNewlines)
         return CreditInvoicePaymentIn(clientID: d.key, amount: amount(d.amount) ?? 0, method: d.method.rawValue,
-                                      reference: d.method.needsReference && !reference.isEmpty ? reference : nil,
+                                      reference: d.method.takesReference && !reference.isEmpty ? reference : nil,
                                       receivedAt: receivedAt(yesterday: d.yesterday, now: now, calendar: calendar),
                                       note: note.isEmpty ? nil : note)
     }

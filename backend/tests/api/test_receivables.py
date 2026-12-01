@@ -108,7 +108,11 @@ def test_partial_payments_deposit_claims_and_statement(api: Api) -> None:
     no_ref = f.accountant.post(
         P, {"customer_id": f.customer_id, "amount": "1", "method": "BANK", "received_at": "2026-11-02T09:00:00+00:00"}
     )
-    assert no_ref.status_code == 422
+    assert no_ref.status_code == 201, no_ref.text  # a bank or mobile-money reference is optional
+    rejected = f.accountant2.post(
+        f"{T}/customer-payments/{no_ref.json()['id']}/decision", {"verified": False, "note": "Entered by mistake"}
+    )
+    assert rejected.status_code == 200, rejected.text
 
     # A supervisor's cash collection is a claim until the office verifies it.
     cash = f.supervisor.post(

@@ -1,6 +1,6 @@
 /**
  * Settings the server retired (ADR-008: jobs, contracts, hire invoices, site check-ins, unbilled work;
- * backend `RETIRED_FIELDS`). The effective policy never returns them, but versions stored before they
+ * backend `RETIRED_FIELDS`, and keys kept only so stored versions load). They are never shown, but versions stored before they
  * were retired still carry them in their `values`; the version history leaves them out.
  */
 export const RETIRED_POLICY_KEYS: ReadonlySet<string> = new Set([
@@ -25,6 +25,8 @@ export const RETIRED_POLICY_KEYS: ReadonlySet<string> = new Set([
   'engine_activity_min_minutes',
   'authorization_tolerance_minutes',
   'engine_without_work_case_min_minutes',
+  // CASH_CUSTODY: handovers ask for no transaction reference (the slip photo is the evidence).
+  'remittance_reference_required',
   // OVERSIGHT
   'unbilled_after_days',
   'site_checkin_required',

@@ -214,11 +214,7 @@ function PaymentLineFields({
         </Typography>
       )}
       {NEEDS_REFERENCE.has(line.method) && (
-        <FormikTextField
-          name={at('reference')}
-          label="Reference (receipt or transaction no.)"
-          required
-        />
+        <FormikTextField name={at('reference')} label="Reference (optional)" />
       )}
       {line.method !== 'CREDIT' && (
         <FormikDateTimeField

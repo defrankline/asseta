@@ -363,8 +363,8 @@ public struct NewReportReading: Sendable {
 
 /// Offline checks of a credit invoice payment (the server re-checks balance and custody).
 public enum CreditPaymentRules {
-    /// Amount > 0 and at most the balance; bank and mobile money need a reference and the tenant's
-    /// `field_noncash_payments`.
+    /// Amount > 0 and at most the balance; bank and mobile money need the tenant's `field_noncash_payments`
+    /// (their reference is optional).
     public static func check(amountText: String, balance: Decimal, method: String, reference: String,
                              noncashAllowed: Bool) -> Result<(amount: Decimal, reference: String?), AccountabilityRules.Problems> {
         typealias T = MachineReportTexts
@@ -375,7 +375,6 @@ public enum CreditPaymentRules {
         let ref = AccountabilityRules.trimmed(reference, max: AccountabilityRules.maxReference)
         if method != "CASH" {
             if !noncashAllowed { m.append(FieldAccountabilityTexts.hoursErrNoncashOff) }
-            if ref == nil { m.append(FieldAccountabilityTexts.hoursErrReference) }
         }
         guard m.isEmpty, let amount else { return .failure(AccountabilityRules.Problems(messages: m)) }
         return .success((amount, method == "CASH" ? nil : ref))

@@ -8,7 +8,7 @@ import SwiftUI
 private typealias T = MachineReportOwnerTexts
 
 /// The ADR-008 Owner screens pushed on the shell's stack.
-enum OwnerScreen: Hashable { case approvals, customers, machines, money, reports, settings }
+enum OwnerScreen: Hashable { case approvals, customers, machines, money, reports, revenue, settings }
 
 /// Local days (`YYYY-MM-DD`) of a period for the server's date filters.
 enum OwnerPeriod: String, CaseIterable, Hashable {

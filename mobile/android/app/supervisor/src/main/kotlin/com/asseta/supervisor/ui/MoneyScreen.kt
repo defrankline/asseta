@@ -50,6 +50,7 @@ import com.asseta.supervisor.R
 import com.asseta.supervisor.ui.finance.CashFormViewModel
 import com.asseta.supervisor.ui.finance.CustodySection
 import com.asseta.supervisor.ui.finance.MyCashTexts
+import com.asseta.supervisor.ui.accountability.FieldAccountabilityTexts
 import java.time.LocalDate
 
 /**
@@ -221,7 +222,8 @@ private fun ExpenseRow(e: ExpenseItem) {
 private fun CashRow(c: CashItem) {
     InboxRow(
         InboxTexts.money(c.amount, c.currency), c.status,
-        listOfNotNull(c.number, c.reference, c.note).joinToString(" · ").ifEmpty { null },
+        listOfNotNull(c.number, c.splitTotal?.let { FieldAccountabilityTexts.splitOf(com.asseta.supervisor.ui.home.ShellModel.money(it.toBigDecimalOrNull() ?: java.math.BigDecimal.ZERO, c.currency)) }, c.reference, c.note)
+            .joinToString(" · ").ifEmpty { null },
         LocalTime.format(c.atMs),
         c.decisionNote?.let { "Office note: $it" },
     )
@@ -324,6 +326,7 @@ fun CashDetailScreen(
             LabeledRow("Amount", InboxTexts.money(c.amount, c.currency))
             c.number?.let { LabeledRow(if (collection) com.asseta.supervisor.ui.accountability.FieldAccountabilityTexts.MONEY_COLLECTION_NUMBER else com.asseta.supervisor.ui.accountability.FieldAccountabilityTexts.MONEY_REMITTANCE_NUMBER, it) }
             if (collection) LabeledRow("Customer", customers.firstOrNull { it.id == c.customerId }?.name ?: "Customer")
+            c.splitTotal?.let { LabeledRow(FieldAccountabilityTexts.SPLIT_DETAIL_TOTAL, com.asseta.supervisor.ui.home.ShellModel.money(it.toBigDecimalOrNull() ?: java.math.BigDecimal.ZERO, c.currency)) }
             c.reference?.let { LabeledRow("Reference", it) }
             LabeledRow(if (collection) "Received" else "Handed over", LocalTime.format(c.atMs))
         }

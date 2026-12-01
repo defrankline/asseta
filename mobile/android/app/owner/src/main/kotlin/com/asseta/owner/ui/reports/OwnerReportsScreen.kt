@@ -134,6 +134,7 @@ object OwnerReportsPresentation {
 
     /** The REPORTS rows the role can open (no files: each opens the matching screen). */
     fun links(f: OwnerFeatures): List<ReportLink> = listOfNotNull(
+        ReportLink(RevenueTexts.REPORT_ROW, OwnerDestination.Revenue).takeIf { f.revenue },
         ReportLink(OwnerReportsTexts.ROW_CUSTOMER_HOURS, OwnerDestination.Customers).takeIf { f.customers },
         ReportLink(OwnerReportsTexts.ROW_BY_MACHINE, OwnerDestination.Machines).takeIf { f.machineReports },
         ReportLink(OwnerReportsTexts.ROW_BY_REASON, OwnerDestination.HoursByReason).takeIf { f.machineReports },

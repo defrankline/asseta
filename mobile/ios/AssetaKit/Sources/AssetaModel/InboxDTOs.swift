@@ -308,8 +308,12 @@ public struct SyncCashHandoverDTO: Codable, Hashable, Sendable, Identifiable {
 
     /// RMT- number (DEC-032 Phase 3); nil from older servers.
     public let remittanceNumber: String?
+    /// Parts of one split handover share `split_id`; `split_total` is the whole handover (nil when not split).
+    public let splitID: UUID?
+    public let splitTotal: String?
 
     enum CodingKeys: String, CodingKey {
+        case splitID = "split_id", splitTotal = "split_total"
         case remittanceNumber = "remittance_number"
         case id, amount, currency, status, reference, note, source, method
         case depositAccountID = "deposit_account_id", depositAccountName = "deposit_account_name"

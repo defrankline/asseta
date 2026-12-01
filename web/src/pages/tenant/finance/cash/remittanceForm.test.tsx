@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PERMISSIONS as P } from '../../../../access/permissionCodes';
@@ -11,11 +11,14 @@ import { makeHandover, page } from '../../../../test/financeFixtures';
 import { renderWithProviders } from '../../../../test/renderWithProviders';
 import { HandoverDialog } from './CashDialogs';
 import { RemittanceDecisionDialog } from './CustodyDialogs';
+import type { CashHandoverIn } from '../../../../api/types';
 import {
   handoverSchemaFor,
+  newRemittancePart,
   NO_REMITTANCE_REQUIREMENTS,
   remittanceRequirements,
   toHandoverPayload,
+  toSplitPayloads,
   type HandoverValues,
 } from './cashForms';
 
@@ -66,7 +69,6 @@ const ACCOUNT: DepositAccountDto = {
 
 const ALL_ON = {
   enabled: true,
-  remittance_reference_required: true,
   remittance_evidence_required: true,
   remittance_account_required: true,
 };
@@ -114,55 +116,61 @@ beforeEach(() => {
   m.myCustody.mockResolvedValue([]);
 });
 
+const BASE: HandoverValues = {
+  staff_member_id: '',
+  amount: '100',
+  currency: '',
+  method: 'CASH_TO_OFFICE',
+  deposit_account_id: '',
+  evidence: [],
+  handed_at: '2026-10-21T15:00:00Z',
+  note: '',
+  split: false,
+  parts: [],
+  partial_required: false,
+  partial_reason_id: '',
+  partial_reason: '',
+};
+
 describe('remittance requirements', () => {
   it('reads every switch as off while the cash custody controls are off', () => {
     expect(remittanceRequirements({ ...ALL_ON, enabled: false })).toEqual(
       NO_REMITTANCE_REQUIREMENTS,
     );
     expect(remittanceRequirements(null)).toEqual(NO_REMITTANCE_REQUIREMENTS);
-    expect(remittanceRequirements(ALL_ON)).toEqual({
-      reference: true,
-      evidence: true,
-      account: true,
-    });
+    expect(remittanceRequirements(ALL_ON)).toEqual({ evidence: true, account: true });
   });
 
-  it('never asks for a reference when cash is handed to the office', () => {
-    const schema = handoverSchemaFor({ reference: true, evidence: false, account: false });
-    const base: HandoverValues = {
-      staff_member_id: '',
-      amount: '100',
-      currency: '',
-      method: 'CASH_TO_OFFICE',
-      deposit_account_id: '',
-      reference: '',
-      evidence: [],
-      handed_at: '2026-10-21T15:00:00Z',
-      note: '',
-      partial_required: false,
-      partial_reason_id: '',
-      partial_reason: '',
-    };
-    expect(schema.isValidSync(base)).toBe(true);
-    expect(schema.isValidSync({ ...base, method: 'MOBILE_MONEY' })).toBe(false);
-    expect(schema.isValidSync({ ...base, method: 'MOBILE_MONEY', reference: 'MP123' })).toBe(true);
+  it('asks for a slip photo for bank and mobile money, never for cash to the office', () => {
+    const schema = handoverSchemaFor({ evidence: true, account: false });
+    expect(schema.isValidSync(BASE)).toBe(true);
+    expect(schema.isValidSync({ ...BASE, method: 'MOBILE_MONEY' })).toBe(false);
+    expect(schema.isValidSync({ ...BASE, method: 'BANK_DEPOSIT' })).toBe(false);
+    expect(
+      schema.isValidSync({ ...BASE, method: 'BANK_DEPOSIT', evidence: [{ id: 'a1' } as never] }),
+    ).toBe(true);
   });
 
-  it('sends method, account, reference and photo ids', () => {
+  it('checks each part of a split handover on its own', () => {
+    const schema = handoverSchemaFor({ evidence: true, account: false });
+    const bank = newRemittancePart('p1', 'BANK_DEPOSIT', '60');
+    const cash = newRemittancePart('p2', 'CASH_TO_OFFICE', '40');
+    const split: HandoverValues = { ...BASE, amount: '', split: true, parts: [bank, cash] };
+    expect(schema.isValidSync(split)).toBe(false); // the bank part has no photo
+    const bankWithPhoto = { ...bank, evidence: [{ id: 'a1' } as never] };
+    expect(schema.isValidSync({ ...split, parts: [bankWithPhoto, cash] })).toBe(true);
+    expect(schema.isValidSync({ ...split, parts: [bankWithPhoto] })).toBe(false);
+  });
+
+  it('sends method, account and photo ids, and no transaction reference', () => {
     const body = toHandoverPayload(
       {
-        staff_member_id: '',
+        ...BASE,
         amount: ' 100 ',
         currency: 'TZS',
         method: 'BANK_DEPOSIT',
         deposit_account_id: ACCOUNT.id,
-        reference: ' TX1 ',
         evidence: [{ id: 'a1' } as never, { id: 'a2' } as never],
-        handed_at: '2026-10-21T15:00:00Z',
-        note: '',
-        partial_required: false,
-        partial_reason_id: '',
-        partial_reason: '',
       },
       'client-1',
     );
@@ -170,48 +178,83 @@ describe('remittance requirements', () => {
       amount: '100',
       method: 'BANK_DEPOSIT',
       deposit_account_id: ACCOUNT.id,
-      reference: 'TX1',
       evidence_attachment_ids: ['a1', 'a2'],
       client_id: 'client-1',
     });
+    expect(body).not.toHaveProperty('reference');
+    expect(body).not.toHaveProperty('split_id');
+  });
+
+  it('builds one body per part sharing the split id and the whole amount', () => {
+    const bodies = toSplitPayloads(
+      {
+        ...BASE,
+        currency: 'TZS',
+        split: true,
+        partial_reason: 'Fuel bought on site',
+        parts: [
+          newRemittancePart('p1', 'BANK_DEPOSIT', '60000'),
+          newRemittancePart('p2', 'CASH_TO_OFFICE', '40000.5'),
+        ],
+      },
+      'split-1',
+    );
+    expect(bodies).toHaveLength(2);
+    expect(bodies.map((b) => [b.client_id, b.method, b.amount])).toEqual([
+      ['p1', 'BANK_DEPOSIT', '60000'],
+      ['p2', 'CASH_TO_OFFICE', '40000.5'],
+    ]);
+    for (const b of bodies) {
+      expect(b).toMatchObject({
+        split_id: 'split-1',
+        split_total: '100000.5',
+        partial_reason: 'Fuel bought on site',
+      });
+      expect(b).not.toHaveProperty('reference');
+    }
   });
 });
 
 describe('HandoverDialog (record remittance)', () => {
-  it('explains the switched-on requirements and blocks until they are met', async () => {
+  it('starts at bank deposit and explains the switched-on requirements', async () => {
     const user = userEvent.setup();
     policy(ALL_ON);
     renderDialog();
     await toDeposit(user);
+    expect(screen.getByRole('combobox', { name: /How was it paid/ })).toHaveTextContent(
+      'Bank deposit',
+    );
     expect(
       await screen.findByText(/Your organisation requires the company account the money was paid/),
     ).toBeInTheDocument();
-    await pick(user, /How was it paid/, 'Bank deposit');
+    expect(screen.queryByRole('textbox', { name: /reference/i })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Next' }));
     expect(
       await screen.findByText(
         'Your organisation requires the company account the money was paid into',
       ),
     ).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        'Your organisation requires the transaction reference for bank and mobile-money remittances',
-      ),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        'Your organisation requires a photo of the deposit slip or payment confirmation',
-      ),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/Add a photo of the deposit slip/)).toBeInTheDocument();
     expect(m.recordHandover).not.toHaveBeenCalled();
   });
 
-  it('records a bank remittance with its account, reference and photo', async () => {
+  it('starts at the method the policy names', async () => {
+    const user = userEvent.setup();
+    policy({ enabled: true, default_remittance_method: 'MOBILE_MONEY' });
+    renderDialog();
+    await toDeposit(user);
+    await waitFor(() => {
+      expect(screen.getByRole('combobox', { name: /How was it paid/ })).toHaveTextContent(
+        'Mobile money',
+      );
+    });
+  });
+
+  it('records a bank remittance with its account and photo', async () => {
     const user = userEvent.setup();
     policy(ALL_ON);
     const onRecorded = renderDialog();
     await toDeposit(user);
-    await pick(user, /How was it paid/, 'Bank deposit');
     const account = screen.getByRole('combobox', { name: /Company account/ });
     await user.click(account);
     await user.type(account, 'crdb');
@@ -224,7 +267,6 @@ describe('HandoverDialog (record remittance)', () => {
         expect.any(AbortSignal),
       );
     });
-    await user.type(screen.getByRole('textbox', { name: /Transaction reference/ }), 'TX-77');
     await user.upload(
       screen.getByLabelText('Add photo'),
       new File(['x'], 'slip.jpg', { type: 'image/jpeg' }),
@@ -237,14 +279,61 @@ describe('HandoverDialog (record remittance)', () => {
     await waitFor(() => {
       expect(onRecorded).toHaveBeenCalled();
     });
-    expect(m.recordHandover.mock.lastCall?.[0]).toMatchObject({
+    expect(m.recordHandover).toHaveBeenCalledTimes(1);
+    const body = m.recordHandover.mock.lastCall?.[0];
+    expect(body).toMatchObject({
       amount: '50000',
       currency: 'TZS',
       method: 'BANK_DEPOSIT',
       deposit_account_id: ACCOUNT.id,
-      reference: 'TX-77',
       evidence_attachment_ids: ['aaaaaaaa-0000-4000-8000-000000000001'],
     });
+    expect(body).not.toHaveProperty('reference');
+    expect(body?.split_id).toBeUndefined();
+  });
+
+  it('splits a handover into a bank deposit and cash to the office', async () => {
+    const user = userEvent.setup();
+    // The office user cannot read the policy: the method starts at bank deposit, nothing is required.
+    const onRecorded = renderDialog([P.tenantFinanceCash]);
+    await user.type(screen.getByRole('textbox', { name: /Amount/ }), '70000');
+    await user.click(screen.getByRole('checkbox', { name: /Split into parts/ }));
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    const part1 = await screen.findByRole('region', { name: 'Part 1' });
+    const part2 = screen.getByRole('region', { name: 'Part 2' });
+    expect(within(part1).getByRole('combobox', { name: /How was it paid/ })).toHaveTextContent(
+      'Bank deposit',
+    );
+    expect(within(part2).getByRole('combobox', { name: /How was it paid/ })).toHaveTextContent(
+      'Cash handed to the office',
+    );
+    expect(within(part1).getByRole('textbox', { name: /Amount/ })).toHaveValue('70000');
+    const amount1 = within(part1).getByRole('textbox', { name: /Amount/ });
+    await user.clear(amount1);
+    await user.type(amount1, '50000');
+    await user.type(within(part2).getByRole('textbox', { name: /Amount/ }), '20000');
+    expect(screen.getByText(/Total of the parts: 70,000/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    await user.click(await screen.findByRole('button', { name: 'Next' }));
+    await user.click(await screen.findByRole('button', { name: 'Record remittance' }));
+    await waitFor(() => {
+      expect(onRecorded).toHaveBeenCalled();
+    });
+    expect(m.recordHandover).toHaveBeenCalledTimes(2);
+    const [[first, key1], [second, key2]] = m.recordHandover.mock.calls as [
+      [CashHandoverIn, string],
+      [CashHandoverIn, string],
+    ];
+    expect(first).toMatchObject({ method: 'BANK_DEPOSIT', amount: '50000', split_total: '70000' });
+    expect(second).toMatchObject({
+      method: 'CASH_TO_OFFICE',
+      amount: '20000',
+      split_total: '70000',
+    });
+    expect(first.split_id).toEqual(expect.any(String));
+    expect(second.split_id).toBe(first.split_id);
+    expect(first.client_id).not.toBe(second.client_id);
+    expect(key1).not.toBe(key2);
   });
 
   it('shows a server refusal code in plain words', async () => {

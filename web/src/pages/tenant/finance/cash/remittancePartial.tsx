@@ -8,7 +8,7 @@ import type { CashCustodyBalanceDto } from '../../../../api/types';
 import { FormikTextField } from '../../../../components/forms/FormikTextField';
 import { useAsyncResource } from '../../../../hooks/useAsyncResource';
 import { useSession } from '../../../../session/useSession';
-import { isPartialRemittance, type HandoverValues } from './cashForms';
+import { handoverTotal, isPartialRemittance, type HandoverValues } from './cashForms';
 import { useCashPolicy } from './custodyHooks';
 import { FormikCashReasonIdPicker } from './custodyPickers';
 
@@ -47,7 +47,7 @@ export function PartialRemittanceFields({
   );
   const res = useAsyncResource(load, [custodian], fullBalance && canRead);
   const balance = balanceOf(res.data, values.currency);
-  const short = balance !== null && isPartialRemittance(balance, values.amount.trim());
+  const short = balance !== null && isPartialRemittance(balance, handoverTotal(values));
   useEffect(() => {
     void setFieldValue('partial_required', fullBalance && short, false);
   }, [fullBalance, short, setFieldValue]);
@@ -58,7 +58,9 @@ export function PartialRemittanceFields({
       <Alert severity={short ? 'warning' : 'info'}>
         {short
           ? 'This leaves part of the balance with the custodian. Your company policy expects the full balance, so say why; someone else decides the reason.'
-          : 'If this is less than the custodian’s full balance, say why.'}
+          : values.split
+            ? 'If the parts together are less than the custodian’s full balance, say why (one reason covers every part).'
+            : 'If this is less than the custodian’s full balance, say why.'}
       </Alert>
       <FormikCashReasonIdPicker
         kind="PARTIAL_REMITTANCE"

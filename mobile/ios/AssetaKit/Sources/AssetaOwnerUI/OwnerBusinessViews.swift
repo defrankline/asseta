@@ -476,6 +476,7 @@ struct OwnerReportsView: View {
         case .hoursByReason: byReason = true
         case .money: push(OwnerScreen.money)
         case .cash: push(OwnerRoute.cash)
+        case .revenue: push(OwnerScreen.revenue)
         }
     }
 

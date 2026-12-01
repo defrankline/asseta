@@ -137,9 +137,10 @@ class HoursPricingTest {
         fun draft(vararg lines: PaymentLine) = HoursSaleDraft(false, "acme", "", "", "ex01", "6", lines.toList(), "")
         val cash = PaymentLine(PaymentMethod.CASH, "300000", "")
         val bank = PaymentLine(PaymentMethod.BANK, "270000", "")
-        assertEquals(listOf(AccountabilityMessages.REFERENCE), (AccountabilityRules.hoursSale(draft(cash, bank), false, true, price) as FormCheck.Invalid).messages)
+        // The reference of a bank or mobile-money part is optional.
+        assertTrue(AccountabilityRules.hoursSale(draft(cash, bank), false, true, price) is FormCheck.Valid)
         assertEquals(
-            listOf(AccountabilityMessages.NONCASH_OFF, AccountabilityMessages.REFERENCE),
+            listOf(AccountabilityMessages.NONCASH_OFF),
             (AccountabilityRules.hoursSale(draft(cash, bank), false, false, price) as FormCheck.Invalid).messages,
         )
         val ok = AccountabilityRules.hoursSale(draft(cash, bank.copy(reference = "CRDB")), false, true, price) as FormCheck.Valid
@@ -164,12 +165,8 @@ class HoursPricingTest {
         val cash = PaymentLine(PaymentMethod.CASH, "300000", "")
         val bank = PaymentLine(PaymentMethod.BANK, "100000", "")
         val mobile = PaymentLine(PaymentMethod.MOBILE_MONEY, "170000", "")
-        // Fully paid but the references are missing: Save is off and the line says why.
-        assertEquals("To save: enter the reference for payments 2 and 3.", blockers(draft(cash, bank, mobile)))
-        assertTrue(AccountabilityRules.referenceMissing(bank))
-        assertEquals(false, AccountabilityRules.referenceMissing(cash))
-        assertEquals(false, AccountabilityRules.referenceMissing(bank.copy(reference = "CRDB")))
-        assertEquals("Enter the reference for this payment", AccountabilityMessages.REFERENCE_LINE)
+        // Fully paid without references: the references are optional, so Save is on.
+        assertEquals(null, blockers(draft(cash, bank, mobile)))
         assertEquals(null, blockers(draft(cash, bank.copy(reference = "R1"), mobile.copy(reference = "R2"))))
         assertEquals("To save: enter the amount for payment 1.", blockers(draft(PaymentLine(PaymentMethod.CASH, "", ""))))
         assertEquals("To save: enter the amount for payments 1 and 2.", blockers(draft(PaymentLine(amountText = "abc"), PaymentLine(amountText = "0"))))
@@ -179,7 +176,7 @@ class HoursPricingTest {
             blockers(draft(PaymentLine(amountText = "5"), machine = null, hours = ""), p = HoursSalePrice.Hidden),
         )
         assertEquals("To save: choose the customer.", blockers(draft(customer = null)))
-        assertEquals("To save: change payment 2 to cash and enter the reference for payment 2.", blockers(draft(cash, bank), noncash = false))
+        assertEquals("To save: change payment 2 to cash.", blockers(draft(cash, bank), noncash = false))
         assertEquals(null, blockers(draft())) // not paid yet
         assertEquals("To save: choose a registered customer.", AccountabilityRules.hoursSaleBlockers(
             HoursSaleDraft(true, null, "Juma", "", "ex01", "6", emptyList(), ""), walkInAllowed = false))

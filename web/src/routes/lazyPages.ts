@@ -148,6 +148,9 @@ export const ProfitabilityPage = lazy(() =>
     default: m.ProfitabilityPage,
   })),
 );
+export const RevenuePage = lazy(() =>
+  import('../pages/tenant/revenue/RevenuePage').then((m) => ({ default: m.RevenuePage })),
+);
 
 // ---- DEC-022: notifications and platform invoicing ----
 export const NotificationsPage = lazy(() =>
