@@ -508,7 +508,7 @@ def platform_session(kc: KeycloakAdmin, domain: str) -> Iterator[Platform]:
     uid: str | None = None
     try:
         email = f"demo-seeder-{uuid.uuid4().hex[:8]}@{domain}"
-        uid, password = kc.create_user(email, "Asseta", "Demo Setup", "/platform/platform-owner")
+        uid, password = kc.create_user(email, "Mzalendo Investment", "Demo Setup", "/platform/platform-owner")
         login = Login(client, email, password)
         api = Api(login)
         api.get("/me")  # registers the app user (the mandate staff list and the audit trail need it)
