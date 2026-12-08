@@ -15,16 +15,18 @@ x-api-env: &api-env
   ASSETA_S3_ENDPOINT: http://minio:9000
   # Presigned evidence URLs are signed for the public origin; host nginx proxies /<bucket>/ to MinIO with the
   # client's Host header, so the SigV4 signature still validates.
-  ASSETA_S3_PUBLIC_ENDPOINT: ${ASSETA_S3_PUBLIC_ENDPOINT:-https://asseta.co.tz}
+  ASSETA_S3_PUBLIC_ENDPOINT: ${ASSETA_S3_PUBLIC_ENDPOINT:-https://mzalendoinvestment.com}
   ASSETA_S3_BUCKET: ${ASSETA_S3_BUCKET:-asseta-evidence}
   ASSETA_S3_ACCESS_KEY: ${MINIO_ROOT_USER:?set in .env.production}
   ASSETA_S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD:?set in .env.production}
   # Back channel (JWKS, Admin REST) stays inside the network; the issuer is derived from the public URL. Both carry
   # Keycloak's /auth relative path.
   ASSETA_KEYCLOAK_URL: http://keycloak:8080/auth
-  ASSETA_KEYCLOAK_PUBLIC_URL: ${ASSETA_PUBLIC_KEYCLOAK_URL:-https://asseta.co.tz/auth}
+  ASSETA_KEYCLOAK_PUBLIC_URL: ${ASSETA_PUBLIC_KEYCLOAK_URL:-https://mzalendoinvestment.com/auth}
+  # The same Keycloak at the platform's other domains (e.g. the old one, still in older phone builds).
+  ASSETA_KEYCLOAK_ALIAS_PUBLIC_URLS: ${ASSETA_KEYCLOAK_ALIAS_PUBLIC_URLS:-}
   ASSETA_KEYCLOAK_API_CLIENT_SECRET: ${ASSETA_API_CLIENT_SECRET:?set in .env.production}
-  ASSETA_CORS_ORIGINS: '["${ASSETA_WEB_URL:-https://asseta.co.tz}"]'
+  ASSETA_CORS_ORIGINS: '["${ASSETA_WEB_URL:-https://mzalendoinvestment.com}"]'
   # Blank unless ENABLE_MLFLOW=1 (scripts/lib/live-common.sh): training then records runs in the database only.
   ASSETA_MLFLOW_TRACKING_URI: ${ASSETA_MLFLOW_TRACKING_URI:-}
   ASSETA_DB_LOCK_TIMEOUT_MS: ${ASSETA_DB_LOCK_TIMEOUT_MS:-5000}
@@ -61,7 +63,7 @@ x-channel-env: &channel-env
   ASSETA_PUSH_APNS_TOPIC: ${ASSETA_PUSH_APNS_TOPIC:-}
   ASSETA_PUSH_APNS_SUPERVISOR_TOPIC: ${ASSETA_PUSH_APNS_SUPERVISOR_TOPIC:-}
   ASSETA_PUSH_APNS_ENVIRONMENT: ${ASSETA_PUSH_APNS_ENVIRONMENT:-production}
-  ASSETA_NOTIFY_WEB_BASE_URL: ${ASSETA_WEB_URL:-https://asseta.co.tz}
+  ASSETA_NOTIFY_WEB_BASE_URL: ${ASSETA_WEB_URL:-https://mzalendoinvestment.com}
 
 x-logging: &logging
   driver: json-file
@@ -95,10 +97,13 @@ services:
       # Production mode behind host nginx: TLS ends at nginx, Keycloak speaks plain HTTP on the private side.
       KC_HTTP_ENABLED: "true"
       KC_HTTP_RELATIVE_PATH: /auth
-      KC_HOSTNAME: ${ASSETA_PUBLIC_KEYCLOAK_URL:-https://asseta.co.tz/auth}  # fixed public issuer
-      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"  # API/workers reach http://keycloak:8080/auth internally
-      # Admin console only through an SSH tunnel to 127.0.0.1:5021 (public /auth/admin is blocked at nginx).
-      KC_HOSTNAME_ADMIN: ${KEYCLOAK_ADMIN_URL:-http://localhost:5021/auth}
+      # No fixed hostname: the platform answers on several domains (DOMAIN + DOMAIN_ALIASES in deploy-live.sh), so
+      # Keycloak takes each request's address from nginx's X-Forwarded-Host/-Proto and issues the token under it.
+      # Only hosts nginx serves reach it (server_name), and the API accepts only the issuers it is told about
+      # (ASSETA_PUBLIC_KEYCLOAK_URL + ASSETA_KEYCLOAK_ALIAS_PUBLIC_URLS). The API/workers reach
+      # http://keycloak:8080/auth internally. Admin console only through an SSH tunnel to 127.0.0.1:5021 (public
+      # /auth/admin is blocked at nginx; scripts/keycloak-admin-tunnel.sh pins the master realm to that address).
+      KC_HOSTNAME_STRICT: "false"
       KC_PROXY_HEADERS: xforwarded
       KC_PROXY_TRUSTED_ADDRESSES: ${ASSETA_PROXY_TRUSTED_IP:-127.0.0.1}  # docker bridge gateway (deploy-live.sh)
       KC_HEALTH_ENABLED: "true"
@@ -108,7 +113,7 @@ services:
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USER:?set in .env.production}
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?set in .env.production}
       ASSETA_API_CLIENT_SECRET: ${ASSETA_API_CLIENT_SECRET:?set in .env.production}
-      ASSETA_WEB_URL: ${ASSETA_WEB_URL:-https://asseta.co.tz}
+      ASSETA_WEB_URL: ${ASSETA_WEB_URL:-https://mzalendoinvestment.com}
     volumes:
       - ./infra/keycloak:/opt/keycloak/data/import:ro
       - ./infra/keycloak/themes/asseta:/opt/keycloak/themes/asseta:ro  # branded login pages

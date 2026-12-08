@@ -34,7 +34,7 @@ map $uri $asseta_csp {
 server {
     listen 80;
     listen [::]:80;
-    server_name __DOMAIN__;
+    server_name __SERVER_NAMES__;
     server_tokens off;
 
     root __WEB_ROOT__;

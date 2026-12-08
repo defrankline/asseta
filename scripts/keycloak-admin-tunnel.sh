@@ -2,7 +2,7 @@
 # One-time (idempotent): serve Keycloak's master realm — the admin console's own login — at the SSH-tunnel address
 # instead of the public hostname. nginx blocks /auth/admin and the master realm publicly, so without this the admin
 # console opened through `ssh -L 5021:127.0.0.1:5021 …` times out ("3rd party check iframe"). The tenant-facing
-# `asseta` realm keeps the public https://asseta.co.tz/auth issuer.
+# `asseta` realm keeps its public issuer(s) (docs/deployment-live.md §1.1).
 #
 # Usage (on the server, from /home/asseta): scripts/keycloak-admin-tunnel.sh
 # Then: ssh -L 5021:127.0.0.1:5021 <server> and open http://localhost:5021/auth/admin/

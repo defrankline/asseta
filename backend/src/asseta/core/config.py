@@ -1,9 +1,11 @@
 """Typed settings loaded from environment (see repo `.env.example`). No business rules live here."""
 
+import re
 from functools import lru_cache
+from typing import Annotated
 
-from pydantic import Field, SecretStr
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import Field, SecretStr, field_validator
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
 class Settings(BaseSettings):
@@ -35,6 +37,10 @@ class Settings(BaseSettings):
 
     keycloak_url: str = "http://localhost:8080"  # internal address for JWKS + Admin REST
     keycloak_public_url: str | None = None  # issuer base seen by browsers/phones (defaults to keycloak_url)
+    # Other public addresses of the same Keycloak (space- or comma-separated), e.g. the domain the platform used to
+    # live on: Keycloak issues each token under the host it was asked through, and phones on an older build still
+    # sign in at the old domain. A token from any of these, or from keycloak_public_url, is accepted.
+    keycloak_alias_public_urls: Annotated[list[str], NoDecode] = []
     keycloak_realm: str = "asseta"
     keycloak_api_client_id: str = "asseta-api"
     keycloak_api_client_secret: SecretStr = SecretStr("")
@@ -59,9 +65,26 @@ class Settings(BaseSettings):
     cors_origins: list[str] = ["http://localhost:5173"]
     http_timeout_seconds: float = Field(default=5.0, gt=0)
 
+    @field_validator("keycloak_alias_public_urls", mode="before")
+    @classmethod
+    def _split_alias_urls(cls, value: object) -> object:
+        if isinstance(value, str):
+            return [part for part in re.split(r"[\s,]+", value) if part]
+        return value
+
     @property
     def issuer(self) -> str:
         return f"{self.keycloak_public_url or self.keycloak_url}/realms/{self.keycloak_realm}"
+
+    @property
+    def accepted_issuers(self) -> list[str]:
+        """The primary issuer first, then one per alias address (duplicates and trailing slashes dropped)."""
+        issuers = [self.issuer]
+        for base in self.keycloak_alias_public_urls:
+            issuer = f"{base.rstrip('/')}/realms/{self.keycloak_realm}"
+            if issuer not in issuers:
+                issuers.append(issuer)
+        return issuers
 
     @property
     def jwks_url(self) -> str:

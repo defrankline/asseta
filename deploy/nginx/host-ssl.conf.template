@@ -32,7 +32,7 @@ map $uri $asseta_csp {
 server {
     listen 80;
     listen [::]:80;
-    server_name __DOMAIN__;
+    server_name __SERVER_NAMES__;
     server_tokens off;
 
     location ^~ /.well-known/acme-challenge/ {
@@ -48,11 +48,11 @@ server {
 server {
     listen 443 ssl;
     listen [::]:443 ssl;
-    server_name __DOMAIN__;
+    server_name __SERVER_NAMES__;
     server_tokens off;
 
-    ssl_certificate /etc/letsencrypt/live/__DOMAIN__/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/__DOMAIN__/privkey.pem;
+    ssl_certificate /etc/letsencrypt/live/__CERT_NAME__/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/__CERT_NAME__/privkey.pem;
     ssl_protocols TLSv1.2 TLSv1.3;
     ssl_prefer_server_ciphers off;
     ssl_session_cache shared:asseta_ssl:10m;
@@ -222,11 +222,20 @@ server {
 
     # Public pages linked from the Google Play listings (docs/play-store): static files, never the SPA fallback.
     location ~ ^/(privacy|account-deletion)/?$ {
+        if ($host != __DOMAIN__) {
+            return 301 https://__DOMAIN__$request_uri;
+        }
         expires -1;
         try_files /$1.html =404;
     }
 
+    # Pages opened on another of the platform's names (DOMAIN_ALIASES, e.g. the old domain) move to the main one, so
+    # the console and its sign-in always run at one address. /api/, /auth/ and evidence are served on every name:
+    # phones on an older build still call the old domain.
     location / {
+        if ($host != __DOMAIN__) {
+            return 301 https://__DOMAIN__$request_uri;
+        }
         expires -1;
         try_files $uri /index.html;
     }

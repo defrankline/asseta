@@ -93,6 +93,6 @@ compose run --rm --no-deps -T \
   -e "ASSETA_DEMO_KEYCLOAK_URL=${DEMO_KEYCLOAK_URL:-http://keycloak:8080/auth}" \
   -e "ASSETA_DEMO_OSMAND_URL=${DEMO_OSMAND_URL:-http://traccar:5055}" \
   -e "ASSETA_DEMO_TRACCAR_API_URL=${DEMO_TRACCAR_API_URL:-http://traccar:8082}" \
-  -e "ASSETA_DEMO_WEB_URL=${DEMO_WEB_URL:-$(cfg ASSETA_WEB_URL https://asseta.co.tz)}" \
+  -e "ASSETA_DEMO_WEB_URL=${DEMO_WEB_URL:-$(cfg ASSETA_WEB_URL https://mzalendoinvestment.com)}" \
   -e PYTHONDONTWRITEBYTECODE=1 \
   api /opt/asseta-demo/demo_tenant_live.py "$command" --out-dir /out "$@"

@@ -100,7 +100,7 @@ log "Created user $user_id in /platform/platform-owner (required actions: $ACTIO
 # The password goes to the controlling terminal only (not to stdout, so it never lands in a redirected log).
 if { : >/dev/tty; } 2>/dev/null; then
   {
-    printf '\n  Sign in at %s as %s\n' "$(cfg ASSETA_WEB_URL https://asseta.co.tz)" "$EMAIL"
+    printf '\n  Sign in at %s as %s\n' "$(cfg ASSETA_WEB_URL https://mzalendoinvestment.com)" "$EMAIL"
     printf '  Temporary password (shown once, not stored anywhere): %s\n' "$TEMP_PASSWORD"
     printf '  Keycloak asks for a new password%s at the first sign-in.\n\n' \
       "$([[ "$REQUIRE_TOTP" == "1" ]] && printf ' and an authenticator app (TOTP)')"

@@ -35,7 +35,7 @@ for db in "${!DB_OWNER[@]}"; do
   [[ -s "$DIR/$db.dump" ]] || fail "Missing $DIR/$db.dump"
 done
 
-DOMAIN="$(cfg DOMAIN asseta.co.tz)"
+DOMAIN="$(cfg DOMAIN mzalendoinvestment.com)"
 printf '\nBackup manifest:\n'
 sed 's/^/  /' "$DIR/MANIFEST"
 printf '\nThis REPLACES all live data of %s (project %s): databases %s' "$DOMAIN" "$COMPOSE_PROJECT_NAME" \

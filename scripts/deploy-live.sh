@@ -22,7 +22,12 @@ load_config() {
   DEPLOY_BRANCH="$(cfg DEPLOY_BRANCH main)"
   DEPLOY_ACCEPT_INCOMING_RESET="$(cfg DEPLOY_ACCEPT_INCOMING_RESET 1)"
   DEPLOY_SKIP_GIT_UPDATE="$(cfg DEPLOY_SKIP_GIT_UPDATE 0)"
-  DOMAIN="$(cfg DOMAIN asseta.co.tz)"
+  DOMAIN="$(cfg DOMAIN mzalendoinvestment.com)"
+  # Other names served by the same site (space-separated), e.g. www., a country domain or the platform's old domain.
+  # API, sign-in and evidence answer on all of them; console pages redirect to DOMAIN. One certificate covers them.
+  DOMAIN_ALIASES="$(cfg DOMAIN_ALIASES "")"
+  SERVER_NAMES="$(printf '%s\n' "$DOMAIN" $DOMAIN_ALIASES | awk 'NF && !seen[$0]++' | tr '\n' ' ' | sed 's/ $//')"
+  CERT_NAME="$(cfg CERT_NAME "$DOMAIN")"
   API_PORT="$(cfg ASSETA_API_HOST_PORT 5020)"
   KEYCLOAK_PORT="$(cfg ASSETA_KEYCLOAK_HOST_PORT 5021)"
   MINIO_PORT="$(cfg ASSETA_MINIO_HOST_PORT 5022)"
@@ -47,6 +52,9 @@ load_config() {
   INSTALL_NGINX_CONFIG="$(cfg INSTALL_NGINX_CONFIG 1)"
   NGINX_SITE_MODE="$(cfg NGINX_SITE_MODE auto)"
   NGINX_SITE_NAME="$(cfg NGINX_SITE_NAME "$DOMAIN.conf")"
+  # Site files this one replaces (space-separated names, e.g. after DOMAIN changed): removed when it is installed,
+  # put back if nginx rejects the new one. Two copies would declare the same asseta_* zones and fail `nginx -t`.
+  NGINX_RETIRED_SITE_NAMES="$(cfg NGINX_RETIRED_SITE_NAMES "")"
   KEEP_DOCKER_IMAGES="$(cfg KEEP_DOCKER_IMAGES 2)"
   KEEP_FRONTEND_RELEASES="$(cfg KEEP_FRONTEND_RELEASES 2)"
   ENABLE_DANGLING_PRUNE="$(cfg ENABLE_DANGLING_PRUNE 0)"
@@ -82,25 +90,39 @@ check_env_file() {
 }
 
 check_dns() {
-  local resolved local_ips public_ip ip
+  local name resolved local_ips public_ip ip here
   if ! command -v getent >/dev/null 2>&1; then
-    warn "getent not found; skipping the DNS check for $DOMAIN"
-    return 0
-  fi
-  resolved="$(getent ahostsv4 "$DOMAIN" 2>/dev/null | awk '{print $1}' | sort -u | tr '\n' ' ' || true)"
-  if [[ -z "$resolved" ]]; then
-    warn "$DOMAIN does not resolve yet. Let's Encrypt issuance will fail until its A record points here."
+    warn "getent not found; skipping the DNS check for $SERVER_NAMES"
     return 0
   fi
   local_ips="$(hostname -I 2>/dev/null || true)"
   public_ip="$(curl -4fsS --max-time 5 https://api.ipify.org 2>/dev/null || true)"
-  for ip in $resolved; do
-    if [[ " $local_ips $public_ip " == *" $ip "* ]]; then
-      log "DNS: $DOMAIN -> $ip (this host)"
-      return 0
+  for name in $SERVER_NAMES; do
+    resolved="$(getent ahostsv4 "$name" 2>/dev/null | awk '{print $1}' | sort -u | tr '\n' ' ' || true)"
+    if [[ -z "$resolved" ]]; then
+      warn "$name does not resolve yet. It is left out of the certificate until its A record points here."
+      continue
+    fi
+    here=0
+    for ip in $resolved; do
+      [[ " $local_ips $public_ip " != *" $ip "* ]] || here=1
+    done
+    if ((here)); then
+      log "DNS: $name -> $resolved(this host)"
+    else
+      warn "DNS: $name -> $resolved, but this host is ${public_ip:-unknown} / ${local_ips:-unknown}. Continuing."
     fi
   done
-  warn "DNS: $DOMAIN -> $resolved, but this host is ${public_ip:-unknown} / ${local_ips:-unknown}. Continuing."
+}
+
+# Phones keep signing in at whichever name their build carries; the API must accept that name's token issuer.
+check_alias_issuers() {
+  local name aliases
+  aliases=" $(cfg ASSETA_KEYCLOAK_ALIAS_PUBLIC_URLS "" | tr ',' ' ') "
+  for name in $DOMAIN_ALIASES; do
+    [[ "$aliases" == *" https://$name/auth "* ]] ||
+      warn "ASSETA_KEYCLOAK_ALIAS_PUBLIC_URLS lacks https://$name/auth: a sign-in made at $name would be refused by the API"
+  done
 }
 
 free_gb() {
@@ -157,6 +179,7 @@ preflight() {
   require_compose_v2
   check_env_file
   check_dns
+  check_alias_issuers
   check_disk
   check_ports
 }
@@ -220,6 +243,8 @@ render_nginx_config() {
   mkdir -p "$(dirname "$target")"
   sed \
     -e "s/__DOMAIN__/$(escape_sed "$DOMAIN")/g" \
+    -e "s/__SERVER_NAMES__/$(escape_sed "$SERVER_NAMES")/g" \
+    -e "s/__CERT_NAME__/$(escape_sed "$CERT_NAME")/g" \
     -e "s/__WEB_ROOT__/$(escape_sed "$WEB_CURRENT_LINK")/g" \
     -e "s/__CERTBOT_WEBROOT__/$(escape_sed "$CERTBOT_WEBROOT")/g" \
     -e "s/__UPSTREAM_HOST__/$(escape_sed "$LOCAL_UPSTREAM_HOST")/g" \
@@ -249,7 +274,8 @@ reload_nginx() {
 # Installs only this site's file. If `nginx -t` fails, the previous file is put back (or the new one removed) so a
 # later reload by another app on the host cannot pick up a broken Asseta config.
 install_nginx_config() {
-  local rendered="$1" target link="" backup=""
+  local rendered="$1" target link="" backup="" retired retired_dir="" name i
+  local retired_paths=()
   if [[ "$INSTALL_NGINX_CONFIG" != "1" ]]; then
     log "Skipping nginx install (INSTALL_NGINX_CONFIG=$INSTALL_NGINX_CONFIG); rendered: $rendered"
     return 0
@@ -268,6 +294,17 @@ install_nginx_config() {
     backup="$(mktemp)"
     sudo_cmd cat "$target" >"$backup"
   fi
+  # Retired site files (and their sites-enabled links) are moved aside, not deleted, until nginx accepts the new one.
+  for name in $NGINX_RETIRED_SITE_NAMES; do
+    [[ "$name" != "$NGINX_SITE_NAME" ]] || continue
+    for retired in "$(dirname "$target")/$name" ${link:+"$(dirname "$link")/$name"}; do
+      sudo_cmd test -e "$retired" -o -L "$retired" || continue
+      [[ -n "$retired_dir" ]] || retired_dir="$(sudo_cmd mktemp -d)"
+      sudo_cmd mv "$retired" "$retired_dir/${#retired_paths[@]}"
+      retired_paths+=("$retired")
+      log "Retiring nginx site file $retired"
+    done
+  done
   sudo_cmd cp "$rendered" "$target"
   sudo_cmd chmod 644 "$target"
   [[ -z "$link" ]] || sudo_cmd ln -sfn "$target" "$link"
@@ -281,17 +318,55 @@ install_nginx_config() {
       [[ -z "$link" ]] || sudo_cmd rm -f "$link"
       warn "nginx -t failed; removed the new $target"
     fi
+    for i in "${!retired_paths[@]}"; do
+      sudo_cmd mv "$retired_dir/$i" "${retired_paths[$i]}"
+      warn "nginx -t failed; put back ${retired_paths[$i]}"
+    done
     rm -f "$backup"
     fail "nginx rejected the rendered config ($rendered). Other sites were not reloaded."
   fi
   rm -f "${backup:-/nonexistent}"
+  [[ -z "$retired_dir" ]] || sudo_cmd rm -rf "$retired_dir"
   reload_nginx
   log "Installed nginx site: $target"
 }
 
 certificate_exists() {
-  sudo_cmd test -s "/etc/letsencrypt/live/$DOMAIN/fullchain.pem" &&
-    sudo_cmd test -s "/etc/letsencrypt/live/$DOMAIN/privkey.pem"
+  sudo_cmd test -s "/etc/letsencrypt/live/$CERT_NAME/fullchain.pem" &&
+    sudo_cmd test -s "/etc/letsencrypt/live/$CERT_NAME/privkey.pem"
+}
+
+# The names the certificate should carry: DOMAIN always, an alias only once it resolves (one name failing the ACME
+# challenge would fail the whole issuance). An alias added later is picked up by the next deploy (--expand).
+certificate_names() {
+  local name
+  printf '%s\n' "$DOMAIN"
+  for name in $SERVER_NAMES; do
+    [[ "$name" != "$DOMAIN" ]] || continue
+    if command -v getent >/dev/null 2>&1 && [[ -z "$(getent ahostsv4 "$name" 2>/dev/null || true)" ]]; then
+      continue
+    fi
+    printf '%s\n' "$name"
+  done
+}
+
+# Names wanted but not in the installed certificate (empty: it covers them all).
+certificate_missing_names() {
+  local present name
+  present=" $(sudo_cmd openssl x509 -noout -ext subjectAltName -in "/etc/letsencrypt/live/$CERT_NAME/fullchain.pem" 2>/dev/null |
+    grep -o 'DNS:[^,]*' | sed 's/^DNS://' | tr '\n' ' ') "
+  for name in $(certificate_names); do
+    [[ "$present" == *" $name "* ]] || printf '%s ' "$name"
+  done
+}
+
+certbot_certonly() {
+  local args=() name
+  for name in $(certificate_names); do
+    args+=(-d "$name")
+  done
+  sudo_cmd "$CERTBOT_COMMAND" certonly --webroot --webroot-path "$CERTBOT_WEBROOT" --cert-name "$CERT_NAME" --expand \
+    --email "$LETSENCRYPT_EMAIL" --agree-tos --no-eff-email --non-interactive "${args[@]}"
 }
 
 install_current_nginx_config() {
@@ -307,16 +382,23 @@ issue_or_renew_certificate() {
   require_cmd "$CERTBOT_COMMAND"
   sudo_cmd mkdir -p "$CERTBOT_WEBROOT"
 
+  local missing
   if certificate_exists; then
-    log "Renewing the Let's Encrypt certificate when due"
-    sudo_cmd "$CERTBOT_COMMAND" renew --cert-name "$DOMAIN" --quiet ||
-      warn "Certificate renewal skipped or failed; the existing certificate stays in place"
+    missing="$(certificate_missing_names)"
+    if [[ -n "$missing" ]]; then
+      # The installed site already answers the ACME challenge on port 80 for every server name: no downtime.
+      log "Adding ${missing}to the certificate $CERT_NAME (webroot)"
+      certbot_certonly || warn "Could not add ${missing}to the certificate; it stays as it was"
+    else
+      log "Renewing the Let's Encrypt certificate when due"
+      sudo_cmd "$CERTBOT_COMMAND" renew --cert-name "$CERT_NAME" --quiet ||
+        warn "Certificate renewal skipped or failed; the existing certificate stays in place"
+    fi
   else
     log "Installing the HTTP-only site for the ACME challenge"
     install_nginx_config "$(render_nginx_config http-only)"
-    log "Issuing a Let's Encrypt certificate for $DOMAIN (webroot)"
-    sudo_cmd "$CERTBOT_COMMAND" certonly --webroot --webroot-path "$CERTBOT_WEBROOT" \
-      --email "$LETSENCRYPT_EMAIL" --agree-tos --no-eff-email --non-interactive -d "$DOMAIN"
+    log "Issuing a Let's Encrypt certificate $CERT_NAME for $(certificate_names | tr '\n' ' ')(webroot)"
+    certbot_certonly
   fi
   install_nginx_config "$(render_nginx_config ssl)"
 }

@@ -1,4 +1,4 @@
-# Live deployment: https://asseta.co.tz on the shared server
+# Live deployment: https://mzalendoinvestment.com on the shared server
 
 Audience: the platform owner deploying Asseta to the shared Linux server that already runs bnbtracker the same way.
 Related: [operating runbook](operating-runbook.md) (services, upgrades, backup/restore, incidents),
@@ -10,9 +10,9 @@ Related: [operating runbook](operating-runbook.md) (services, upgrades, backup/r
 |---|---|---|
 | Code | `/home/asseta` (git clone of `main`) | `scripts/deploy-live.sh` fetches `origin/main` and accepts incoming changes |
 | Secrets | `/home/asseta/.env.production` (mode 600) | written by `scripts/generate-production-secrets.sh`; never in git or in backups |
-| Console | `/var/www/html/asseta.co.tz/releases/<tag>` + `current` symlink | static files served by host nginx; the 2 newest releases are kept |
-| nginx site | `/etc/nginx/sites-available/asseta.co.tz.conf` (+ `sites-enabled` link), or `/etc/nginx/conf.d/asseta.co.tz.conf` | rendered from `deploy/nginx/host-{http-only,ssl}.conf.template`; other sites' files are never touched |
-| Certificates | `/etc/letsencrypt/live/asseta.co.tz/` | host certbot, webroot `/var/www/html/asseta.co.tz/certbot` |
+| Console | `/var/www/html/mzalendoinvestment.com/releases/<tag>` + `current` symlink | static files served by host nginx; the 2 newest releases are kept |
+| nginx site | `/etc/nginx/sites-available/mzalendoinvestment.com.conf` (+ `sites-enabled` link), or `/etc/nginx/conf.d/mzalendoinvestment.com.conf` | rendered from `deploy/nginx/host-{http-only,ssl}.conf.template`; other sites' files are never touched |
+| Certificates | `/etc/letsencrypt/live/mzalendoinvestment.com/` (one certificate for every name, §1.1) | host certbot, webroot `/var/www/html/mzalendoinvestment.com/certbot` |
 | Docker stack | `compose.prod.yaml`, project `asseta`, images `asseta/*` | volumes `asseta_pgdata`, `asseta_kafkadata`, `asseta_miniodata`, `asseta_traccardata`, `asseta_redisdata` |
 | Deploy state | `/home/asseta/.deploy/state.env` | current/previous image tag, trusted proxy address (not secret) |
 | Backups | `/home/asseta/backups/<UTC timestamp>/` | `scripts/backup-live.sh`, 7 days kept |
@@ -29,7 +29,27 @@ Ports (all `127.0.0.1` only; bnbtracker uses 5010):
 | 5055 | Traccar OsmAnd device port | `127.0.0.1` by default; `0.0.0.0` only with `TRACCAR_PUBLIC_DEVICE_PORTS=1` (§8) |
 
 Postgres, Redis, Kafka and the MinIO console are not published at all. Public URLs: console
-`https://asseta.co.tz`, API `https://asseta.co.tz/api/v1`, OIDC issuer `https://asseta.co.tz/auth/realms/asseta`.
+`https://mzalendoinvestment.com`, API `https://mzalendoinvestment.com/api/v1`, OIDC issuer
+`https://mzalendoinvestment.com/auth/realms/asseta`.
+
+### 1.1 Domains
+
+The platform was renamed from Asseta to Mzalendo Investment in December 2026. `DOMAIN` is the main name;
+`DOMAIN_ALIASES` lists the others the same site answers on: `www.mzalendoinvestment.com`,
+`mzalendoinvestment.co.tz`, `www.mzalendoinvestment.co.tz` and the former `asseta.co.tz`.
+
+* nginx serves `/api/`, `/auth/` and evidence on every name, and redirects console pages (and `/privacy`,
+  `/account-deletion`) to `DOMAIN`.
+* One Let's Encrypt certificate (`CERT_NAME`, default `DOMAIN`) carries every name that resolves. A name added to
+  `DOMAIN_ALIASES` later is added to it by the next deploy (`--expand`, no downtime).
+* Keycloak has no fixed hostname (`KC_HOSTNAME_STRICT=false`): it signs each token under the name it was reached at.
+  The API accepts `ASSETA_PUBLIC_KEYCLOAK_URL` plus every `ASSETA_KEYCLOAK_ALIAS_PUBLIC_URLS` entry as issuer, so phones
+  on builds made before the rename keep signing in at `https://asseta.co.tz`. Keep `asseta.co.tz` (DNS, alias,
+  domain renewal) until every phone runs a build that uses the new domain.
+* After adding a name, run `scripts/keycloak-web-urls.sh` once (`DRY_RUN=1` first) so the web console's Keycloak
+  client accepts sign-ins coming back to it.
+* The realm keeps its internal name `asseta` (it is in every issuer URL; renaming it would sign everyone out), and so
+  do the Docker project, volumes, database and app IDs. None of them is shown to users.
 
 Memory: the stack's limits add up to more than 8 GB, but they are ceilings, not reservations. The idle stack used
 about 3.1 GB in the pre-release rehearsal (Keycloak ~600 MB, MLflow ~640 MB, Kafka ~390 MB, API ~260 MB, each
@@ -42,8 +62,9 @@ room for bnbtracker.
   for bnbtracker), `git`, `curl`, `rsync` (only for off-host backups).
 * The deploying user (for example `asseta`) can run `docker` (member of the `docker` group) and `sudo` (for nginx,
   certbot and `/var/www/html`).
-* DNS: an `A` record (and `AAAA` if the server has IPv6) for `asseta.co.tz` pointing at the server. Check with
-  `getent hosts asseta.co.tz`. Let's Encrypt fails until it resolves.
+* DNS: an `A` record (and `AAAA` if the server has IPv6) for `DOMAIN` and each `DOMAIN_ALIASES` name pointing at
+  the server. Check with `getent hosts mzalendoinvestment.com`. Let's Encrypt fails until `DOMAIN` resolves; an
+  alias that does not resolve yet is left out of the certificate (the deploy warns).
 * Firewall: 80 and 443 open (they already are for bnbtracker). Nothing else for now.
 * At least 10 GB free disk (the deploy checks; `MIN_FREE_DISK_GB`).
 
@@ -88,7 +109,7 @@ room for bnbtracker.
    scripts/create-platform-owner.sh you@example.com "First" "Last"
    ```
    It prints a temporary password once, to your terminal only. Run it from an interactive SSH session.
-6. **Sign in** at https://asseta.co.tz with that e-mail and the temporary password. Keycloak asks for a new
+6. **Sign in** at https://mzalendoinvestment.com with that e-mail and the temporary password. Keycloak asks for a new
    password and for an authenticator app (TOTP); pass `--no-totp` to the script to skip the second.
 7. **Set up backups** (§6) and check §7 (health) once.
 
@@ -120,8 +141,8 @@ back only between releases without new migrations. Otherwise restore the pre-upg
 
 Console only (for example a broken UI build with a good API):
 ```bash
-ls -1t /var/www/html/asseta.co.tz/releases/
-sudo ln -sfn /var/www/html/asseta.co.tz/releases/<tag> /var/www/html/asseta.co.tz/current
+ls -1t /var/www/html/mzalendoinvestment.com/releases/
+sudo ln -sfn /var/www/html/mzalendoinvestment.com/releases/<tag> /var/www/html/mzalendoinvestment.com/current
 ```
 
 ## 6. Backups
@@ -156,8 +177,8 @@ It stops the writers, recreates and restores the three databases, mirrors the ob
 ```bash
 scripts/deploy-live.sh status                                   # tag, containers, readiness
 curl -s http://127.0.0.1:5020/api/v1/health/ready               # every dependency "ok"
-curl -sI https://asseta.co.tz/ | head -n 1
-curl -s https://asseta.co.tz/auth/realms/asseta/.well-known/openid-configuration | grep -o '"issuer":"[^"]*"'
+curl -sI https://mzalendoinvestment.com/ | head -n 1
+curl -s https://mzalendoinvestment.com/auth/realms/asseta/.well-known/openid-configuration | grep -o '"issuer":"[^"]*"'
 scripts/compose-live.sh ps
 scripts/compose-live.sh logs -f --tail=200 api                  # also: keycloak, notification-worker, traccar ...
 sudo tail -f /var/log/nginx/error.log                           # 429s are logged as "limiting requests"
@@ -240,8 +261,10 @@ and the providers (`fcm`, `apns`) in `.env.production`, and deploy.
 
 ## 10. Mobile apps and other clients
 
-Production builds of the mobile apps point at API `https://asseta.co.tz` and issuer
-`https://asseta.co.tz/auth/realms/asseta` (note the `/auth` path; iOS `ASSETA_OIDC_ISSUER`, Android equivalent).
+Production builds of the mobile apps point at API `https://mzalendoinvestment.com` and issuer
+`https://mzalendoinvestment.com/auth/realms/asseta` (note the `/auth` path; iOS `ASSETA_OIDC_ISSUER`, Android
+`asseta.release.keycloakIssuer`). Builds made before the rename use `https://asseta.co.tz`; they keep working while
+that name stays in `DOMAIN_ALIASES` and `ASSETA_KEYCLOAK_ALIAS_PUBLIC_URLS` (§1.1).
 The realm's `asseta-mobile` client already allows the app redirect schemes.
 
 ## 11. What the templates enforce (reference)
@@ -256,7 +279,7 @@ The realm's `asseta-mobile` client already allows the app redirect schemes.
 * The API trusts `X-Forwarded-For`/`-Proto` only from the Docker bridge gateway, which is how host nginx reaches
   the published port (`FORWARDED_ALLOW_IPS`, detected at deploy time). nginx overwrites `X-Forwarded-For`, so
   clients cannot spoof their address. Keycloak trusts the same address (`KC_PROXY_TRUSTED_ADDRESSES`).
-* Presigned evidence URLs are signed for `https://asseta.co.tz` (`ASSETA_S3_PUBLIC_ENDPOINT`). nginx proxies
+* Presigned evidence URLs are signed for `https://mzalendoinvestment.com` (`ASSETA_S3_PUBLIC_ENDPOINT`). nginx proxies
   only `GET`/`HEAD` on `/asseta-evidence/` to MinIO and passes the client's `Host` unchanged, which the SigV4
   signature covers. The MLflow bucket is not exposed.
 * Headers: HSTS (1 year, subdomains), `nosniff`, `SAMEORIGIN`, `strict-origin-when-cross-origin`, a

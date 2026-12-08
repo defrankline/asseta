@@ -79,7 +79,7 @@ def build_keycloak_admin(settings: Settings) -> IdentityProviderAdmin:
 
 def build_token_verifier(settings: Settings) -> TokenVerifier:
     keys = JwksSigningKeyProvider(settings.jwks_url, settings.jwks_cache_seconds, settings.http_timeout_seconds)
-    return OidcTokenVerifier(keys, settings.issuer, settings.keycloak_audience)
+    return OidcTokenVerifier(keys, settings.accepted_issuers, settings.keycloak_audience)
 
 
 def build_object_store(settings: Settings) -> S3ObjectStore:

@@ -1,6 +1,7 @@
 """OIDC access-token verification against the Keycloak realm JWKS, plus group-claim parsing."""
 
 import uuid
+from collections.abc import Sequence
 from typing import Any, Protocol
 
 import jwt
@@ -34,9 +35,10 @@ class JwksSigningKeyProvider:
 
 
 class OidcTokenVerifier:
-    def __init__(self, keys: SigningKeyProvider, issuer: str, audience: str):
+    def __init__(self, keys: SigningKeyProvider, issuer: str | Sequence[str], audience: str):
         self._keys = keys
-        self._issuer = issuer
+        # One issuer, or several when the platform answers on more than one domain (any of them is accepted).
+        self._issuer = issuer if isinstance(issuer, str) else list(issuer)
         self._audience = audience
 
     def verify(self, token: str) -> TokenClaims:
