@@ -214,3 +214,29 @@ Mapya:
 • Akaunti yako, rekodi zako na kinachosubiri kutumwa vinabaki kama vilivyo
 </sw>
 ```
+
+## Update: Mzalendo Inv. Supervisor 0.7.3 (24)
+
+Replaces 0.7.2 (23), which was never published. The icon is now amber with a navy mark, so it is told apart from Owner.
+
+English (237/500):
+
+```
+<en-US>
+What's new:
+• Asseta is now Mzalendo Investment: new app name and the new address mzalendoinvestment.com
+• New amber icon, so Supervisor is easy to tell apart from Owner
+• Your login, records and anything waiting to sync stay as they are
+</en-US>
+```
+
+Swahili (243/500):
+
+```
+<sw>
+Mapya:
+• Asseta sasa ni Mzalendo Investment: jina jipya la programu na anwani mpya mzalendoinvestment.com
+• Aikoni mpya ya rangi ya njano, rahisi kuitofautisha na Owner
+• Akaunti yako, rekodi zako na kinachosubiri kutumwa vinabaki kama vilivyo
+</sw>
+```

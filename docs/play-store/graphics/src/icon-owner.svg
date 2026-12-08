@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 64 64">
-  <!-- Play Store icon: branding/asseta-mark.svg full-bleed (Play applies its own corner mask). -->
+  <!-- Play Store icon (Owner): branding/asseta-mark.svg full-bleed (Play applies its own corner mask). -->
   <rect width="64" height="64" fill="#0F2A3D"/>
   <g transform="translate(32 32) scale(0.92) translate(-32 -30.5)">
     <g fill="none" stroke="#F5A300" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
