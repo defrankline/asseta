@@ -98,7 +98,7 @@ public enum OwnerFormat {
     public static func staleBanner(fetchedAt: Date, isOnline: Bool, now: Date = Date(), calendar: Calendar = .current,
                                    locale: Locale = .current) -> String {
         let when = timestamp(fetchedAt, now: now, calendar: calendar, locale: locale)
-        return isOnline ? "Can't reach Asseta — data from \(when) (stale)" : "Offline — data from \(when) (stale)"
+        return isOnline ? "Can't reach Mzalendo Investment — data from \(when) (stale)" : "Offline — data from \(when) (stale)"
     }
 
     /// Freshness caption for a KPI section: `Source data updated 3 min ago` or `No source data yet` (Android wording).

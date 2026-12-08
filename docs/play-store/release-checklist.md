@@ -1,12 +1,12 @@
 # Google Play release checklist (organisation account)
 
 Publisher: **Crysalion Tech Company Ltd** (Google Play organisation developer account). Support email
-frank.kachinga@gmail.com, website https://asseta.co.tz.
+frank.kachinga@gmail.com, website https://mzalendoinvestment.com.
 
 | App | Package | Version | Signed AAB |
 |---|---|---|---|
-| Asseta Supervisor | `com.asseta.supervisor` | 0.5.5 (8) | `~/Documents/Asseta-apps/play/Asseta-Supervisor-0.5.5-8.aab` |
-| Asseta Owner | `com.asseta.owner` | 0.8.0 (3) | `~/Documents/Asseta-apps/play/Asseta-Owner-0.8.0-3.aab` |
+| Mzalendo Inv. Supervisor | `com.asseta.supervisor` | 0.5.5 (8) | `~/Documents/Asseta-apps/play/Asseta-Supervisor-0.5.5-8.aab` |
+| Mzalendo Inv. Owner | `com.asseta.owner` | 0.8.0 (3) | `~/Documents/Asseta-apps/play/Asseta-Owner-0.8.0-3.aab` |
 
 Both AABs are signed with our release key: keystore `~/.asseta/asseta-release.jks`, alias `asseta-release`
 (passwords in `~/.asseta/release-signing.properties`, never in the repo). We keep this key as the **app signing key**
@@ -25,16 +25,16 @@ Everything to paste or upload lives next to this file:
 | Icon, feature graphic | `graphics/<app>/icon-512.png`, `graphics/<app>/feature-1024x500.png` |
 | Logos for the website / other listings | `graphics/logo-1024.png`, `graphics/logo-wide.png` (SVG sources in `graphics/src/`) |
 | Screenshots | `screenshots/<app>/{phone,tablet-7,tablet-10}/` |
-| Privacy policy URL | https://asseta.co.tz/privacy (`web/public/privacy.html`) |
-| Account deletion URL | https://asseta.co.tz/account-deletion (`web/public/account-deletion.html`) |
+| Privacy policy URL | https://mzalendoinvestment.com/privacy (`web/public/privacy.html`) |
+| Account deletion URL | https://mzalendoinvestment.com/account-deletion (`web/public/account-deletion.html`) |
 
 ---
 
 ## 0. Before you start
 
 - [ ] Deploy the web (`scripts/deploy-live.sh`) so both public pages are live, then open
-      https://asseta.co.tz/privacy and https://asseta.co.tz/account-deletion on a phone. Each must show its page, not
-      the Asseta console. (The nginx site templates were changed to serve them; a deploy re-renders and reloads the
+      https://mzalendoinvestment.com/privacy and https://mzalendoinvestment.com/account-deletion on a phone. Each must show its page, not
+      the Mzalendo Investment console. (The nginx site templates were changed to serve them; a deploy re-renders and reloads the
       host nginx site.)
 - [ ] Demo logins for Google's reviewers exist and work in the demo company: one supervisor, one owner/manager
       (`app-access.md`). Keep the passwords out of every file; you type them into the Console only.
@@ -49,7 +49,7 @@ Everything to paste or upload lives next to this file:
 
 Play Console → **Home → Create app**, once per app:
 
-- [ ] App name: `Asseta Supervisor` / `Asseta Owner`
+- [ ] App name: `Mzalendo Inv. Supervisor` / `Mzalendo Inv. Owner`
 - [ ] Default language: English (United States) – en-US
 - [ ] App or game: **App**; Free or paid: **Free**
 - [ ] Accept the Developer Program Policies and US export laws declarations → **Create app**
@@ -107,12 +107,12 @@ Per app: **Grow users → Store presence → Main store listing** (older: Grow �
 - [ ] **Manage translations → Add your own translation text → Swahili (sw)**: short and full description from the
       Swahili section; leave the name and graphics as default.
 - [ ] **Store settings**: Category **Business**; tags Business, Productivity; contact email frank.kachinga@gmail.com,
-      website https://asseta.co.tz.
+      website https://mzalendoinvestment.com.
 - [ ] Save.
 
 ## 5. App content (Policy and programs → App content), per app
 
-- [ ] **Privacy policy**: `https://asseta.co.tz/privacy`
+- [ ] **Privacy policy**: `https://mzalendoinvestment.com/privacy`
 - [ ] **App access**: All or some functionality is restricted → instructions from `app-access.md`; enter the demo
       username and password in the form.
 - [ ] **Ads**: **No, my app does not contain ads.**
@@ -122,9 +122,9 @@ Per app: **Grow users → Store presence → Main store listing** (older: Grow �
 - [ ] **Target audience and content**: age groups **18 and over** only; not appealing to children.
 - [ ] **News apps**: **No**.
 - [ ] **COVID-19 contact tracing and status apps**: not applicable / No (if shown).
-- [ ] **Data safety**: answers from `data-safety.md`; data deletion URL `https://asseta.co.tz/account-deletion`.
+- [ ] **Data safety**: answers from `data-safety.md`; data deletion URL `https://mzalendoinvestment.com/account-deletion`.
 - [ ] **Government apps**: **No** (not developed by or for a government).
-- [ ] **Financial features**: if asked, **"My app doesn't provide any financial features"**. Asseta records a
+- [ ] **Financial features**: if asked, **"My app doesn't provide any financial features"**. Mzalendo Investment records a
       company's own cash, expenses and customer payments as bookkeeping; it does not move money, lend, hold funds,
       trade or provide banking or payment services.
 - [ ] **Health apps**: **No** (if shown).

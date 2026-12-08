@@ -30,7 +30,7 @@ export const CHANNEL_LABELS: Readonly<Record<RoutingChannel, string>> = {
 export const SOURCE_LABELS: Readonly<Record<string, string>> = {
   USER: 'Your choice',
   TENANT_DEFAULT: 'Tenant default',
-  BUILT_IN: 'Asseta default',
+  BUILT_IN: 'Mzalendo Investment default',
 };
 
 export function cellKey(category: string, severity: string): string {

@@ -183,7 +183,7 @@ fun SyncStatusScreen(vm: SyncStatusViewModel, syncing: Boolean, onRefresh: () ->
             item {
                 Section(null) {
                     Text(
-                        "Asseta syncs when the app is open and when the connection comes back. Android also syncs in the " +
+                        "Mzalendo Investment syncs when the app is open and when the connection comes back. Android also syncs in the " +
                             "background about every 15 minutes while a network is available.",
                         style = MaterialTheme.typography.bodySmall, color = palette.secondaryText,
                     )

@@ -14,8 +14,8 @@ describe('ManagedServiceNotice', () => {
   it('tells client admins about an in-force mandate and links to review it', async () => {
     mocks.get.mockResolvedValue({ mandate: makeMandateDetail(), recent_actions: [] });
     renderWithProviders(<ManagedServiceNotice />, { tenantPermissions: READ });
-    expect(await screen.findByText(/Asseta manages this account under mandate/)).toHaveTextContent(
-      'Asseta manages this account under mandate MSM-2026-0007 (consent LTR-889).',
+    expect(await screen.findByText(/Mzalendo Investment manages this account under mandate/)).toHaveTextContent(
+      'Mzalendo Investment manages this account under mandate MSM-2026-0007 (consent LTR-889).',
     );
     expect(screen.getByRole('link', { name: 'Review or revoke' })).toHaveAttribute(
       'href',
@@ -32,12 +32,12 @@ describe('ManagedServiceNotice', () => {
     await vi.waitFor(() => {
       expect(mocks.get).toHaveBeenCalled();
     });
-    expect(screen.queryByText(/Asseta manages/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Mzalendo Investment manages/)).not.toBeInTheDocument();
     unmount();
 
     mocks.get.mockRejectedValue(new Error('boom'));
     renderWithProviders(<ManagedServiceNotice />, { tenantPermissions: READ });
-    expect(screen.queryByText(/Asseta manages/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Mzalendo Investment manages/)).not.toBeInTheDocument();
 
     mocks.get.mockClear();
     renderWithProviders(<ManagedServiceNotice />, { tenantPermissions: READ, mandate: BADGE });

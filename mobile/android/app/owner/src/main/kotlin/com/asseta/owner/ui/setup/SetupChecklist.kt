@@ -87,7 +87,7 @@ object SetupTexts {
     const val UNDO = "Undo"
     const val CONTROLS_FINE = "Our default controls are fine"
     const val CONTROLS_TITLE = "Keep the default controls?"
-    const val CONTROLS_MESSAGE = "Asseta's default controls stay in place. You can change them on the web at any time."
+    const val CONTROLS_MESSAGE = "Mzalendo Investment's default controls stay in place. You can change them on the web at any time."
     const val CONTROLS_NOTE = "Note (optional)"
     const val CONTROLS_CONFIRM = "Keep the defaults"
     const val CANCEL = "Cancel"
@@ -170,7 +170,7 @@ object SetupLinks {
     fun isSafeLink(link: String): Boolean =
         link.startsWith("/tenant/") && !link.startsWith("//") && "://" !in link && '\\' !in link
 
-    /** [base] (e.g. `https://asseta.co.tz/`) + [link] (`/tenant/policies`); null when the link could leave the web site. */
+    /** [base] (e.g. `https://mzalendoinvestment.com/`) + [link] (`/tenant/policies`); null when the link could leave the web site. */
     fun webUrl(base: String, link: String): String? = if (isSafeLink(link)) base.trimEnd('/') + link else null
 
     /** The app screen, else the web console; null (no action) for a link that is not a relative `/tenant/` route. */

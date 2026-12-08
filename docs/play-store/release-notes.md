@@ -170,3 +170,47 @@ Mapya:
 • Wateja wa papo hapo nao wanaweza kununua kwa mkopo
 </sw>
 ```
+
+## Update: Mzalendo Inv. Supervisor 0.7.2 (23)
+
+English (172/500):
+
+```
+<en-US>
+What's new:
+• Asseta is now Mzalendo Investment: new app name and the new address mzalendoinvestment.com
+• Your login, records and anything waiting to sync stay as they are
+</en-US>
+```
+
+Swahili (180/500):
+
+```
+<sw>
+Mapya:
+• Asseta sasa ni Mzalendo Investment: jina jipya la programu na anwani mpya mzalendoinvestment.com
+• Akaunti yako, rekodi zako na kinachosubiri kutumwa vinabaki kama vilivyo
+</sw>
+```
+
+## Update: Mzalendo Inv. Owner 0.10.1 (18)
+
+English (172/500):
+
+```
+<en-US>
+What's new:
+• Asseta is now Mzalendo Investment: new app name and the new address mzalendoinvestment.com
+• Your login, records and anything waiting to sync stay as they are
+</en-US>
+```
+
+Swahili (180/500):
+
+```
+<sw>
+Mapya:
+• Asseta sasa ni Mzalendo Investment: jina jipya la programu na anwani mpya mzalendoinvestment.com
+• Akaunti yako, rekodi zako na kinachosubiri kutumwa vinabaki kama vilivyo
+</sw>
+```

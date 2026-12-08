@@ -57,7 +57,7 @@ struct LoginView: View {
             BrandMark()
                 .frame(width: 112, height: 112)
             VStack(spacing: 8) {
-                Text("Asseta").font(.largeTitle.bold()).foregroundStyle(Brand.offWhite)
+                Text("Mzalendo Investment").font(.largeTitle.bold()).foregroundStyle(Brand.offWhite)
                 Text(flavor.roleName).font(.title3.weight(.semibold)).foregroundStyle(Brand.amber)
                 Text(flavor.tagline).font(.subheadline).foregroundStyle(Brand.offWhite.opacity(0.8))
             }

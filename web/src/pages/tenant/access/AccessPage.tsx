@@ -237,7 +237,7 @@ export function AccessPage() {
               });
             } else {
               notify.success(
-                `${name} already uses Asseta; they sign in with their usual password and now have the ${roleLabel(v.role_key)} role here.`,
+                `${name} already uses Mzalendo Investment; they sign in with their usual password and now have the ${roleLabel(v.role_key)} role here.`,
               );
             }
           }}

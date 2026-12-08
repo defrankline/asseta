@@ -1,19 +1,19 @@
-# Asseta user manual: Tenant Owner
+# Mzalendo Investment user manual: Tenant Owner
 
-> Part of the [Asseta user manual](README.md). Read the README first for signing in and the glossary.
+> Part of the [Mzalendo Investment user manual](README.md). Read the README first for signing in and the glossary.
 
 ## Who this is for
 
-This manual is for the owner, or the top administrator, of an equipment-hire company that uses Asseta. In Asseta your company is called a **tenant**, and you hold the **Tenant Owner** role.
+This manual is for the owner, or the top administrator, of an equipment-hire company that uses Mzalendo Investment. In Mzalendo Investment your company is called a **tenant**, and you hold the **Tenant Owner** role.
 
 You can see and do everything in your company's account. You work in two places:
 
-- The **web console** at <https://asseta.co.tz>, for set-up, administration, reviews and finance.
-- The **Asseta Owner** app on Android or iPhone, to watch the business and run it on the go: approve or create jobs, decide expenses and meter resets, confirm cash handovers, review exceptions, issue cash floats and react to alerts.
+- The **web console** at <https://mzalendoinvestment.com>, for set-up, administration, reviews and finance.
+- The **Mzalendo Inv. Owner** app on Android or iPhone, to watch the business and run it on the go: approve or create jobs, decide expenses and meter resets, confirm cash handovers, review exceptions, issue cash floats and react to alerts.
 
 ### Running the business from a distance
 
-You may be far from your machines, for example in Dar es Salaam while the machines work in Katavi. Asseta is built so you can still decide from your phone. A job starts in one of two ways:
+You may be far from your machines, for example in Dar es Salaam while the machines work in Katavi. Mzalendo Investment is built so you can still decide from your phone. A job starts in one of two ways:
 
 - **The supervisor requests it from the field.** A customer on site asks for work; the supervisor sends a job request from their phone. You set the price and approve it, or decline it with a reason. See [Approve jobs](#6-approve-expenses-and-jobs) and [Approvals](#approvals) in the app.
 - **You create it and assign a supervisor.** In the web console (**Operations → Jobs**) or in the Owner app (**Jobs → New job**). With **Approve now**, the supervisor is notified at once.
@@ -36,8 +36,8 @@ Everything any other role can do, plus the tasks reserved for owners by default:
 - **Decide meter reset requests.**
 - **Set company policies**: reading modes, GPS rules, expense limits, tracking thresholds, billing rounding, device offline limits and risk-signal thresholds.
 - **Manage users** (Users & roles): add, edit, deactivate or reactivate them, and reset passwords.
-- **Enroll machines as billable assets** in your Asseta subscription.
-- **See your Asseta subscription**, its invoices and your SMS wallet.
+- **Enroll machines as billable assets** in your Mzalendo Investment subscription.
+- **See your Mzalendo Investment subscription**, its invoices and your SMS wallet.
 - **Review or revoke a managed-service mandate**, if the Platform Owner helps run your account.
 - **Set company-wide notification defaults** and see the SMS delivery log.
 - **Read the audit log**: who changed what, and when.
@@ -86,7 +86,7 @@ The top bar has:
 - A light/dark mode toggle.
 - **Sign out**.
 
-### The Asseta Owner app
+### The Mzalendo Inv. Owner app
 
 | Tab | What it holds |
 |---|---|
@@ -100,15 +100,15 @@ The top bar has:
 
 ## Getting started: the go-live checklist
 
-The Platform Owner (the company that runs Asseta) onboards your company, agrees your subscription fee, and sends you a **temporary password** through a secure channel. Then:
+The Platform Owner (the company that runs Mzalendo Investment) onboards your company, agrees your subscription fee, and sends you a **temporary password** through a secure channel. Then:
 
-1. **Sign in** at <https://asseta.co.tz> and set your own password. You may also be asked to set up an authenticator app. See [Signing in](README.md#signing-in).
-2. **Install the Asseta Owner app** and enable push notifications.
-3. **Work through the go-live checklist** below. It lists, in order, everything your company needs before the team relies on Asseta, and opens the screen for each step.
+1. **Sign in** at <https://mzalendoinvestment.com> and set your own password. You may also be asked to set up an authenticator app. See [Signing in](README.md#signing-in).
+2. **Install the Mzalendo Inv. Owner app** and enable push notifications.
+3. **Work through the go-live checklist** below. It lists, in order, everything your company needs before the team relies on Mzalendo Investment, and opens the screen for each step.
 
 ### Where you find it
 
-- **On the dashboard**: while setup is not finished, **Overview → Dashboard** shows the banner **Get ready to go live — N of M done** ("A few setup steps help the team start working in Asseta with confidence."). Click **Continue setup**.
+- **On the dashboard**: while setup is not finished, **Overview → Dashboard** shows the banner **Get ready to go live — N of M done** ("A few setup steps help the team start working in Mzalendo Investment with confidence."). Click **Continue setup**.
 - **In the menu**: **Overview → Go-live checklist** (the page is always there, even after the banner is gone).
 - **In the Owner app**: the **Overview** tab shows the same banner (tap it), and **More → Go-live checklist** is the first entry. The app shows the same steps; most of them are done on the web, so a step's button either opens the matching app screen (**Open …**) or **Open on the web**.
 
@@ -116,7 +116,7 @@ Managers hold the checklist permission too, so an office manager can follow and 
 
 ### How it works
 
-- **It ticks itself.** You never tick a step by hand. Asseta checks each step against your company's real records (machines, rates, logins, contracts and so on) and marks it **Done** as soon as the work is saved. Click **Refresh** (pull down in the app) to check again.
+- **It ticks itself.** You never tick a step by hand. Mzalendo Investment checks each step against your company's real records (machines, rates, logins, contracts and so on) and marks it **Done** as soon as the work is saved. Click **Refresh** (pull down in the app) to check again.
 - **N of M done** at the top counts the steps that are done or marked not needed (N) out of the steps that apply to your company (M), with a progress bar. With every control switched on there are 13 steps.
 - **Steps that do not apply disappear.** A step that sets up a control your company has switched off in its policies is left out of the count. On the web it is listed at the bottom: "Not used by your company, so left out: …". In the Owner app it stays in its place, muted, marked **Does not apply**.
 - **Each step** shows its number, its status (**To do**, **Done**, **Not needed**), what it asks for, a count where one helps (for example "3 of 5 machines") and its parts, each ticked separately with its own **Open …** link. The main button, **Go to …**, opens the screen for the first part still to do.
@@ -138,8 +138,8 @@ Managers hold the checklist permission too, so an office manager can follow and 
 | 9 | **Reason lists** | Each reason list used by a control you switched on has at least one reason: customer-hours reasons, engine-hour reasons, cash reasons and revenue reasons. Only the lists of switched-on controls count ("2 of 4 lists"). | The first list still empty: **Customer hours → Reason lists**, **Engine hours → Engine-hour reasons**, **Finance → Cash custody → Reason lists** or **Finance → Revenue reasons**. Left out when none of those controls is on. |
 | 10 | **Deposit accounts** | At least one bank or mobile-money account that field cash is paid into is added. | **Go to Deposit accounts** (**Finance → Deposit accounts**). Left out when cash custody controls or the **Deposit accounts** switch are off. |
 | 11 | **Hour-meter starting readings** | Every active machine has an **approved** starting hour-meter reading (meter baseline), so engine hours can be checked from day one. | **Go to Meter baselines** (**Engine hours → Meter baselines**), showing the machines still missing one ([Task 16](#16-meter-baselines)). Left out when engine-hour controls are off. |
-| 12 | **Field app signed in** | At least one supervisor has installed the Asseta Supervisor app and signed in on their phone. | **Go to People and access** (**Administration → Users & roles**) |
-| 13 | **First job** | At least one job is approved, in progress or completed. From then on Asseta checks work, hours and money every day. | **Go to Jobs** (**Operations → Jobs**) |
+| 12 | **Field app signed in** | At least one supervisor has installed the Mzalendo Inv. Supervisor app and signed in on their phone. | **Go to People and access** (**Administration → Users & roles**) |
+| 13 | **First job** | At least one job is approved, in progress or completed. From then on Mzalendo Investment checks work, hours and money every day. | **Go to Jobs** (**Operations → Jobs**) |
 
 Steps 2 to 7 and 13 are described in detail in the [Manager / Dispatcher manual](02-manager-dispatcher.md). While you set up, also assign staff to machines on each machine's **Staff assignments** tab: a supervisor can request jobs only on machines assigned to them (or already on their jobs).
 
@@ -155,7 +155,7 @@ Some steps may not fit your business, for example **Trackers** if you do not use
 
 ### Keep the default controls
 
-On **Choose your controls**, if Asseta's default rules suit you, click **Our default controls are fine** (you may add a note). The step is done and shows who confirmed it and when. You can still change any control later under **Administration → Policies**.
+On **Choose your controls**, if Mzalendo Investment's default rules suit you, click **Our default controls are fine** (you may add a note). The step is done and shows who confirmed it and when. You can still change any control later under **Administration → Policies**.
 
 ### Hide the banner
 
@@ -197,10 +197,10 @@ The **Accountability** section at the bottom links to the accountability dashboa
 
 ### 2. Enroll machines as billable assets
 
-Your Asseta subscription is charged **per billable machine**, not per user.
+Your Mzalendo Investment subscription is charged **per billable machine**, not per user.
 
 1. Go to **Fleet → Machines**, find the machine and choose **Enroll as billable asset**.
-2. Choose **Billable from** (the start date). Asseta previews any proration charge for the part-period, or shows **No proration charge**.
+2. Choose **Billable from** (the start date). Mzalendo Investment previews any proration charge for the part-period, or shows **No proration charge**.
 3. Confirm.
 
 The machine is now counted on your subscription and can have a tracker assigned. Replacing its tracker later does **not** create a second billable machine.
@@ -209,7 +209,7 @@ To stop billing a machine (sold, scrapped or returned), contact the Platform Own
 
 ### 3. Set company policies
 
-**Administration → Policies** controls how Asseta behaves.
+**Administration → Policies** controls how Mzalendo Investment behaves.
 
 1. Choose the **Policy type**.
 2. Look at the **Effective policy** (what applies now) and the **Version history**.
@@ -339,11 +339,11 @@ The most important settings:
 
 Hire billing, Device sync, Expense capture, Customer hours, Oversight, Revenue checks, Petty cash and Data protection are company-wide only. They cannot be overridden per machine or site. In Engine hours, only **Approved meter baseline before a job starts** and **Daily report required** can be set per machine. In Cash custody, only **Days a custodian may hold unremitted cash** can be set per site or per staff member. In Risk signals, **Fuel norm per engine hour** can also be set per machine category.
 
-**Hourly hire prices** are not policies. They are set in rate cards and on each job (see the [Manager manual](02-manager-dispatcher.md#1-add-a-customer-a-contract-and-rate-cards)). Your **Asseta subscription price** is negotiated with Asseta and cannot be edited here.
+**Hourly hire prices** are not policies. They are set in rate cards and on each job (see the [Manager manual](02-manager-dispatcher.md#1-add-a-customer-a-contract-and-rate-cards)). Your **Mzalendo Investment subscription price** is negotiated with Mzalendo Investment and cannot be edited here.
 
 ### 4. Review meter and GPS exceptions
 
-When a reading looks unusual, Asseta records an **exception**: a neutral note of what was found, with evidence. Some exceptions are **blocking**. The job cannot be invoiced until someone reviews them.
+When a reading looks unusual, Mzalendo Investment records an **exception**: a neutral note of what was found, with evidence. Some exceptions are **blocking**. The job cannot be invoiced until someone reviews them.
 
 1. Go to **Risk & review → Exceptions** ("Meter and GPS evidence that requires review before billing").
 2. Filter by **Status**, **Type**, **Blocks billing** or **Job**. Each row shows **What was recorded**.
@@ -379,7 +379,7 @@ Exception types you will meet:
 - Engine hours not yet explained
 - Job intervals overlap
 
-As Asseta says on screen: *"Exceptions are recorded evidence that requires review. They are not a conclusion about any person."*
+As Mzalendo Investment says on screen: *"Exceptions are recorded evidence that requires review. They are not a conclusion about any person."*
 
 You can also review exceptions in the Owner app (see [Approvals](#approvals)).
 
@@ -442,7 +442,7 @@ Each row has an actions menu (**⋮**). People you deactivated are hidden; turn 
 **Adding a user.** Click **Add user**, enter the **First name**, **Last name** and **Email** (they sign in with it), choose the **Role**, then **Add user**.
 
 - A new person gets a **one-time password**, shown once, with **Copy**. Give it to them. They sign in with their email and this password, then choose their own. If it is lost, reset the password.
-- Someone who already uses Asseta (for example in another company) just gets the role. They keep signing in with their usual password.
+- Someone who already uses Mzalendo Investment (for example in another company) just gets the role. They keep signing in with their usual password.
 - Someone you deactivated earlier can be brought back with **Reactivate** (the roles they had) or by adding them again (the role you choose).
 
 **Editing a user.** **⋮ → Edit** changes the name and the roles. Tick or untick roles and click **Save changes**; only what changed is saved. Keep at least one role (to remove them all, deactivate the person). The email can't be changed: it is how they sign in.
@@ -460,12 +460,12 @@ Each row has an actions menu (**⋮**). People you deactivated are hidden; turn 
 **Limits that protect your company and the people in it:**
 
 - You can't deactivate yourself or reset your own password here; use **Forgot password** on the sign-in page, or ask another owner.
-- Asseta will not remove the **last owner**.
-- A name or password can be changed here only for someone who uses Asseta in your company alone. For someone who also uses Asseta elsewhere, the page says: "This person also uses Asseta elsewhere, so their sign-in can't be changed from here; ask them to use Forgot password." Deactivating them removes their roles in your company only; their sign-in and their other company are not affected.
+- Mzalendo Investment will not remove the **last owner**.
+- A name or password can be changed here only for someone who uses Mzalendo Investment in your company alone. For someone who also uses Mzalendo Investment elsewhere, the page says: "This person also uses Mzalendo Investment elsewhere, so their sign-in can't be changed from here; ask them to use Forgot password." Deactivating them removes their roles in your company only; their sign-in and their other company are not affected.
 - Roles held under a managed-service mandate end with the mandate; those people have no actions here.
 - Every change is recorded in the audit log.
 
-**Who may give or remove approving roles.** Only the company owner can give someone a role that approves things, or remove one. A role that carries any decision (approvals, verifications, closures and so on) needs this owner permission, whatever the role is called. Others who manage access see: "Only the company owner can give someone a role that approves things."; those roles can't be ticked or unticked in **Edit**, and people holding them can't be deactivated or reactivated by them. Asseta records any attempt as a security event, and keeps at least one holder of this permission in the company. Managed-service staff do not count as that holder.
+**Who may give or remove approving roles.** Only the company owner can give someone a role that approves things, or remove one. A role that carries any decision (approvals, verifications, closures and so on) needs this owner permission, whatever the role is called. Others who manage access see: "Only the company owner can give someone a role that approves things."; those roles can't be ticked or unticked in **Edit**, and people holding them can't be deactivated or reactivated by them. Mzalendo Investment records any attempt as a security event, and keeps at least one holder of this permission in the company. Managed-service staff do not count as that holder.
 
 **Linking a supervisor:** after the login exists, link it to their staff record (**Operations → Staff**, **Login subject**). Their jobs and cash then appear under their name.
 
@@ -507,7 +507,7 @@ SMS uses credits from your **SMS wallet**, which is shown on the **Subscription*
 
 - **Agreement** status and **Current period**.
 - **Billable / enrolled assets**, **Price per asset**, **Minimum billable assets**, **Payment terms** and **Billing start**.
-- Asseta's **Invoices** to you (**View**).
+- Mzalendo Investment's **Invoices** to you (**View**).
 - Your **SMS wallet**.
 
 Pricing is agreed with the Platform Owner and is read-only here.
@@ -522,7 +522,7 @@ If you have agreed that the Platform Owner helps run your account, **Administrat
 - **Staff with access**.
 - **Recent actions under this mandate**.
 
-Everything done under the mandate is recorded in your audit log, marked "By Asseta staff under {mandate}".
+Everything done under the mandate is recorded in your audit log, marked "By Mzalendo Investment staff under {mandate}".
 
 To end it, use **Revoke mandate** with a **Reason for revoking**. If there is no mandate, the page says "No managed-service mandate". The Platform Owner then has no access to your account.
 
@@ -571,7 +571,7 @@ The figures are never typed in. Each one is worked out from the records behind i
 
 ### 15. Engine-hour reconciliation
 
-Asseta accounts for every engine hour of each machine. Between two accepted readings, the hours are split into:
+Mzalendo Investment accounts for every engine hour of each machine. Between two accepted readings, the hours are split into:
 
 - **Customer work**: hours inside a job (from its opening to its closing reading, unless you switch off **Time inside a job counts as customer work**).
 - **Not yet explained**: every other hour, until someone explains it as **Non-customer activity** (maintenance, relocation, testing and so on) or an **Identified variance**. Explained hours count as **authorized activity**. Unexplained hours are never treated as billable work or as wasted; see [Task 34](#34-work-allocations-and-reconciliation).
@@ -629,7 +629,7 @@ Unexplained hours are a question to answer, not a finding against anyone.
 
 **Decide an explanation:** go to **Engine hours → Hour explanations** ("Unallocated engine hours explained as non-customer activity or an identified variance"), click **Decide**, choose **Approve** or **Reject**, write a **Note** (at least 5 characters) and click **Record decision**. "Rejecting leaves them not yet explained, so they can be explained again."
 
-**Aging.** Time never turns unexplained hours into anything else. When hours stay unexplained longer than your policy's **Open an investigation for unexplained hours after** (3 days unless you change it), Asseta opens an **investigation** on the machine and the row shows **Investigation opened**. The hours remain **Not yet explained** until a person records an approved explanation. Follow the case in **Risk & review → Investigations**.
+**Aging.** Time never turns unexplained hours into anything else. When hours stay unexplained longer than your policy's **Open an investigation for unexplained hours after** (3 days unless you change it), Mzalendo Investment opens an **investigation** on the machine and the row shows **Investigation opened**. The hours remain **Not yet explained** until a person records an approved explanation. Follow the case in **Risk & review → Investigations**.
 
 ### 18. Reading corrections
 
@@ -672,10 +672,10 @@ When the Supervisor app syncs, the server checks every field record again. A rec
 
 Revenue checks answer one question: **did the machines' work turn into money?** They follow the way a manager reconciles by hand: today's reading minus the last reading, minus movement hours, gives the real working hours; then the hours are matched with the money. The checks are off until you switch them on (**Revenue checks switched on** in the **Revenue checks** policy, [Task 3](#3-set-company-policies)). Every rule below is a setting of your company.
 
-The rules Asseta applies:
+The rules Mzalendo Investment applies:
 
 - **Movement and other non-revenue time inside a job counts as revenue until approved.** Your policy lists the **Work-log types that are not revenue** (by default **Movement (mobilization)**). With **Non-revenue time needs approval** on (the default), such a work-log entry stays customer work, billable and expected revenue until one person explains it and **a second person approves it** ([Task 24](#24-non-revenue-hours)). With the setting off, the time is non-revenue as soon as it is logged.
-- **Unexplained hours are value at risk.** Engine hours nobody has explained are **never treated as billable work and never treated as wasted**. With **Unexplained hours outside jobs** set to **Show as value at risk (never in expected revenue)** (the default), Asseta shows their value (hours × rate: **The machine category rate card** or **A tenant rate**) on its own line, and keeps it **out of expected revenue and out of any shortfall**. A company that set its own value earlier keeps it. **Expected as revenue until approved** counts them as expected money until an approved explanation as non-customer activity ([Task 17](#17-explain-engine-hours)) removes them; **Shown only** just lists them.
+- **Unexplained hours are value at risk.** Engine hours nobody has explained are **never treated as billable work and never treated as wasted**. With **Unexplained hours outside jobs** set to **Show as value at risk (never in expected revenue)** (the default), Mzalendo Investment shows their value (hours × rate: **The machine category rate card** or **A tenant rate**) on its own line, and keeps it **out of expected revenue and out of any shortfall**. A company that set its own value earlier keeps it. **Expected as revenue until approved** counts them as expected money until an approved explanation as non-customer activity ([Task 17](#17-explain-engine-hours)) removes them; **Shown only** just lists them.
 - **Expected revenue mirrors billing.** Customer-work hours (less downtime, standby and approved non-revenue time) × the job's approved hourly price, plus standby and the mobilization fee where the contract charges them, less the job's discount. Tax is never revenue.
 - **Money attributed** is what was billed for that work: issued invoice lines of the job, plus prepaid hours used × the purchase's price.
 - **A difference is opened only for a shortfall.** After each **Check period** (**Each day**, **Each week (Monday to Sunday)** or **Each completed job**) has closed, a shortfall above the **Tolerance** (or the **Tolerance amount**) opens a **revenue difference** ([Task 25](#25-revenue-differences)). More money than expected is never a difference. Work of jobs still running is shown as **Work still in progress**, never as a difference.
@@ -808,7 +808,7 @@ The scorecard counts items and links to each record. **A count is not a verdict.
 | **Revenue differences** | Revenue differences on their machines not cleared, with the totals |
 | **Refused attempts** | Actions the person's login tried without the permission, or on their own request |
 | **Check-ins missed** | Site check-ins missed, with how many were made (— when check-ins were not required) |
-| **Repeats raised** | Times Asseta raised "Repeated items to look at for one person" |
+| **Repeats raised** | Times Mzalendo Investment raised "Repeated items to look at for one person" |
 | **Items to look at** | The total |
 
 **Just under the case threshold.** A cash difference is counted here when it is at least the percentage you set (**Cash difference counted as just under the case threshold from**, 90 % unless you change it) of the **Open a case for differences above** amount in the Cash custody policy, without going above it. Several of these for one person are worth a look, because they stay below the amount that opens an investigation.
@@ -821,7 +821,7 @@ The scorecard counts items and links to each record. **A count is not a verdict.
 
 With nothing to look at, the page says "No records to look at in this period."
 
-**Repeated items.** If you set **Repeated items that open a case** in the Oversight policy, Asseta watches for one person having that many items of one kind within the **Repeated items window** (30 days unless you change it). Only the kinds ticked in **Kinds of item counted for repeats** count (cash differences, revenue differences and missing daily reports unless you change it). When it happens, Asseta raises the signal "Repeated items to look at for one person", listing the records, and it joins an investigation in **Risk & review → Investigations** with the person as an involved party. It is raised at most once per person and kind in each window. Like every signal, it asks someone to look; the outcome is decided by people after review.
+**Repeated items.** If you set **Repeated items that open a case** in the Oversight policy, Mzalendo Investment watches for one person having that many items of one kind within the **Repeated items window** (30 days unless you change it). Only the kinds ticked in **Kinds of item counted for repeats** count (cash differences, revenue differences and missing daily reports unless you change it). When it happens, Mzalendo Investment raises the signal "Repeated items to look at for one person", listing the records, and it joins an investigation in **Risk & review → Investigations** with the person as an involved party. It is raised at most once per person and kind in each window. Like every signal, it asks someone to look; the outcome is decided by people after review.
 
 ### 31. Unbilled work
 
@@ -862,7 +862,7 @@ Filter by **Category** or search by asset code or name. Click a row to open the 
 
 ### 33. Site check-ins
 
-Site check-ins are **optional and off by default**. Only your company can switch them on (**Supervisors check in at the site** in the Oversight policy). They are the only person-location record Asseta keeps on purpose, and each supervisor sees their own check-ins.
+Site check-ins are **optional and off by default**. Only your company can switch them on (**Supervisors check in at the site** in the Oversight policy). They are the only person-location record Mzalendo Investment keeps on purpose, and each supervisor sees their own check-ins.
 
 **How it works.**
 
@@ -870,7 +870,7 @@ Site check-ins are **optional and off by default**. Only your company can switch
 2. At each time, every supervisor **running a job** owes a check-in. They check in from the **Supervisor app** (it works offline and is sent later) or from the web (**Field work → Site check-in**). See the [Supervisor manual](03-supervisor.md#a15-site-check-in).
 3. A check-in inside the window counts as **Made**. When the window ends without one, the check-in is **Missed**, and it shows on the [People scorecard](#30-people-scorecard).
 
-**What is recorded.** The time on the phone, the GPS position and its accuracy when there is a fix (a check-in without a fix is still recorded, without coordinates; none are ever substituted), the person, who recorded it, and where it came from (**Web** or **Supervisor app**). The site and job are taken from the job the person is running. With a position, Asseta works out the **distance from the site** centre. If you set a distance, check-ins farther away are marked **Farther than set**; otherwise the distance is only shown.
+**What is recorded.** The time on the phone, the GPS position and its accuracy when there is a fix (a check-in without a fix is still recorded, without coordinates; none are ever substituted), the person, who recorded it, and where it came from (**Web** or **Supervisor app**). The site and job are taken from the job the person is running. With a position, Mzalendo Investment works out the **distance from the site** centre. If you set a distance, check-ins farther away are marked **Farther than set**; otherwise the distance is only shown.
 
 **See everyone's check-ins.** **Operations → Site check-ins** ("GPS check-ins supervisors made at their sites at the company's set times") lists them newest first, for the owner, manager and accountant roles by default. Columns: **When**, **Person**, **Site**, **Job**, **GPS**, **Distance**, **Distance check** (**Within the distance**, **Farther than set**, **Distance only** or **No distance**) and **From**. Filter by **From** and **To**, **Person** or **Site**. Check-ins farther than set are dimmed so you can find them.
 
@@ -880,7 +880,7 @@ A missed check-in or one far from the site is a prompt to ask, not a conclusion:
 
 ### 34. Work allocations and reconciliation
 
-Asseta records every engine hour, day by day, on a ledger of **work allocations**. One entry covers one meter range of one machine on one work day. Entries are written from the readings as they arrive, and the same hour can never be allocated twice.
+Mzalendo Investment records every engine hour, day by day, on a ledger of **work allocations**. One entry covers one meter range of one machine on one work day. Entries are written from the readings as they arrive, and the same hour can never be allocated twice.
 
 **Engine hours → Work allocations** ("Every engine hour by machine and day: customer work, authorized activity or unexplained") has two tabs.
 
@@ -894,7 +894,7 @@ Asseta records every engine hour, day by day, on a ledger of **work allocations*
 | **Authorized activity** | Hours explained as non-customer activity, approved non-revenue time or an identified variance |
 | **Unexplained** | Hours nobody has explained yet |
 
-**Unexplained hours are value at risk.** They are never treated as billable work, and never treated as wasted. Asseta shows their value (hours × rate) on the dashboard, the daily machine sheet and revenue differences, always apart from expected revenue and any shortfall ([Task 22](#22-revenue-checks-how-they-work)). Explain them ([Task 17](#17-explain-engine-hours)) or correct the entry below.
+**Unexplained hours are value at risk.** They are never treated as billable work, and never treated as wasted. Mzalendo Investment shows their value (hours × rate) on the dashboard, the daily machine sheet and revenue differences, always apart from expected revenue and any shortfall ([Task 22](#22-revenue-checks-how-they-work)). Explain them ([Task 17](#17-explain-engine-hours)) or correct the entry below.
 
 **Inside a job.** Unless you switch off **Time inside a job counts as customer work**, the time between a job's opening and closing readings is customer work. With the setting off, inside-job hours need a covering work-log entry (work, standby, downtime or movement; a note does not count). Hours without one are **Unexplained**, and are not billed or taken from prepaid hours. The setting is read per job when the job starts, so a change never alters a job already running.
 
@@ -982,7 +982,7 @@ Offline work never skips these: the server applies them when the record arrives.
 
 ### 39. Generated numbers
 
-Asseta gives each record its own number, unique in your company, so that it can be found from one reference. Older records were numbered too. Use **Find a reference** ([Task 43](#43-find-a-reference)) with any of them.
+Mzalendo Investment gives each record its own number, unique in your company, so that it can be found from one reference. Older records were numbered too. Use **Find a reference** ([Task 43](#43-find-a-reference)) with any of them.
 
 | Prefix | Record |
 |---|---|
@@ -1107,7 +1107,7 @@ Holders record expenses with the usual expense permission. Approving petty cash 
 
 **Differences.** A count that does not match, a return the office counts differently, or money the holder received differently from what was handed over opens a **variance** (**From**: **Petty cash count**, **Petty cash return** or **Petty cash funding**). It is listed on the **Differences** tab of **Finance → Petty cash** and on the fund's page, and followed up like any cash difference ([Task 41](#41-variances)): explained, closed or written off by someone other than the holder. This works whether or not **Cash custody controls switched on** is on; with it on, the same differences also appear in **Finance → Cash custody → Variances**. A written-off count or return difference changes the fund balance; a funding difference stays with the office that handed the money over and does not.
 
-**Notifications.** Asseta tells the people concerned when a funding, top-up or adjustment waits for approval, approved money waits to be handed over, money waits for the holder to confirm, a return waits for the office, a count is due, a fund is below its low-balance level, an advance is not cleared in time, and an expense is flagged for a closer look.
+**Notifications.** Mzalendo Investment tells the people concerned when a funding, top-up or adjustment waits for approval, approved money waits to be handed over, money waits for the holder to confirm, a return waits for the office, a count is due, a fund is below its low-balance level, an advance is not cleared in time, and an expense is flagged for a closer look.
 
 **Find a reference.** Fundings, top-ups, returns, counts, adjustments and advances share one numbering, **PC-…**, and can be found with **Find a reference** ([Task 43](#43-find-a-reference)).
 
@@ -1135,11 +1135,11 @@ company site whose area contains the point. On the web the coordinates open the 
 again. Its customer hours are released, and the machine shows as due again until the supervisor sends a new report
 with a new reading.
 
-## The Asseta Owner app
+## The Mzalendo Inv. Owner app
 
 ### Sign in and choose a company
 
-1. Install **Asseta Owner**, tap **Sign in** and use your Asseta username and password.
+1. Install **Mzalendo Inv. Owner**, tap **Sign in** and use your Mzalendo Investment username and password.
 2. Choose your company under **Choose a company**. A company may be marked **Full access**, **Read only** or **Blocked**.
 
 ### Overview
@@ -1330,7 +1330,7 @@ Expenses that need a closer look show **To check** with the reason, on **Field s
 - **Push priorities**: switch push on or off for each category (Needs your action, Anomalies & alerts, Reminders, Billing, Information) and severity (Critical, Warning, Info). Switches marked **(required)** stay on. Tap **Save**. Everything still arrives in the in-app inbox.
 - **Push devices**: **Enable push notifications** on this phone, or **Stop push to this device**.
 - **Offline data**: an explanation of how saved data works (see below).
-- **Account**: **Switch company**, **Change password** (needs a connection) and **Sign out**. Signing out removes the copy kept on the phone; nothing is deleted from Asseta.
+- **Account**: **Switch company**, **Change password** (needs a connection) and **Sign out**. Signing out removes the copy kept on the phone; nothing is deleted from Mzalendo Investment.
 
 ### Offline use (read-only)
 
@@ -1381,7 +1381,7 @@ While you are looking at saved data, **all decisions are disabled**. **Find a re
 
 This section is the detailed guide behind step 8, **Choose your controls**, of the [go-live checklist](#getting-started-the-go-live-checklist). Do the checklist first: it already covers the people who approve, the reason lists, the deposit accounts and the hour-meter starting readings, and ticks them as they are done. Come back here to decide which controls to switch on and how to set each one; the checklist adds or removes the matching steps as you switch controls on or off.
 
-Every accountability control is a company policy. A control that is off keeps the usual behaviour, and its menus and buttons stay hidden. Asseta starts you with safe defaults: customer hours are available, while daily reports, required baselines, float acknowledgement, full remittance, the remittance cut-off, revenue checks, the engine and fuel checks, remittance requirements, the holding allowance, daily drawdown, low-balance warnings, the people scorecard, repeated items, unbilled work, idle machines and site check-ins are **off** until you switch them on. **Five optional modules are on** unless you switch them off ([Task 44](#44-five-per-company-switches)). Several rules are also on by default: second-person approval of variance closures, of allocation corrections, of invoice voids and of purchases with nothing to pay, evidence on corrections, refunds and reversals, and the customer-hour mismatch check. Unexplained hours are shown as **value at risk** unless you choose otherwise. Switch on only what your business needs, one step at a time.
+Every accountability control is a company policy. A control that is off keeps the usual behaviour, and its menus and buttons stay hidden. Mzalendo Investment starts you with safe defaults: customer hours are available, while daily reports, required baselines, float acknowledgement, full remittance, the remittance cut-off, revenue checks, the engine and fuel checks, remittance requirements, the holding allowance, daily drawdown, low-balance warnings, the people scorecard, repeated items, unbilled work, idle machines and site check-ins are **off** until you switch them on. **Five optional modules are on** unless you switch them off ([Task 44](#44-five-per-company-switches)). Several rules are also on by default: second-person approval of variance closures, of allocation corrections, of invoice voids and of purchases with nothing to pay, evidence on corrections, refunds and reversals, and the customer-hour mismatch check. Unexplained hours are shown as **value at risk** unless you choose otherwise. Switch on only what your business needs, one step at a time.
 
 Approvals go to **whoever holds the permission**, not to a fixed role. Before switching a control on, make sure **at least two people** hold its approval permission, so nobody is left deciding their own request. Only the owner can give someone a role that approves things.
 
@@ -1440,7 +1440,7 @@ Segregation of duties. Another approver must decide.
 Unsent records on that phone cannot be recovered. Revoke the phone under **Administration → Devices** so its local data is erased and it can no longer sync ([Task 47](#47-devices-lost-phones)). Then have the supervisor sign in on a new phone. If the phone may be found, try to sync it first: revoking erases anything it has not sent.
 
 **The console says the company is read-only.**
-Your Asseta subscription is past due or suspended. Pay the open Asseta invoice (**Subscription → Invoices**) or contact the Platform Owner. Access returns when the payment is verified.
+Your Mzalendo Investment subscription is past due or suspended. Pay the open Mzalendo Investment invoice (**Subscription → Invoices**) or contact the Platform Owner. Access returns when the payment is verified.
 
 **A machine shows Offline or Stale on the map.**
 The tracker has not reported for longer than your Tracking policy allows. Check the tracker's power and SIM. **Fleet → Trackers → Ingestion events** shows the last messages. A machine stays billable while its tracker is offline.

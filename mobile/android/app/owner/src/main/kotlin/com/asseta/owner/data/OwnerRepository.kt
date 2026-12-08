@@ -91,7 +91,7 @@ class OwnerRepository(
 
     private fun uiError(e: Throwable): UiError = when (e) {
         is ApiException -> UiError(OwnerErrors.message(e.code, e.message), e.correlationId)
-        is IOException -> UiError("Cannot reach Asseta. Check your connection and try again.")
+        is IOException -> UiError("Cannot reach Mzalendo Investment. Check your connection and try again.")
         else -> UiError("Unexpected response from the server. Please try again.")
     }
 }

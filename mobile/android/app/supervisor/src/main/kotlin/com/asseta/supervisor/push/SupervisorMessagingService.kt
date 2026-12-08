@@ -15,7 +15,7 @@ class SupervisorMessagingService : FirebaseMessagingService() {
     /** Shown like the Owner app (also in the foreground); the Inbox list is refreshed right away. */
     override fun onMessageReceived(message: RemoteMessage) {
         val data = message.data
-        val title = message.notification?.title ?: data["title"] ?: "Asseta"
+        val title = message.notification?.title ?: data["title"] ?: "Mzalendo Inv."
         val body = message.notification?.body ?: data["body"] ?: ""
         notifier.show(this, title, body, data)
         (application as SupervisorApplication).field.onPushReceived()

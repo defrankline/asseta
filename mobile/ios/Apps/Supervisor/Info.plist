@@ -44,9 +44,9 @@
 		<true/>
 	</dict>
 	<key>NSCameraUsageDescription</key>
-	<string>Asseta Field uses the camera to photograph hour meters as reading evidence.</string>
+	<string>Mzalendo Inv. Supervisor uses the camera to photograph hour meters as reading evidence.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Asseta Field records your location with every meter reading so the reading can be verified.</string>
+	<string>Mzalendo Inv. Supervisor records your location with every meter reading so the reading can be verified.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>fetch</string>

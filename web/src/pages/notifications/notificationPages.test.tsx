@@ -237,7 +237,7 @@ describe('SmsDeliveriesPage', () => {
     await waitFor(() => {
       expect(service.testSend).toHaveBeenCalledWith(
         {
-          title: 'Asseta test notification',
+          title: 'Mzalendo Investment test notification',
           body: 'If you can read this, notifications reach you.',
           msisdn: '+255700000001',
         },

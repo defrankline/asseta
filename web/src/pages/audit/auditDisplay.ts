@@ -63,7 +63,7 @@ export function diffRows(
 
 /** "Asseta staff under MSM-2026-0007" — actions taken by platform staff for the tenant. */
 export function mandateLabel(reference: string): string {
-  return `By Asseta staff under ${reference}`;
+  return `By Mzalendo Investment staff under ${reference}`;
 }
 
 /** Tenant-local day boundaries as UTC instants (`to` is exclusive: the day after). */

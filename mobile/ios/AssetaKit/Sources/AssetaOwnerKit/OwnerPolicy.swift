@@ -153,7 +153,7 @@ public enum DecisionErrorText {
     /// Same wording as the Android Owner app (`OwnerErrors`).
     public static func message(for error: any Error) -> String {
         guard let api = error as? APIError else { return "Unexpected response from the server. Please try again." }
-        if case .transport = api { return "Cannot reach Asseta. Check your connection and try again." }
+        if case .transport = api { return "Cannot reach Mzalendo Investment. Check your connection and try again." }
         switch api.code {
         case "SEGREGATION_OF_DUTIES":
             return "Segregation of duties: you cannot decide on a request you submitted or recorded yourself. "

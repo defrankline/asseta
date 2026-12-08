@@ -9,7 +9,7 @@ export const HERO = {
   eyebrow: 'Heavy-equipment hire, under control',
   title: 'Know where every machine is, what it worked, and what it earned.',
   body:
-    'Asseta connects GPS trackers, field supervisors and your hire records, so every billed hour is ' +
+    'Mzalendo Investment connects GPS trackers, field supervisors and your hire records, so every billed hour is ' +
     'backed by a meter photo, a location and a time stamp — even where there is no network.',
 };
 
@@ -55,7 +55,7 @@ export const FEATURES: Feature[] = [
 export const STEPS: Feature[] = [
   {
     title: 'Fit a tracker',
-    body: 'Install a supported GPS tracker; it reports through the Asseta gateway.',
+    body: 'Install a supported GPS tracker; it reports through the Mzalendo Investment gateway.',
   },
   {
     title: 'Register machines',
@@ -81,6 +81,6 @@ export const PRICING = {
 export const MANAGED = {
   title: 'Short on staff? We can run it for you.',
   body:
-    'With your written consent, named Asseta staff can operate your account under a managed-service ' +
+    'With your written consent, named Mzalendo Investment staff can operate your account under a managed-service ' +
     'mandate. You see everything they do and can withdraw access at any time.',
 };

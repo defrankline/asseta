@@ -14,6 +14,7 @@ from sqlalchemy import ColumnElement, exists, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session, aliased
 
+from asseta.core.brand import BRAND_NAME
 from asseta.core.db import DbScope, apply_scope
 from asseta.core.email import EmailClient, EmailSendError, OutboundEmail
 from asseta.core.push import PushMessage, PushRouter, PushSendError
@@ -224,12 +225,12 @@ class ChannelDispatcher:
         base = (self._settings.web_base_url or "").rstrip("/")
         lines = [d.body]
         if d.link:
-            lines += ["", f"Open in Asseta: {base}{d.link}" if base else f"Open in Asseta: {d.link}"]
-        lines += ["", "You receive this e-mail because of your Asseta notification settings."]
+            lines += ["", f"Open in {BRAND_NAME}: {base}{d.link}" if base else f"Open in {BRAND_NAME}: {d.link}"]
+        lines += ["", f"You receive this e-mail because of your {BRAND_NAME} notification settings."]
         d.attempts += 1
         try:
             result = self._email.send(
-                OutboundEmail(to=d.destination, subject=f"Asseta: {d.title}"[:200], text="\n".join(lines)),
+                OutboundEmail(to=d.destination, subject=f"{BRAND_NAME}: {d.title}"[:200], text="\n".join(lines)),
                 reference=str(d.id),
             )
         except EmailSendError as exc:

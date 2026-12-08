@@ -33,7 +33,7 @@ export function ManagedServiceNotice() {
 
   return (
     <Alert severity="info" className="mb-4" role="status">
-      Asseta manages this account under mandate <strong>{mandate.reference}</strong> (consent{' '}
+      Mzalendo Investment manages this account under mandate <strong>{mandate.reference}</strong> (consent{' '}
       {mandate.consent_reference}).{' '}
       <Link component={RouterLink} to={ROUTES.tenantManagedService}>
         Review or revoke

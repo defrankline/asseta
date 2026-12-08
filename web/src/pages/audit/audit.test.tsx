@@ -71,7 +71,7 @@ describe('AuditLogPage', () => {
   it('shows actor names and the mandate reference for staff actions', async () => {
     renderWithProviders(<AuditLogPage scope="tenant" />, TENANT);
     expect(await screen.findByText('Neema Mushi')).toBeInTheDocument();
-    expect(screen.getByText('By Asseta staff under MSM-2026-0007')).toBeInTheDocument();
+    expect(screen.getByText('By Mzalendo Investment staff under MSM-2026-0007')).toBeInTheDocument();
     expect(mocks.list).toHaveBeenCalledWith(
       'tenant',
       expect.objectContaining({ page: 1, page_size: 25 }),

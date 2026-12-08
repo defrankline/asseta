@@ -12,6 +12,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from asseta.core.audit import AuditService
+from asseta.core.brand import BRAND_NAME
 from asseta.core.clock import get_now
 from asseta.core.db import get_session, utcnow
 from asseta.core.errors import ERROR_RESPONSES, BusinessRuleViolation, NotFound, PermissionDenied
@@ -369,7 +370,7 @@ def _require_owner_left(
 
 
 ELSEWHERE_REFUSED = (
-    "This person also uses Asseta elsewhere, so their sign-in can't be changed from here; "
+    f"This person also uses {BRAND_NAME} elsewhere, so their sign-in can't be changed from here; "
     "ask them to use Forgot password."
 )
 SELF_REFUSED = "You can't do this to your own account here; use Forgot password or ask another owner."

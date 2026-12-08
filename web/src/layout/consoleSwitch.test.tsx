@@ -98,12 +98,12 @@ describe('Switching console from a console-specific page', () => {
     expect(screen.queryByText('Forbidden')).not.toBeInTheDocument();
   });
 
-  it('"Return to Asseta platform" from a client page lands home, never on 403', async () => {
+  it('"Return to Mzalendo Investment platform" from a client page lands home, never on 403', async () => {
     const user = userEvent.setup();
     storeMode({ kind: 'tenant', tenantId: TENANT_B });
     const log = renderConsole(() => Promise.resolve(makePlatformStaffMe()), ROUTES.tenantMachines);
     expect(await screen.findByText('Machines page')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Return to Asseta platform' }));
+    await user.click(screen.getByRole('button', { name: 'Return to Mzalendo Investment platform' }));
 
     expect(await screen.findByText('Home · platform')).toBeInTheDocument();
     expect(log).not.toContain(FORBIDDEN_PATH);
@@ -120,7 +120,7 @@ describe('Opening a page of the other console', () => {
 
     expect(await screen.findByText('Managed service page')).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: 'Switch tenant (current: Asseta platform)' }),
+      screen.getByRole('button', { name: 'Switch tenant (current: Mzalendo Investment platform)' }),
     ).toBeInTheDocument();
     expect(loadStoredMode()).toEqual({ kind: 'platform' });
     expect(log).not.toContain(FORBIDDEN_PATH);
@@ -142,7 +142,7 @@ describe('Opening a page of the other console', () => {
 
     expect(await screen.findByText('Forbidden')).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: 'Switch tenant (current: Asseta platform)' }),
+      screen.getByRole('button', { name: 'Switch tenant (current: Mzalendo Investment platform)' }),
     ).toBeInTheDocument();
   });
 });

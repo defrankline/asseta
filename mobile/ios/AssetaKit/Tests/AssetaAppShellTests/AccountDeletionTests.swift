@@ -93,7 +93,7 @@ struct AccountDeletionTests {
         await flow.confirm()
         #expect(flow.error == "Platform accounts are removed by the platform owner.")
         #expect(AccountDeletionText.message(for: APIError.transport(code: -1009, message: "offline", correlationID: "c"))
-            == "Cannot reach Asseta. Check your connection and try again.")
+            == "Cannot reach Mzalendo Investment. Check your connection and try again.")
     }
 
     @Test func offlineSendsNothing() async throws {

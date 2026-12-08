@@ -18,6 +18,7 @@ from typing import IO, Any
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from asseta.core.brand import BRAND_NAME
 from asseta.modules.dataprotection.export_tables import EXCLUDED, export_tables, table_columns
 from asseta.modules.dataprotection.models import ExportFormat
 
@@ -162,10 +163,10 @@ def _write_evidence(session: Session, archive: zipfile.ZipFile) -> int:
     return count
 
 
-README = """Asseta tenant data export
-=========================
+README = f"""{BRAND_NAME} tenant data export
+{"=" * len(BRAND_NAME + " tenant data export")}
 manifest.json          what this export contains: every file, its row count and SHA-256
-data/<table>.{ext}     one file per table of the company's records, all ledgers included
+data/<table>.{{ext}}     one file per table of the company's records, all ledgers included
 evidence/manifest.csv  every evidence file (photos, receipts, signatures) with its SHA-256
 
 Evidence files are not inside this archive. Each line of evidence/manifest.csv gives the `fetch_path` to request a

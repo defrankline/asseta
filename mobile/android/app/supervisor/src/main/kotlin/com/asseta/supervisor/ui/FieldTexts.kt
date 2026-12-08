@@ -118,7 +118,7 @@ object FieldTexts {
 
     /** Local clock check banner; [skewSeconds] > 0 means the phone is ahead of the server. */
     fun clockTamper(skewSeconds: Long): String =
-        "This phone's clock is ${describeSkew(skewSeconds)} compared with Asseta's server. Set the date and time to " +
+        "This phone's clock is ${describeSkew(skewSeconds)} compared with the Mzalendo Investment server. Set the date and time to " +
             "automatic. Readings still record the phone's own time."
 
     fun describeSkew(skewSeconds: Long): String {

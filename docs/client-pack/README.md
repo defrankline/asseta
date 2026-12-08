@@ -1,4 +1,4 @@
-# Asseta client acceptance pack
+# Mzalendo Investment client acceptance pack
 
 This pack is for the owner and management of the company. It answers section 9 of your *Developer Implementation Guideline*: what we must show you, and tell you, before you accept the system.
 
@@ -50,8 +50,8 @@ Everything here describes the system as it is built today. Where something canno
 
 | Word | Meaning |
 |---|---|
-| **Company** | Your company's private account on Asseta |
-| **Platform Owner** | The provider of Asseta, who runs the central system |
+| **Company** | Your company's private account on Mzalendo Investment |
+| **Platform Owner** | The provider of Mzalendo Investment, who runs the central system |
 | **Ledger** | A permanent list of entries. Entries are added, never changed or removed |
 | **Custodian** | Any employee who is responsible for holding company cash, with or without a login |
 | **Claimed** | Recorded by one person, not yet confirmed by another |

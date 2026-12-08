@@ -1,8 +1,8 @@
-# Asseta iOS (Gate 0 foundation + Gate 4 Supervisor field app + Gate 7 Owner app)
+# Mzalendo Investment iOS (Gate 0 foundation + Gate 4 Supervisor field app + Gate 7 Owner app)
 
-Native SwiftUI apps **Asseta Supervisor** (`com.asseta.supervisor`) and **Asseta Owner**
+Native SwiftUI apps **Mzalendo Inv. Supervisor** (`com.asseta.supervisor`) and **Mzalendo Inv. Owner**
 (`com.asseta.owner`), iOS 17+, sharing one Swift package, `AssetaKit`. Business rules live in
-AssetaKit or on the server, never in an app target. Keycloak and the Asseta API decide
+AssetaKit or on the server, never in an app target. Keycloak and the Mzalendo Investment API decide
 authentication and authorization. The apps only use `/api/v1/me` permissions and menus to
 choose what to show.
 
@@ -277,7 +277,7 @@ file-protection assertion runs on physical devices only.
 `AssetaAPIBaseURL`, `AssetaOIDCIssuer`, `AssetaOIDCRedirectURI` and
 `AssetaOIDCPostLogoutRedirectURI` come from build settings in `project.yml`. AssetaKit hard-codes
 none of them. `AssetaWebBaseURL` (`ASSETA_WEB_BASE_URL`: debug `http://localhost:5173`, release
-`https://asseta.co.tz`) is where "Open on the web" links go (go-live checklist); when empty it falls back to
+`https://mzalendoinvestment.com`) is where "Open on the web" links go (go-live checklist); when empty it falls back to
 the API host's origin. Only app-relative routes (`/tenant/...`) are opened there.
 
 | App | `ASSETA_OIDC_SCHEME` | Redirect | Post-logout redirect |
@@ -291,7 +291,7 @@ use different schemes.
 API and issuer endpoints:
 
 - **Debug** points at the local stack: API `http://localhost:8000`, Keycloak `http://localhost:8080/realms/asseta`. `NSAllowsLocalNetworking` permits plain HTTP to localhost and `.local` only.
-- **Release** points at production: API `https://asseta.co.tz`, issuer `https://asseta.co.tz/auth/realms/asseta`. Override with `xcodebuild` settings for other environments; a missing value makes the app show "Build misconfigured" instead of contacting a wrong host.
+- **Release** points at production: API `https://mzalendoinvestment.com`, issuer `https://mzalendoinvestment.com/auth/realms/asseta` (the old `https://asseta.co.tz` host still works as an alias). Override with `xcodebuild` settings for other environments; a missing value makes the app show "Build misconfigured" instead of contacting a wrong host.
 
 Keycloak (realm `asseta`) must have a public client `asseta-mobile` with PKCE S256 required and
 standard flow on. Its valid redirect URIs must include `com.asseta.supervisor:/oauth2redirect` and

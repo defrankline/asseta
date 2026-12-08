@@ -89,7 +89,7 @@ struct FormatTests {
         let later = AssetaJSON.parseInstant("2026-10-30T09:00:00Z")!
         let old = OwnerFormat.staleBanner(fetchedAt: fetched, isOnline: true, now: later, calendar: utc,
                                           locale: Locale(identifier: "en_GB"))
-        #expect(old.hasPrefix("Can't reach Asseta — data from 22 Oct"))
+        #expect(old.hasPrefix("Can't reach Mzalendo Investment — data from 22 Oct"))
     }
 
     @Test func sectionFreshness() {

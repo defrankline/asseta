@@ -12,7 +12,7 @@ const SLATE = '#0F2A3D';
 
 function DemoButton({ size = 'large' }: { size?: 'medium' | 'large' }) {
   if (appConfig.contactEmail === null) return null;
-  const subject = encodeURIComponent('Asseta demo request');
+  const subject = encodeURIComponent('Mzalendo Investment demo request');
   return (
     <Button
       variant="outlined"
@@ -154,7 +154,7 @@ export function LandingPage() {
           <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
             <DemoButton size="medium" />
             <Typography variant="body2" sx={{ opacity: 0.7 }}>
-              © {new Date().getFullYear()} Asseta
+              © {new Date().getFullYear()} Mzalendo Investment
             </Typography>
           </Stack>
         </Container>

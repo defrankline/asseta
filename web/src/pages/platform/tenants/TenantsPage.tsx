@@ -119,7 +119,7 @@ export function TenantsPage() {
     <>
       <PageHeader
         title="Tenants"
-        subtitle="Companies subscribed to Asseta"
+        subtitle="Companies subscribed to Mzalendo Investment"
         actions={
           <Can permission={PERMISSIONS.platformTenantCreate}>
             <Button

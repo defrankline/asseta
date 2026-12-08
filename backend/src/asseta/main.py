@@ -8,6 +8,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from asseta.api import health
+from asseta.core.brand import BRAND_NAME
 from asseta.core.config import Settings, get_settings
 from asseta.core.correlation import CorrelationIdMiddleware
 from asseta.core.db import get_sessionmaker
@@ -115,7 +116,7 @@ def create_app(
         yield
 
     app = FastAPI(
-        title="Asseta API",
+        title=f"{BRAND_NAME} API",
         version="1.0.0",
         lifespan=lifespan,
         openapi_url="/api/v1/openapi.json",

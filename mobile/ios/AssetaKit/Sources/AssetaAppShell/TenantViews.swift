@@ -119,7 +119,7 @@ struct HomeView: View {
                 } header: {
                     Text("Modules granted to you")
                 } footer: {
-                    Text("Granted by your administrator in Asseta. Module screens are not part of this build yet.")
+                    Text("Granted by your administrator in Mzalendo Investment. Module screens are not part of this build yet.")
                 }
             }
             .navigationTitle(flavor.appName)

@@ -97,7 +97,7 @@ struct SettingsView: View {
                                 }
                                 .disabled(block != nil || matrix.isPushLocked(category, severity))
                                 .accessibilityLabel("Push for \(RoutingMatrix.label(category)), \(severity.label)")
-                                .accessibilityHint(matrix.isPushLocked(category, severity) ? "Always on, set by Asseta" : "")
+                                .accessibilityHint(matrix.isPushLocked(category, severity) ? "Always on, set by Mzalendo Investment" : "")
                             }
                         }
                     }

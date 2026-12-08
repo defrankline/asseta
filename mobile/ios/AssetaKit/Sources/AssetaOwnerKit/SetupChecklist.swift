@@ -230,7 +230,7 @@ public enum SetupTexts {
     public static let undo = "Undo"
     public static let controlsFine = "Our default controls are fine"
     public static let controlsTitle = "Keep the default controls?"
-    public static let controlsMessage = "Asseta's default controls stay in place. You can change them on the web at any time."
+    public static let controlsMessage = "Mzalendo Investment's default controls stay in place. You can change them on the web at any time."
     public static let controlsNote = "Note (optional)"
     public static let controlsConfirm = "Keep the defaults"
     public static func controlsBy(name: String, date: String) -> String { "Controls confirmed by \(name) on \(date)" }

@@ -43,7 +43,7 @@ struct SyncStatusView: View {
                 }
             }
             Section {
-                Text("Asseta syncs when the app is open and when the connection comes back. iOS may also let it sync occasionally in the background, but that is not guaranteed — open the app to be sure.")
+                Text("Mzalendo Investment syncs when the app is open and when the connection comes back. iOS may also let it sync occasionally in the background, but that is not guaranteed — open the app to be sure.")
                     .font(.footnote).foregroundStyle(.secondary)
                 if let device = model.deviceID {
                     LabeledContent("Device ID", value: String(device.prefix(8))).font(.footnote)

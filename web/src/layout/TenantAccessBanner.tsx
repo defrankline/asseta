@@ -46,7 +46,7 @@ export function TenantAccessBanner() {
       <Alert severity="error" className="mb-4" role="alert">
         <strong>Access to {activeTenant.name} is blocked.</strong>{' '}
         {reason !== '' ? `${reason}. ` : ''}Tenant features are unavailable. Contact your account
-        owner or Asseta support.
+        owner or Mzalendo Investment support.
       </Alert>
     );
   }

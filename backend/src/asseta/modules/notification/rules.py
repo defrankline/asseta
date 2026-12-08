@@ -12,6 +12,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from asseta.core.brand import BRAND_NAME
 from asseta.modules.customers.models import Customer
 from asseta.modules.fleet.models import AssignmentRole, Machine, MachineAssignment, StaffMember
 from asseta.modules.notification.types import Severity
@@ -160,7 +161,7 @@ def _invoice_issued(_: Session, e: DomainEvent) -> list[Intent]:
         Intent(
             "PLATFORM_INVOICE_ISSUED",
             (perm("tenant.billing.read"),),
-            f"Asseta invoice {p['invoice_number']}",
+            f"{BRAND_NAME} invoice {p['invoice_number']}",
             f"{p['currency']} {p['total']} due {p.get('due_date', 'per your agreement')}.",
             _key(e),
             "/tenant/subscription",
@@ -177,7 +178,7 @@ def _invoice_voided(_: Session, e: DomainEvent) -> list[Intent]:
         Intent(
             "PLATFORM_INVOICE_VOIDED",
             (perm("tenant.billing.read"),),
-            f"Asseta invoice {p['invoice_number']} voided",
+            f"{BRAND_NAME} invoice {p['invoice_number']} voided",
             f"Reason: {p['reason']}",
             _key(e),
             "/tenant/subscription",
@@ -384,8 +385,8 @@ def _account_deleted(_: Session, e: DomainEvent) -> list[Intent]:
             "ACCOUNT_DELETED",
             (perm("tenant.company.close"),),  # owners only (owner decision 2026-11-17); the permission only owners hold
             "A user deleted their account",
-            f"{p['former_name']} deleted their Asseta account; they can no longer sign in. Their records stay, shown "
-            f"as {p['anonymised_name']}.{staff_note}",
+            f"{p['former_name']} deleted their {BRAND_NAME} account; they can no longer sign in. Their records stay, "
+            f"shown as {p['anonymised_name']}.{staff_note}",
             _key(e),
             "/tenant/access",
             "app_user",

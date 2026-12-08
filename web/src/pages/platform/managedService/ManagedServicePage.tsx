@@ -60,7 +60,7 @@ export function ManagedServicePage() {
     <>
       <PageHeader
         title="Managed service"
-        subtitle="Consented, audited access for Asseta staff to operate a client's account"
+        subtitle="Consented, audited access for Mzalendo Investment staff to operate a client's account"
         actions={
           <Can permission={PERMISSIONS.platformMandateManage}>
             <Button

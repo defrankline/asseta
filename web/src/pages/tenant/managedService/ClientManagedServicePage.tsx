@@ -63,14 +63,14 @@ export function ClientManagedServicePage() {
     <>
       <PageHeader
         title="Managed service"
-        subtitle="Asseta staff access to this account under a mandate you consented to"
+        subtitle="Mzalendo Investment staff access to this account under a mandate you consented to"
       />
       <AsyncContent resource={shown} loadingLabel="Loading managed service">
         {({ mandate, recent_actions }) =>
           mandate === null ? (
             <EmptyState
               title="No managed-service mandate"
-              description="Asseta staff have no access to this account. A mandate is only granted on your written consent."
+              description="Mzalendo Investment staff have no access to this account. A mandate is only granted on your written consent."
             />
           ) : (
             <Stack spacing={3}>
@@ -98,7 +98,7 @@ export function ClientManagedServicePage() {
                 <Can permission={PERMISSIONS.tenantManagedServiceRevoke}>
                   <CardSection title="Revoke mandate">
                     <Alert severity="warning">
-                      Revoking withdraws all Asseta staff access to this account immediately.
+                      Revoking withdraws all Mzalendo Investment staff access to this account immediately.
                     </Alert>
                     <CloseMandateForm
                       reasonLabel="Reason for revoking"

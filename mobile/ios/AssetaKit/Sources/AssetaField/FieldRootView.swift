@@ -416,7 +416,7 @@ struct SupervisorMenu: View {
                 }
                 DrawerRow(T.menuSettings, systemImage: "gearshape", small: true) { go(.settings) }
                 DrawerRow(T.menuSignOut, systemImage: "rectangle.portrait.and.arrow.right", small: true, action: signOut)
-                Text(T.menuFooter("Asseta Supervisor \(FieldServices.appVersion)"))
+                Text(T.menuFooter("Mzalendo Inv. Supervisor \(FieldServices.appVersion)"))
                     .font(.system(size: 12)).foregroundStyle(Shell.faint).padding(.horizontal, 12).padding(.top, 6)
             }
             .padding(.top, 12)
@@ -487,7 +487,7 @@ struct FieldBanners: View {
     var body: some View {
         if case let .tamperSuspected(deviation) = model.clockStatus {
             Banner(icon: "clock.badge.exclamationmark", color: Palette.warning,
-                   text: "This phone's clock is \(Self.describe(deviation)) compared with Asseta's server. Set the date and time to automatic. Readings still record the phone's own time.")
+                   text: "This phone's clock is \(Self.describe(deviation)) compared with the Mzalendo Investment server. Set the date and time to automatic. Readings still record the phone's own time.")
                 .accessibilityIdentifier("banner.clock")
         } else if model.overview?.serverClockSkewAlert == true {
             Banner(icon: "clock.badge.exclamationmark", color: Palette.warning,

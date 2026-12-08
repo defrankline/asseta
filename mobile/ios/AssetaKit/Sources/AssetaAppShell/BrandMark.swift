@@ -33,7 +33,7 @@ public struct BrandMark: View {
             context.fill(Path(ellipseIn: CGRect(x: 32 - 3.8, y: 18.5 - 3.8, width: 7.6, height: 7.6)), with: slate)
         }
         .aspectRatio(1, contentMode: .fit)
-        .accessibilityLabel("Asseta logo")
+        .accessibilityLabel("Mzalendo Investment logo")
     }
 
     /// `M32 33 C29 29.5 21.5 24.5 21.5 18.5 a10.5 10.5 0 0 1 21 0 C42.5 24.5 35 29.5 32 33 Z`

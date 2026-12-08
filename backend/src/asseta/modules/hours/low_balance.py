@@ -21,6 +21,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from asseta.core.audit import AuditActor, AuditService
+from asseta.core.brand import BRAND_NAME
 from asseta.core.db import DbScope, apply_scope
 from asseta.core.outbox import OutboxWriter
 from asseta.core.sms.msisdn import normalize_msisdn
@@ -170,7 +171,7 @@ def queue_customer_sms(
     Billable to the tenant's SMS wallet; quiet hours, rate limits and credits are handled by the SMS dispatcher."""
     queued = 0
     tenant = s.get(Tenant, tenant_id)
-    sender = tenant.display_name if tenant else "Asseta"
+    sender = tenant.display_name if tenant else BRAND_NAME
     for alert in s.execute(
         select(HoursLowBalanceAlert)
         .where(HoursLowBalanceAlert.tenant_id == tenant_id, HoursLowBalanceAlert.customer_sms_status == SMS_PENDING)

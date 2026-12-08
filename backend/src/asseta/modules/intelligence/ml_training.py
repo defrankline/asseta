@@ -22,6 +22,7 @@ from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
 from asseta.core.audit import AuditActor, AuditService
+from asseta.core.brand import BRAND_NAME
 from asseta.core.config import Settings
 from asseta.core.storage import ObjectStore
 from asseta.ml.datasets import SufficiencyCriteria, TenantMixingError
@@ -43,7 +44,9 @@ from asseta.modules.intelligence.ml_models import (
     ReadinessState,
 )
 
-NOT_CONFIGURED = "MLflow tracking is not configured (ASSETA_MLFLOW_TRACKING_URI unset); run recorded only in Asseta."
+NOT_CONFIGURED = (
+    f"MLflow tracking is not configured (ASSETA_MLFLOW_TRACKING_URI unset); run recorded only in {BRAND_NAME}."
+)
 ARTIFACT_PREFIX = "platform/ml-models"
 
 

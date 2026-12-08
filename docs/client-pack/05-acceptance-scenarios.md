@@ -8,8 +8,8 @@ This is the script for demonstrating the 13 scenarios in section 9 of your guide
 
 | Mark | Meaning |
 |---|---|
-| **PHONE** | Must be done on a real phone (Android or iPhone) with the Asseta Supervisor app |
-| **OWNER APP** | Done on a phone with the Asseta Owner app |
+| **PHONE** | Must be done on a real phone (Android or iPhone) with the Mzalendo Inv. Supervisor app |
+| **OWNER APP** | Done on a phone with the Mzalendo Inv. Owner app |
 | **WEB** | Done in the web console |
 
 Run the scenarios once with an **Android** phone. Then repeat scenario 12 on an **iPhone**, and any others you wish.

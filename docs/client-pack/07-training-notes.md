@@ -2,7 +2,7 @@
 
 One short section per role. Each gives the main points to teach and where to read more in the [user manual](../user-manual/README.md).
 
-**Everyone starts with:** the manual's opening page, for signing in, changing a password and the words Asseta uses.
+**Everyone starts with:** the manual's opening page, for signing in, changing a password and the words Mzalendo Investment uses.
 
 **Teach this to everyone:**
 

@@ -135,7 +135,7 @@ export function PushDevicesSection() {
             My devices
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            Phones signed in to the Asseta apps that receive your push notifications.
+            Phones signed in to the Mzalendo Investment apps that receive your push notifications.
           </Typography>
         </Box>
         <ShowInactiveToggle

@@ -163,7 +163,7 @@ public final class FieldModel {
         overview = nil
         inbox = InboxSnapshot()
         notifications = []
-        var message = "This device was revoked by your administrator. All Asseta data on it has been erased."
+        var message = "This device was revoked by your administrator. All Mzalendo Investment data on it has been erased."
         if !failures.isEmpty { message += " Some files could not be removed; reinstall the app to be sure." }
         await session.endSession(explanation: message)
     }

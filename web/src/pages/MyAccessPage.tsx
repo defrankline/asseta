@@ -91,7 +91,7 @@ function SignInSecurity() {
         Sign-in &amp; security
       </Typography>
       <Typography variant="body2" color="text.secondary" className="mt-1 mb-3">
-        Opens the secure Asseta sign-in page. You may be asked for your current password first.
+        Opens the secure Mzalendo Investment sign-in page. You may be asked for your current password first.
       </Typography>
       <Button variant="outlined" onClick={changePassword}>
         Change password
@@ -106,7 +106,7 @@ export function MyAccessPage() {
   if (me === null) return null;
   return (
     <>
-      <PageHeader title="My access" subtitle="What you can see and do, as granted by Asseta." />
+      <PageHeader title="My access" subtitle="What you can see and do, as granted by Mzalendo Investment." />
       <Stack spacing={3}>
         <Paper variant="outlined" className="p-4">
           <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>

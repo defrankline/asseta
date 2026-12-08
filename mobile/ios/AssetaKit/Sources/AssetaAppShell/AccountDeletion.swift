@@ -25,7 +25,7 @@ public enum AccountDeletionText {
     public static let deleted = "Your account was deleted."
     public static let inactive = "This account was deleted or disabled."
     public static let platformAccount = "Platform accounts are removed by the platform owner."
-    public static let network = "Cannot reach Asseta. Check your connection and try again."
+    public static let network = "Cannot reach Mzalendo Investment. Check your connection and try again."
 
     public static func unsyncedMessage(_ count: Int) -> String {
         "\(count) item(s) on this phone are not synced yet. If you delete your account now they are lost. "

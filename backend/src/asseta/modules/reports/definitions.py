@@ -37,7 +37,7 @@ class ReportEnv:
     """Rendering context: tenant-local timezone for instants, header metadata."""
 
     timezone: str
-    owner_name: str  # tenant display name, or "Asseta platform"
+    owner_name: str  # tenant display name, or the platform name (core.brand)
     generated_at: datetime
     generated_by: str
 

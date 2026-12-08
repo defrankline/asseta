@@ -12,6 +12,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
+from asseta.core.brand import BRAND_NAME
 from asseta.modules.notification import routing
 from asseta.modules.notification.channel_dispatch import queue_email, queue_push
 from asseta.modules.notification.dto import notification_dto
@@ -193,7 +194,7 @@ class NotificationEngine:
         ).scalar_one_or_none()
         if not msisdn:
             return
-        text = f"Asseta: {n.title}. {n.body}"
+        text = f"{BRAND_NAME}: {n.title}. {n.body}"
         if len(text) > self._settings.sms_max_chars:
             text = text[: self._settings.sms_max_chars - 1] + "…"
         self._s.add(

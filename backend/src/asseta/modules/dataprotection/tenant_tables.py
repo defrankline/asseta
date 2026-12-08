@@ -19,15 +19,17 @@ from typing import Any
 import psycopg
 from psycopg import sql
 
+from asseta.core.brand import BRAND_NAME
+
 # Tenant-scoped tables whose rows of the tenant a go-live reset KEEPS (owner decision, go-live without demo data).
 KEEP: dict[str, str] = {
     "tenant_settings": "company settings (timezone, currency, locale)",
-    "commercial_agreement": "Asseta subscription",
-    "subscription_rate_version": "Asseta subscription",
-    "tenant_subscription": "Asseta subscription",
-    "subscription_status_event": "Asseta subscription",
-    "entitlement_event": "Asseta subscription",
-    "entitlement_policy": "Asseta subscription",
+    "commercial_agreement": f"{BRAND_NAME} subscription",
+    "subscription_rate_version": f"{BRAND_NAME} subscription",
+    "tenant_subscription": f"{BRAND_NAME} subscription",
+    "subscription_status_event": f"{BRAND_NAME} subscription",
+    "entitlement_event": f"{BRAND_NAME} subscription",
+    "entitlement_policy": f"{BRAND_NAME} subscription",
     "platform_invoice": "platform billing",
     "platform_payment": "platform billing",
     "credit_adjustment": "platform billing",

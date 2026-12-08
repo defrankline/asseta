@@ -42,7 +42,7 @@ class FieldTextsTest {
         assertEquals("119 minutes slow", FieldTexts.describeSkew(-119 * 60))
         assertEquals("3 hours fast", FieldTexts.describeSkew(3 * 3_600 + 59))
         assertEquals(
-            "This phone's clock is 10 minutes fast compared with Asseta's server. Set the date and time to automatic. " +
+            "This phone's clock is 10 minutes fast compared with the Mzalendo Investment server. Set the date and time to automatic. " +
                 "Readings still record the phone's own time.",
             FieldTexts.clockTamper(600),
         )

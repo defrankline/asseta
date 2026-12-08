@@ -1,7 +1,7 @@
 /// Shared wording of the "Change password" account action (identical on Android).
 public enum PasswordChangeText {
     public static let action = "Change password"
-    public static let footer = "Opens the secure Asseta sign-in page."
+    public static let footer = "Opens the secure Mzalendo Investment sign-in page."
     public static let offline = "Connect to the internet to change your password."
     public static let changed = "Password changed."
     public static let failedTitle = "Couldn't change password"

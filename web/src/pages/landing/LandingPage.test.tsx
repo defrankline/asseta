@@ -29,7 +29,7 @@ function renderLanding(login = vi.fn()) {
 }
 
 describe('LandingPage', () => {
-  it('presents Asseta and starts sign-in from the header and hero', async () => {
+  it('presents Mzalendo Investment and starts sign-in from the header and hero', async () => {
     const login = renderLanding();
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/where every machine is/i);
     expect(screen.getByRole('heading', { name: 'Live fleet map' })).toBeInTheDocument();

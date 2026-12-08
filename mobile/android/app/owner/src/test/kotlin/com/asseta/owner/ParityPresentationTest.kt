@@ -135,7 +135,7 @@ class ParityPresentationTest {
         assertEquals("Critical (required)", SettingsText.severityLabel("CRITICAL", locked = true))
         assertEquals("Not registered yet", SettingsText.pushStatus(available = true, registered = false, tenantName = "Acme"))
         assertEquals(
-            "Can't reach Asseta — data from 21 Oct 2026, 14:05 (stale)",
+            "Can't reach Mzalendo Investment — data from 21 Oct 2026, 14:05 (stale)",
             OwnerFormat.staleBanner(java.time.Instant.parse("2026-10-21T14:05:00Z").toEpochMilli(), ZoneOffset.UTC, online = true),
         )
     }

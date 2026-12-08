@@ -58,13 +58,13 @@ import com.asseta.owner.ui.common.SectionCard
 /** Settings wording shared with iOS (`SettingsView`). */
 object SettingsText {
     const val MATRIX_TITLE = "Push priorities"
-    const val MATRIX_FOOTER = "Choose which notifications reach this phone as push. Locked switches are required by Asseta. " +
+    const val MATRIX_FOOTER = "Choose which notifications reach this phone as push. Locked switches are required by Mzalendo Investment. " +
         "Every notification stays in the in-app inbox."
     const val SAVED = "Notification settings saved."
     const val DEVICES_FOOTER = "Push notifications go to this phone for the company that is open. Signing out unregisters it."
     const val PUSH_UNAVAILABLE = "Push is not configured for this build. You still get notifications in the inbox and live while the app is open."
     const val OFFLINE_DATA = "Screens you have opened are kept encrypted on this phone for up to 7 days so you can look at them offline. " +
-        "Saved data is clearly marked stale and can't be changed. Signing out removes this copy; nothing is deleted from Asseta."
+        "Saved data is clearly marked stale and can't be changed. Signing out removes this copy; nothing is deleted from Mzalendo Investment."
 
     fun severityLabel(severity: String, locked: Boolean): String = OwnerFormat.humanize(severity) + if (locked) " (required)" else ""
 

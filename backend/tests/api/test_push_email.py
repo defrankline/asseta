@@ -189,7 +189,7 @@ def test_severity_routes_to_channels_and_dispatch(api: Api, tenant: dict[str, An
     message, reference = fcm.sent[0]
     assert message.token == ANDROID_TOKEN and message.high_priority and message.data["tenant_id"] == tid
     assert reference in {str(d.id) for d in deliveries(tid)}
-    assert email.sent[0][0].subject == "Asseta: Critical" and "/tenant/cases" in email.sent[0][0].text
+    assert email.sent[0][0].subject == "Mzalendo Investment: Critical" and "/tenant/cases" in email.sent[0][0].text
     assert {d.status for d in deliveries(tid)} == {"SENT"}
 
     log = _ok(tenant["owner"].get("/api/v1/tenant/notification-deliveries", channel="PUSH"))

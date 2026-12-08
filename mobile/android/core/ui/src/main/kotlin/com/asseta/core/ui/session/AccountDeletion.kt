@@ -35,7 +35,7 @@ object AccountDeletionText {
     const val DELETED = "Your account was deleted."
     const val INACTIVE = "This account was deleted or disabled."
     const val PLATFORM_ACCOUNT = "Platform accounts are removed by the platform owner."
-    const val NETWORK = "Cannot reach Asseta. Check your connection and try again."
+    const val NETWORK = "Cannot reach Mzalendo Investment. Check your connection and try again."
 
     fun unsyncedMessage(count: Int): String =
         "$count item(s) on this phone are not synced yet. If you delete your account now they are lost. Sync first to send them."

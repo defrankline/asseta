@@ -14,6 +14,7 @@ import structlog
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from asseta.core.brand import BRAND_NAME
 from asseta.core.db import DbScope, apply_scope
 from asseta.modules.customers.models import Customer
 from asseta.modules.expenses.models import ApprovalRequest, ApprovalStatus
@@ -134,7 +135,7 @@ class TenantReminders:
                     Intent(
                         "PLATFORM_INVOICE_OVERDUE",
                         (perm("tenant.billing.read"),),
-                        f"Asseta invoice {inv.invoice_number} is overdue",
+                        f"{BRAND_NAME} invoice {inv.invoice_number} is overdue",
                         f"{money} was due {inv.due_date} ({-days} days ago).",
                         self._k("inv-overdue", inv.id),
                         "/tenant/subscription",
@@ -147,7 +148,7 @@ class TenantReminders:
                     Intent(
                         "PLATFORM_INVOICE_DUE_SOON",
                         (perm("tenant.billing.read"),),
-                        f"Asseta invoice {inv.invoice_number} due {inv.due_date}",
+                        f"{BRAND_NAME} invoice {inv.invoice_number} due {inv.due_date}",
                         f"{money} is due in {days} day(s).",
                         self._k("inv-due", inv.id),
                         "/tenant/subscription",
@@ -290,7 +291,7 @@ class TenantReminders:
                         "SUBSCRIPTION_RESTRICTION_UPCOMING",
                         (perm("tenant.billing.read"),),
                         f"Subscription will be {what} in {left} day(s)",
-                        "Pay the overdue Asseta invoice to keep full access.",
+                        f"Pay the overdue {BRAND_NAME} invoice to keep full access.",
                         self._k(f"restrict-{what}", self._tid),
                         "/tenant/subscription",
                         "subscription",

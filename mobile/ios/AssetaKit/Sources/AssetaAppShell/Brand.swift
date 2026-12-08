@@ -21,7 +21,7 @@ public struct AppFlavor: Sendable, Equatable {
         self.tagline = tagline
     }
 
-    public static let supervisor = AppFlavor(appName: "Asseta Supervisor", roleName: "Supervisor",
+    public static let supervisor = AppFlavor(appName: "Mzalendo Inv. Supervisor", roleName: "Supervisor",
                                              tagline: "Machine hours, money and evidence")
-    public static let owner = AppFlavor(appName: "Asseta Owner", roleName: "Owner", tagline: "Your fleet at a glance")
+    public static let owner = AppFlavor(appName: "Mzalendo Inv. Owner", roleName: "Owner", tagline: "Your fleet at a glance")
 }

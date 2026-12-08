@@ -18,6 +18,7 @@ from dataclasses import dataclass
 from fpdf import FPDF
 from fpdf.fonts import FontFace
 
+from asseta.core.brand import BRAND_NAME
 from asseta.modules.reports.definitions import (
     NUMERIC,
     ReportDefinition,
@@ -103,10 +104,10 @@ class _ReportPdf(FPDF):
 
 def pdf_bytes(defn: ReportDefinition, data: ReportRows, env: ReportEnv, filters: dict[str, str], cap: int) -> bytes:
     generated = format_value(env.generated_at, "instant", env.timezone, human=True)
-    footer = f"Asseta - {defn.title} - {env.owner_name} - generated {generated} ({env.timezone})"
+    footer = f"{BRAND_NAME} - {defn.title} - {env.owner_name} - generated {generated} ({env.timezone})"
     pdf = _ReportPdf(defn.title, footer, defn.landscape)
     pdf.set_title(latin1(f"{defn.title} - {env.owner_name}"))
-    pdf.set_creator("Asseta")
+    pdf.set_creator(BRAND_NAME)
     pdf.add_page()
     pdf.set_font("Helvetica", style="B", size=15)
     pdf.cell(0, 8, latin1(defn.title), new_x="LMARGIN", new_y="NEXT")
@@ -187,10 +188,10 @@ def document_pdf(
     """A statement-style PDF on the report layout (same header, footer and Latin-1 handling as report exports): a
     title, metadata lines, a two-column summary, then one table per section."""
     generated = format_value(env.generated_at, "instant", env.timezone, human=True)
-    footer = f"Asseta - {title} - {env.owner_name} - generated {generated} ({env.timezone})"
+    footer = f"{BRAND_NAME} - {title} - {env.owner_name} - generated {generated} ({env.timezone})"
     pdf = _ReportPdf(title, footer, landscape=False)
     pdf.set_title(latin1(f"{title} - {env.owner_name}"))
-    pdf.set_creator("Asseta")
+    pdf.set_creator(BRAND_NAME)
     pdf.add_page()
     pdf.set_font("Helvetica", style="B", size=15)
     pdf.cell(0, 8, latin1(title), new_x="LMARGIN", new_y="NEXT")

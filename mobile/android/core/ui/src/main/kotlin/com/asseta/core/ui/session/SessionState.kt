@@ -28,7 +28,7 @@ sealed interface PasswordChangeState {
 /** Shared wording of the "Change password" account action (identical on iOS). */
 object PasswordChangeText {
     const val ACTION = "Change password"
-    const val FOOTER = "Opens the secure Asseta sign-in page."
+    const val FOOTER = "Opens the secure Mzalendo Investment sign-in page."
     const val OFFLINE = "Connect to the internet to change your password."
     const val CHANGED = "Password changed."
     const val FAILED_TITLE = "Couldn't change password"
@@ -63,7 +63,7 @@ internal object SessionRules {
 
     fun toUiError(t: Throwable): UiError = when (t) {
         is ApiException -> UiError(t.message, t.correlationId)
-        is java.io.IOException -> UiError("Cannot reach Asseta. Check your connection and try again.")
+        is java.io.IOException -> UiError("Cannot reach Mzalendo Investment. Check your connection and try again.")
         else -> UiError(t.message ?: "Unexpected error")
     }
 }

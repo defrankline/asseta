@@ -42,7 +42,7 @@ export function TenantSwitcher() {
       ? [
           {
             mode: { kind: 'platform' } as const,
-            primary: 'Asseta platform',
+            primary: 'Mzalendo Investment platform',
             secondary: 'Platform console',
           },
         ]
@@ -57,7 +57,7 @@ export function TenantSwitcher() {
 
   const current = mode.kind === 'none' ? '' : serializeMode(mode);
   const label =
-    mode.kind === 'platform' ? 'Asseta platform' : (activeTenant?.name ?? 'Select a tenant');
+    mode.kind === 'platform' ? 'Mzalendo Investment platform' : (activeTenant?.name ?? 'Select a tenant');
 
   const searchable = options.length > SWITCHER_SEARCH_THRESHOLD;
   const needle = search.trim().toLocaleLowerCase();

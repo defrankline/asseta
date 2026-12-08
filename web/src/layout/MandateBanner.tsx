@@ -31,7 +31,7 @@ export function MandateBanner() {
             );
           }}
         >
-          Return to Asseta platform
+          Return to Mzalendo Investment platform
         </Button>
       }
     >

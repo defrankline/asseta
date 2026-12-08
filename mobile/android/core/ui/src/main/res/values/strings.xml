@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="asseta_brand">Asseta</string>
+    <string name="asseta_brand">Mzalendo Investment</string>
     <string name="role_supervisor">Supervisor</string>
     <string name="role_owner">Owner</string>
     <string name="tagline_supervisor">Machine hours, money and evidence</string>
@@ -22,5 +22,5 @@
     <string name="access_blocked">Blocked</string>
     <string name="access_unknown">Access unavailable in this app version</string>
     <string name="error_reference">Reference: %1$s</string>
-    <string name="logo_description">Asseta logo</string>
+    <string name="logo_description">Mzalendo Investment logo</string>
 </resources>

@@ -40,7 +40,7 @@ class OwnerRepositoryTest {
         h.now += 8L * 86_400_000
         val failed = h.data.overview() as Load.Failed
         assertEquals(FailureKind.NETWORK, failed.kind)
-        assertTrue(failed.error.message.startsWith("Cannot reach Asseta"))
+        assertTrue(failed.error.message.startsWith("Cannot reach Mzalendo Investment"))
     }
 
     @Test

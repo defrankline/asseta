@@ -54,7 +54,7 @@ val LocalOnline = staticCompositionLocalOf { false }
 
 /**
  * Prominent amber banner for cached data (same as iOS `StaleBanner`): "Offline — data from <time> (stale)", or
- * "Can't reach Asseta — …" when the device is online but the server is not. Announced by TalkBack.
+ * "Can't reach Mzalendo Investment — …" when the device is online but the server is not. Announced by TalkBack.
  */
 @Composable
 fun StaleBanner(snapshot: Snapshot<*>?, zone: ZoneId = ZoneId.systemDefault(), online: Boolean = LocalOnline.current) {

@@ -13,6 +13,7 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from asseta.core.audit import AuditService
+from asseta.core.brand import BRAND_PLATFORM
 from asseta.core.clock import get_now
 from asseta.core.db import get_session
 from asseta.core.errors import ERROR_RESPONSES
@@ -130,7 +131,7 @@ def _env(session: Session, ctx: RequestContext, now: datetime) -> ReportEnv:
     user = session.get(AppUser, ctx.user_id)
     who = user.display_name if user else str(ctx.user_id)
     if ctx.tenant_id is None:
-        return ReportEnv(get_notification_settings().platform_timezone, "Asseta platform", now, who)
+        return ReportEnv(get_notification_settings().platform_timezone, BRAND_PLATFORM, now, who)
     tenant = session.get(Tenant, ctx.tenant_id)
     tz = tenant_settings(session, ctx.tenant_id).timezone
     return ReportEnv(tz, tenant.display_name if tenant else str(ctx.tenant_id), now, who)

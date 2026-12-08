@@ -1,12 +1,12 @@
-# Asseta user manual: Accountant / Finance
+# Mzalendo Investment user manual: Accountant / Finance
 
-> Part of the [Asseta user manual](README.md). Read the README first for signing in and the glossary.
+> Part of the [Mzalendo Investment user manual](README.md). Read the README first for signing in and the glossary.
 
 ## Who this is for
 
-This manual is for the people who look after the money side of an equipment-hire company in Asseta. That covers bookkeepers, accountants, finance officers and office cashiers. In Asseta this role is called **Accountant / Finance**.
+This manual is for the people who look after the money side of an equipment-hire company in Mzalendo Investment. That covers bookkeepers, accountants, finance officers and office cashiers. In Mzalendo Investment this role is called **Accountant / Finance**.
 
-You work in the **web console** at <https://asseta.co.tz> on a laptop or desktop. You do not need a mobile app. (If your company gives you the **Asseta Owner** app, people with the right permissions can also confirm or dispute cash handovers and issue cash floats from it. See the [Tenant Owner manual](01-tenant-owner.md#approvals).)
+You work in the **web console** at <https://mzalendoinvestment.com> on a laptop or desktop. You do not need a mobile app. (If your company gives you the **Mzalendo Inv. Owner** app, people with the right permissions can also confirm or dispute cash handovers and issue cash floats from it. See the [Tenant Owner manual](01-tenant-owner.md#approvals).)
 
 ## What you can do
 
@@ -29,7 +29,7 @@ You work in the **web console** at <https://asseta.co.tz> on a laptop or desktop
 - **Report on profitability** by machine, job or customer for any period.
 - **Look up** jobs, machines, customers and staff (read-only) so invoices and cash records show real names.
 - **Read investigations** (read-only) when a case concerns money.
-- **View the company's Asseta subscription** and its invoices.
+- **View the company's Mzalendo Investment subscription** and its invoices.
 
 What you cannot do as an accountant:
 
@@ -55,7 +55,7 @@ These are your side-menu groups in the web console. The exact menus depend on yo
 | Engine hours | Non-revenue hours, Daily machine sheet | Revenue checks: reading each machine's day and explaining non-revenue time |
 | Finance | Hire finance, Cash custody, Expenses & fuel, Deposit accounts, Petty cash, Adjustments ledger, Revenue differences, Unbilled work, Profitability, Revenue | Your main daily work |
 | Risk & review | Investigations | Reading investigation cases (read-only) |
-| Administration | Subscription, Notifications, My access | Your company's Asseta subscription, your inbox, your sign-in settings |
+| Administration | Subscription, Notifications, My access | Your company's Mzalendo Investment subscription, your inbox, your sign-in settings |
 
 **Hire finance** holds **Hire invoices** and **Customer payments**. Everything about cash held by people is under **Finance → Cash custody** ("Cash held by custodians, transfers between them, remittances to the company and their reconciliation"). Its tabs are **All custodians**, **Custody**, **Transfers**, **Floats**, **Remittances**, **Overdue remittances**, **Variances**, **Retentions**, **Adjustments**, **Reconciliation** and **Reason lists**. Old links to the cash tabs of Hire finance open Cash custody.
 
@@ -67,7 +67,7 @@ These are your side-menu groups in the web console. The exact menus depend on yo
 
 ### Claimed money and verified money
 
-Asseta keeps two kinds of money record apart:
+Mzalendo Investment keeps two kinds of money record apart:
 
 - **Claimed (unverified).** Someone has recorded that money was received or handed over, but nobody has confirmed it yet. Claimed money does not reduce a customer's balance or a supervisor's cash accountability.
 - **Verified.** A second person has confirmed the money really arrived. Only verified money settles balances.
@@ -83,7 +83,7 @@ The person who records or requests something cannot also decide it:
 - If you recorded a cash handover, someone else must verify it. If the cash was yours, you can never confirm it, even when someone else recorded it.
 - If you submitted an expense, someone else must approve it.
 
-If you try anyway, Asseta shows: *"The person who recorded or requested this cannot decide it. Ask another authorised colleague."* On your own records the menu item reads, for example, **Confirm / reject (Someone else must decide your own request)** and is disabled. The attempt is recorded as a security event for oversight.
+If you try anyway, Mzalendo Investment shows: *"The person who recorded or requested this cannot decide it. Ask another authorised colleague."* On your own records the menu item reads, for example, **Confirm / reject (Someone else must decide your own request)** and is disabled. The attempt is recorded as a security event for oversight.
 
 ### Field cash is not company money until confirmed
 
@@ -95,9 +95,9 @@ If you try anyway, Asseta shows: *"The person who recorded or requested this can
 
 Notifications about a transfer, float, remittance, overdue remittance, variance, retention or custody adjustment open that record's own page, with its history (who recorded, acknowledged, proposed and decided it, and when). From there you can act on it.
 
-### Hire finance is separate from your Asseta subscription
+### Hire finance is separate from your Mzalendo Investment subscription
 
-**Hire finance** is the money your customers owe *your company* for hiring machines. **Subscription** is the fee your company pays the *Platform Owner* for using Asseta. They have separate invoices and payments and never mix.
+**Hire finance** is the money your customers owe *your company* for hiring machines. **Subscription** is the fee your company pays the *Platform Owner* for using Mzalendo Investment. They have separate invoices and payments and never mix.
 
 ### Billing-ready jobs
 
@@ -126,7 +126,7 @@ A job can be invoiced only when it is **Completed** and **billing-ready**. A com
 
 - An issued invoice is fixed. To correct it, **Void (reverse)** it and create a new one. Voiding cannot be undone. The voided invoice is kept unchanged for audit. With **Voiding an issued invoice needs a second person** on (the default), your void becomes a request, the invoice stays issued, and someone else decides ([Task 27](#27-adjustments-ledger-and-requests)).
 - A draft you no longer want can be thrown away with **Discard draft (void)**. Its jobs are released so they can be invoiced again.
-- If a job's charges changed after you drafted the invoice, Asseta refuses to issue it: *"Job charges changed since drafting. Void this draft and create a new one from the current charges."*
+- If a job's charges changed after you drafted the invoice, Mzalendo Investment refuses to issue it: *"Job charges changed since drafting. Void this draft and create a new one from the current charges."*
 - **Print view** opens a printable invoice with **Bill to**, **Tax ID** and **Payment terms**. Use your browser's print or "Save as PDF".
 - Filters on the Hire invoices tab: **Customer**, **Status**, **Overdue only**. The **Balance (verified)** column counts only verified payments.
 
@@ -165,7 +165,7 @@ If you recorded the payment yourself, the button is disabled. Ask a colleague.
 2. Click **Allocate to invoices**. The **Allocate payment to invoices** dialog opens.
 3. Add each invoice and the amount for it, then click **Allocate**.
 
-Rules Asseta checks for you:
+Rules Mzalendo Investment checks for you:
 
 - You cannot allocate more than the invoice's open amount.
 - All allocations together cannot exceed the payment amount.
@@ -236,7 +236,7 @@ When a custodian hands cash to the company, they (or a recorder on their behalf)
 
 **Partial remittance reason.** With **Remit the full balance** on, a remittance short of the balance needs a reason (**Why part of the balance stays**, and **Reason (from the tenant's list)** if your company keeps a **Partial remittance** list). The remittance stays recorded. Someone other than the proposer, holding the retention decide permission, clicks **Decide partial reason** on it, approves or rejects, and adds a note. "Partial reason approved." or "Partial reason rejected." Deciding the reason does not decide the money: a rejected reason does not reject the remittance, which you confirm separately.
 
-Handovers can also be confirmed (verified) or disputed (rejected) in the Asseta Owner app by people with verify permission, often the owner when away from the office. The result is the same, and the same segregation-of-duties rule applies. The custodian can never confirm their own, even when someone else recorded it ("A custodian cannot confirm their own remittance").
+Handovers can also be confirmed (verified) or disputed (rejected) in the Mzalendo Inv. Owner app by people with verify permission, often the owner when away from the office. The result is the same, and the same segregation-of-duties rule applies. The custodian can never confirm their own, even when someone else recorded it ("A custodian cannot confirm their own remittance").
 
 You can also record a remittance on someone's behalf: **Record remittance** on the **Custody** tab, with **Handed over by (custodian)**, **How was it paid?** (starts at **Bank deposit**, or your company's chosen method), **Company account** and **Photo of the deposit slip or payment confirmation** (**Add photo**; needed for bank deposits and mobile money unless your company switched it off). **Split into parts** records one handover paid more than one way. This needs office cash permission (or your company's permission for recorders). Another person must then confirm it.
 
@@ -248,7 +248,7 @@ You can also record a remittance on someone's behalf: **Record remittance** on t
 
    **Opening + floats + collections + transfers received − transfers sent − approved cash expenses − confirmed remittances ± approved adjustments − written off = outstanding**
 
-4. Beside it, under **Claims not yet counted (shown separately)**, Asseta lists what is still uncertain:
+4. Beside it, under **Claims not yet counted (shown separately)**, Mzalendo Investment lists what is still uncertain:
    - **Remittances awaiting confirmation**
    - **Cash expenses pending approval**
    - **Collections not yet verified (included above)**
@@ -322,7 +322,7 @@ Revenue is **earned**: customer hours used in approved machine reports, each hou
 
 **By customer** and **By machine** show sold, earned, unused hours at the end and, for customers, unpaid credit at the end. Used hours count on the machine that did the work. Figures open the records behind them, and the report exports to CSV and PDF (**Revenue** and **Revenue by customer or machine**). The Owner app shows the same report under **Reports → Revenue**.
 
-### 14. Check the company's Asseta subscription
+### 14. Check the company's Mzalendo Investment subscription
 
 Go to **Administration → Subscription** to see your company's subscription with the Platform Owner, the billable machines and the Platform Owner's invoices to your company. This is read-only for you.
 
@@ -350,7 +350,7 @@ A **variance** opens automatically whenever the amount received differs from the
 
 **History.** Open a variance to see every step: **Opened**, **Assigned**, **Explanation recorded**, **Closure proposed**, and each decision, with who and when.
 
-**Customer-hour differences.** With **Check customer-hour records for mismatches** on (the default), Asseta compares purchases, hours used and work allocations, and opens one variance per mismatch above **Ignore hour differences up to**. **From** shows **Customer hours**, the figures are in hours (**Expected**, **Found**, **Difference**) and **What was found** says what differs: **More hours activated than the purchase holds**, **Remaining hours below zero on a machine**, **Hours used differ from the job's record** or **Hours allocated differ from the job's record**. They are closed as **Explained** or **Corrected error**, in the same way. They cannot be written off. A difference already closed with the same figures is not reopened.
+**Customer-hour differences.** With **Check customer-hour records for mismatches** on (the default), Mzalendo Investment compares purchases, hours used and work allocations, and opens one variance per mismatch above **Ignore hour differences up to**. **From** shows **Customer hours**, the figures are in hours (**Expected**, **Found**, **Difference**) and **What was found** says what differs: **More hours activated than the purchase holds**, **Remaining hours below zero on a machine**, **Hours used differ from the job's record** or **Hours allocated differ from the job's record**. They are closed as **Explained** or **Corrected error**, in the same way. They cannot be written off. A difference already closed with the same figures is not reopened.
 
 ### 17. Requests to keep cash (retentions)
 
@@ -377,7 +377,7 @@ A colleague with the adjustment permission clicks **Approve / reject** and recor
 
 ### 19. Overdue remittances
 
-Asseta flags cash that stays with a custodian too long, in two ways that work side by side (Cash custody policy):
+Mzalendo Investment flags cash that stays with a custodian too long, in two ways that work side by side (Cash custody policy):
 
 - **Daily remittance cut-off**: every day, after that local hour, custodians who still hold cash they have not remitted are flagged once per day with the reason **Not remitted by the cut-off**.
 - **Days a custodian may hold unremitted cash** (the holding allowance; it can differ per site or per staff member): cash held longer than allowed, and not covered by an approved retention, is flagged with the reason **Held longer than allowed**. The notification reads "<name> has held <amounts> since <date>, longer than the allowed N days. Please remit or explain."
@@ -425,7 +425,7 @@ Supervisors' phones receive the active accounts at their next sync. Your company
 
 ### 24. Revenue differences and the daily machine sheet
 
-When your company switches revenue checks on, Asseta matches each machine's engine hours with the money billed for them. Your role can, by default, read and explain; someone with the decide permission decides. The full steps are in the Tenant Owner manual:
+When your company switches revenue checks on, Mzalendo Investment matches each machine's engine hours with the money billed for them. Your role can, by default, read and explain; someone with the decide permission decides. The full steps are in the Tenant Owner manual:
 
 - **Engine hours → Daily machine sheet**: each machine's day, with **Expected**, **Attributed** and **Difference** per currency, and the **Money sources** (invoice lines and prepaid hours used) behind them ([Task 23](01-tenant-owner.md#23-daily-machine-sheet)). Use **Export CSV** to keep a copy.
 - **Finance → Revenue differences**: periods where the money attributed fell short of the expected revenue by more than your company's tolerance. Click **Explain**, choose the **Reason**, write **What happened** and click **Propose explanation** ([Task 25](01-tenant-owner.md#25-revenue-differences)). A typical reason is an invoice not yet issued: once it is issued, the money is attributed and an open difference clears by itself (**Cleared (money arrived)**).
@@ -477,7 +477,7 @@ A payment already reversed cannot be reversed again, and only a verified payment
 
 ### 29. Generated numbers
 
-Asseta numbers each record so you can find it from one reference: **COL-**/**PAY-** customer payments, **RMT-** remittances, **CTR-** cash transfers, **HTR-** hours transfers, **RET-** retentions, **CADJ-** custody adjustments, **ARQ-** adjustment requests and **ADJ-** ledger entries. A remittance's bank or mobile-money reference is kept separately (**Bank / mobile reference**).
+Mzalendo Investment numbers each record so you can find it from one reference: **COL-**/**PAY-** customer payments, **RMT-** remittances, **CTR-** cash transfers, **HTR-** hours transfers, **RET-** retentions, **CADJ-** custody adjustments, **ARQ-** adjustment requests and **ADJ-** ledger entries. A remittance's bank or mobile-money reference is kept separately (**Bank / mobile reference**).
 
 ### 30. Find a reference and employee accountability
 
@@ -577,8 +577,8 @@ These are things to check, not findings. The people who approve expenses are not
 
 - **Verify daily.** Supervisors' cash stays "claimed" until you verify it. Late verification makes the reconciliation look worse than reality.
 - **Enter references when you have them** (bank transaction ID, mobile-money code, receipt book number). They are optional, but they prevent double entry and help audits.
-- **Never edit around a mistake.** Void the invoice or reject the payment, and record it again correctly. Asseta keeps the full trail.
-- **Keep different currencies apart.** Asseta never adds TZS and USD together, so check the currency before saving.
+- **Never edit around a mistake.** Void the invoice or reject the payment, and record it again correctly. Mzalendo Investment keeps the full trail.
+- **Keep different currencies apart.** Mzalendo Investment never adds TZS and USD together, so check the currency before saving.
 - **Export month-end reports** (Reconciliation, Cash custody, Expenses) for your records.
 - **Always enter the amount you counted** when confirming a remittance or acknowledging a transfer, even when it differs. A recorded difference is better than a hidden one.
 - **Resolve variances with a clear explanation**, and keep at least two people with the write-off permission.
@@ -606,7 +606,7 @@ Part of the invoice is already paid. Reduce the allocation, and leave the rest a
 Void (reverse) the invoice, then create a new draft from the jobs.
 
 **The reconciliation shows a large outstanding amount for a supervisor.**
-Check the **Claimed handovers** and **Pending expenses** lines. Verify the handovers, ask an approver to decide the expenses, then re-check. If a real gap remains, talk to the supervisor. Asseta may also raise a "Cash not handed over" reminder or signal for review.
+Check the **Claimed handovers** and **Pending expenses** lines. Verify the handovers, ask an approver to decide the expenses, then re-check. If a real gap remains, talk to the supervisor. Mzalendo Investment may also raise a "Cash not handed over" reminder or signal for review.
 
 **"Your login is not linked to a staff record; pick the staff member explicitly."**
 To record cash in your own custody, your login must be linked to a staff record. Ask the owner to link it in **Operations → Staff** (App login), or choose the staff member explicitly.
@@ -645,4 +645,4 @@ You opened it, proposed its closure or are a party to it, or your company requir
 The server held it for review because something changed while the phone was offline. Nothing was lost and nothing was applied.
 
 **The page says the company is read-only.**
-Your company's Asseta subscription is restricted. You can view everything but cannot make changes. Someone with the data export permission can still take a data export. Contact your account owner.
+Your company's Mzalendo Investment subscription is restricted. You can view everything but cannot make changes. Someone with the data export permission can still take a data export. Contact your account owner.

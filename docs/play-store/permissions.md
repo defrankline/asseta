@@ -17,7 +17,7 @@ step 0 for whether to rebuild before the first upload.
 
 | Permission | Supervisor | Owner | Why |
 |---|---|---|---|
-| `INTERNET` | Yes | Yes | Talk to the company's Asseta server (asseta.co.tz) over HTTPS: sign-in, sync, approvals. |
+| `INTERNET` | Yes | Yes | Talk to the company's Mzalendo Investment server (mzalendoinvestment.com) over HTTPS: sign-in, sync, approvals. |
 | `ACCESS_NETWORK_STATE` | Yes | Yes | Know whether the phone is online, to show the offline banner and sync as soon as a connection returns. |
 | `CAMERA` | Yes | No | Take the hour-meter photo (the number is read on the phone), and photos of receipts and payment slips. Asked the first time the user opens a capture screen, with an explanation. |
 | `ACCESS_FINE_LOCATION` | Yes | No | Stamp the GPS position on a reading or record at the moment it is captured, as evidence of where the work was done. Foreground only, while the capture screen is open. The user can decline and continue; the record is then saved without location and flagged. |

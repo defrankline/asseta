@@ -6,6 +6,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from asseta.core.brand import BRAND_NAME
 from asseta.modules.notification.models import DeliveryStatus, Notification
 from asseta.modules.notification.types import Severity
 
@@ -129,7 +130,7 @@ class SmsDeliveryDto(BaseModel):
 
 class NotificationTestSendIn(BaseModel):
     msisdn: str | None = Field(default=None, max_length=32, description="Also send an SMS to this number")
-    title: str = Field(default="Asseta test notification", min_length=1, max_length=120)
+    title: str = Field(default=f"{BRAND_NAME} test notification", min_length=1, max_length=120)
     body: str = Field(default="If you can read this, notifications reach you.", min_length=1, max_length=300)
 
 

@@ -402,14 +402,14 @@ public enum InboxText {
 
 public enum SettingsText {
     public static let matrixTitle = "Push priorities"
-    public static let matrixFooter = "Choose which notifications reach this phone as push. Locked switches are required by Asseta. "
+    public static let matrixFooter = "Choose which notifications reach this phone as push. Locked switches are required by Mzalendo Investment. "
         + "Every notification stays in the in-app inbox."
     public static let saved = "Notification settings saved."
     public static let devicesFooter = "Push notifications go to this phone for the company that is open. Signing out unregisters it."
     public static let pushUnavailable = "Push is not configured for this build. You still get notifications in the inbox and "
         + "live while the app is open."
     public static let offlineData = "Screens you have opened are kept encrypted on this phone for up to 7 days so you can look "
-        + "at them offline. Saved data is clearly marked stale and can't be changed. Signing out removes this copy; nothing is deleted from Asseta."
+        + "at them offline. Saved data is clearly marked stale and can't be changed. Signing out removes this copy; nothing is deleted from Mzalendo Investment."
 
     public static func pushStatus(available: Bool, registered: Bool, tenantName: String) -> String {
         if !available { return "Not available in this build" }

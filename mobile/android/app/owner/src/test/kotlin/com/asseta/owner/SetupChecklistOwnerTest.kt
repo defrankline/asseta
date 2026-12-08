@@ -28,7 +28,7 @@ import org.junit.Test
 class SetupChecklistOwnerTest {
     private val json = NetworkFactory.json
     private val h = OwnerHarness()
-    private val web = "https://asseta.co.tz/"
+    private val web = "https://mzalendoinvestment.com/"
     private val owner = OwnerFeatures(
         setOf("tenant.setup.read", "tenant.setup.manage", "tenant.fleet.read", "tenant.job.read", "tenant.approval.read", "tenant.finance.read", "tenant.hours.read"),
     )
@@ -79,9 +79,9 @@ class SetupChecklistOwnerTest {
         assertNull(SetupLinks.appScreen("/tenant/policies", owner))
         // Without the read permission the app screen is not offered.
         assertNull(SetupLinks.appScreen("/tenant/machines", OwnerFeatures(setOf("tenant.setup.read"))))
-        assertEquals(SetupTarget.Web("https://asseta.co.tz/tenant/jobs"), SetupLinks.target("/tenant/jobs", owner, web))
+        assertEquals(SetupTarget.Web("https://mzalendoinvestment.com/tenant/jobs"), SetupLinks.target("/tenant/jobs", owner, web))
         val webTarget = SetupLinks.target("/tenant/geofences?tab=sites", owner, web)
-        assertEquals(SetupTarget.Web("https://asseta.co.tz/tenant/geofences?tab=sites"), webTarget)
+        assertEquals(SetupTarget.Web("https://mzalendoinvestment.com/tenant/geofences?tab=sites"), webTarget)
         assertEquals("Open on the web", webTarget!!.label)
         assertEquals("http://h:8/tenant/access", SetupLinks.webUrl("http://h:8/", "/tenant/access"))
     }
@@ -93,7 +93,7 @@ class SetupChecklistOwnerTest {
                 assertNull(link, SetupLinks.webUrl(web, link))
                 assertNull(link, SetupLinks.target(link, owner, web))
             }
-        assertEquals(SetupTarget.Web("https://asseta.co.tz/tenant/policies"), SetupLinks.target("/tenant/policies", owner, web))
+        assertEquals(SetupTarget.Web("https://mzalendoinvestment.com/tenant/policies"), SetupLinks.target("/tenant/policies", owner, web))
     }
 
     @Test

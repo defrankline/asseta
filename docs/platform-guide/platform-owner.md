@@ -1,10 +1,10 @@
-# Asseta platform guide: Platform Owner
+# Mzalendo Investment platform guide: Platform Owner
 
 > Platform operations guide (not part of the tenant user manual). Signing in and the glossary: [user manual](../user-manual/README.md).
 
 ## Who this is for
 
-This manual is for the **Platform Owner**: the owner and operator of the Asseta SaaS business. You onboard equipment companies as tenants, they pay you a subscription fee (per billable machine), and they then use Asseta to manage their own assets. Your work:
+This manual is for the **Platform Owner**: the owner and operator of the Mzalendo Investment SaaS business. You onboard equipment companies as tenants, they pay you a subscription fee (per billable machine), and they then use Mzalendo Investment to manage their own assets. Your work:
 
 - Onboarding equipment companies (tenants).
 - Negotiating and recording their subscription prices.
@@ -13,7 +13,7 @@ This manual is for the **Platform Owner**: the owner and operator of the Asseta 
 - Governing the machine-learning models.
 - Watching the system's health.
 
-You work in the **platform console** of the web app at <https://asseta.co.tz>.
+You work in the **platform console** of the web app at <https://mzalendoinvestment.com>.
 
 The platform console is separate from tenants' business data:
 
@@ -50,7 +50,7 @@ The platform console is separate from tenants' business data:
 | Intelligence | Models |
 | Administration | Trackers & gateways, Audit log, Notifications, My access |
 
-Use the switcher at the top left to move between **Asseta platform** (the platform console) and any tenant account you hold a mandate for.
+Use the switcher at the top left to move between **Mzalendo Investment platform** (the platform console) and any tenant account you hold a mandate for.
 
 ---
 
@@ -58,7 +58,7 @@ Use the switcher at the top left to move between **Asseta platform** (the platfo
 
 The first platform owner account is created by the system administrator, who gives you a one-time temporary password.
 
-1. Open <https://asseta.co.tz> and click **Sign in**.
+1. Open <https://mzalendoinvestment.com> and click **Sign in**.
 2. Enter your email and the temporary password.
 3. Set a new password.
 4. When asked, set up an **authenticator app** (one-time codes) on your phone. You will need a code at each sign-in.
@@ -184,7 +184,7 @@ On an invoice's detail page:
 
 ### 8. Managed service
 
-Use this when a tenant asks Asseta to operate their account for them.
+Use this when a tenant asks Mzalendo Investment to operate their account for them.
 
 1. Go to **Tenants → Managed service** and click **Grant mandate**.
 2. **Client & scope**: choose the **Client tenant** and the **Scope**: **Full management** or **Operations only**.
@@ -196,7 +196,7 @@ When you work under a mandate:
 
 - You switch into the client's account with the top-left switcher.
 - A banner says: "Acting for {Tenant} under managed-service mandate {ref} … Everything you do is recorded for the client."
-- **Return to Asseta platform** takes you back.
+- **Return to Mzalendo Investment platform** takes you back.
 
 To end a mandate, use **End mandate** with a reason. The client can also revoke it at any time from their own console.
 
@@ -211,7 +211,7 @@ To end a mandate, use **End mandate** with a reason. The client can also revoke 
 
 **Intelligence → Models**:
 
-- **Inference switch**: **Switch inference off** or **on** for the whole platform. When off, Asseta keeps working with its rule-based checks.
+- **Inference switch**: **Switch inference off** or **on** for the whole platform. When off, Mzalendo Investment keeps working with its rule-based checks.
 - **Model versions**, with statuses:
   - Trained
   - Evaluated
@@ -244,7 +244,7 @@ Your inbox (**Administration → Notifications**) receives, for example:
 
 - "Payment to verify"
 - "Reversal needs review"
-- "Asseta invoice overdue"
+- "Mzalendo Investment invoice overdue"
 - "Subscription status"
 - "Model feature drift"
 

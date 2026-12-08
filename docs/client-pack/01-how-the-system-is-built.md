@@ -2,13 +2,13 @@
 
 ## The short version
 
-Asseta has **one central system** and **three ways of reaching it**. Phones can work without internet and catch up later. The central system makes every final decision about money, hours and permissions. A phone can only submit a record; it can never approve one.
+Mzalendo Investment has **one central system** and **three ways of reaching it**. Phones can work without internet and catch up later. The central system makes every final decision about money, hours and permissions. A phone can only submit a record; it can never approve one.
 
 ```
    Field sites (often no internet)             Office / anywhere (internet needed)
 
    +--------------------------+               +-----------------+  +-----------------+
-   | Asseta Supervisor app    |               |   Web console   |  | Asseta Owner app|
+   | Mzalendo Inv. Supervisor app    |               |   Web console   |  | Mzalendo Inv. Owner app|
    | Android and iPhone       |               | laptop / desktop|  | Android, iPhone |
    | Works offline            |               | The full system |  | Approvals, view |
    +------------+-------------+               +--------+--------+  +--------+--------+
@@ -32,8 +32,8 @@ Asseta has **one central system** and **three ways of reaching it**. Phones can 
 | Part | Who uses it | What it does |
 |---|---|---|
 | **Web console** | Everyone with a login | The full system on a laptop or desktop. Needs internet. Supervisors can also do their field work here, under **Field work**, but only while connected. |
-| **Asseta Supervisor app** | Field supervisors, and anyone else given field permissions | Records jobs, meter readings with photos, cash, hours sales, fuel and expenses. Works offline and saves everything encrypted on the phone until it can sync. |
-| **Asseta Owner app** | Owner and managers | Dashboard, fleet map, approvals and confirmations from anywhere. Decisions need a live connection. With no connection you can only look at saved screens, and those are marked as old. |
+| **Mzalendo Inv. Supervisor app** | Field supervisors, and anyone else given field permissions | Records jobs, meter readings with photos, cash, hours sales, fuel and expenses. Works offline and saves everything encrypted on the phone until it can sync. |
+| **Mzalendo Inv. Owner app** | Owner and managers | Dashboard, fleet map, approvals and confirmations from anywhere. Decisions need a live connection. With no connection you can only look at saved screens, and those are marked as old. |
 | **GPS trackers** | Fitted to machines, where the company chooses | Report location and, depending on the tracker model, engine on/off and engine hours. |
 | **Central system** | Runs on servers operated by the Platform Owner | Holds the ledgers, applies the rules and keeps the audit history. |
 | **Evidence store** | Part of the central system | Holds meter photos, receipts, deposit slips and signatures in private storage. A stored file can never be overwritten. |

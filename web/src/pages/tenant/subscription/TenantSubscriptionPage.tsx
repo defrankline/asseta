@@ -168,7 +168,7 @@ export function TenantSubscriptionPage() {
     <>
       <PageHeader
         title="Subscription"
-        subtitle="Your Asseta subscription, platform invoices and SMS credits"
+        subtitle="Your Mzalendo Investment subscription, platform invoices and SMS credits"
         actions={<ExportMenu reports={[{ code: 'subscription' }]} />}
       />
       <Stack spacing={3}>

@@ -8,6 +8,7 @@ from sqlalchemy import Select, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
+from asseta.core.brand import BRAND_NAME
 from asseta.core.errors import BusinessRuleViolation, NotFound, PermissionDenied
 from asseta.core.paging import Page, PageParams, paginate
 from asseta.core.search import ilike_any
@@ -236,7 +237,7 @@ class NotificationService:
                 msisdn = normalize_msisdn(body.msisdn, get_sms_settings().sms_default_country_code)
             except InvalidMsisdn as exc:
                 raise BusinessRuleViolation(str(exc), code="INVALID_MSISDN") from exc
-            text = f"Asseta: {body.title}. {body.body}"
+            text = f"{BRAND_NAME}: {body.title}. {body.body}"
             delivery = SmsDelivery(
                 id=uuid.uuid4(),
                 notification_id=n.id,

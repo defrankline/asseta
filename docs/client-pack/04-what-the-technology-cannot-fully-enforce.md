@@ -116,9 +116,9 @@ If a clock is changed, a record made, and the clock put right before the next sy
 
 ### 14. Roles edited directly in the sign-in service bypass the owner-only rule
 
-**The limit.** Inside Asseta, only the company owner can give someone a role that approves things. That check lives in Asseta's own screens. A person with administrator access to the sign-in service could change a role or a group there directly, and Asseta would not stop it. Only the Platform Owner has that access in normal operation.
+**The limit.** Inside Mzalendo Investment, only the company owner can give someone a role that approves things. That check lives in Mzalendo Investment's own screens. A person with administrator access to the sign-in service could change a role or a group there directly, and Mzalendo Investment would not stop it. Only the Platform Owner has that access in normal operation.
 
-**What the system does instead.** The approver rule applies everywhere inside Asseta, and refused attempts are recorded. **Administration → Users & roles** always shows who holds which role. Role removals made directly in the sign-in service take effect when the system next refreshes its copy or the login's short-lived token expires.
+**What the system does instead.** The approver rule applies everywhere inside Mzalendo Investment, and refused attempts are recorded. **Administration → Users & roles** always shows who holds which role. Role removals made directly in the sign-in service take effect when the system next refreshes its copy or the login's short-lived token expires.
 
 **What the company should do.** Check **Users & roles** periodically, and record in your agreement with the Platform Owner that roles will only be changed on the owner's instruction.
 

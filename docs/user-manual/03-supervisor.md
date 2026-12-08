@@ -1,13 +1,13 @@
-# Asseta user manual: Supervisor
+# Mzalendo Investment user manual: Supervisor
 
-> Part of the [Asseta user manual](README.md). Read the README first for signing in and the glossary.
+> Part of the [Mzalendo Investment user manual](README.md). Read the README first for signing in and the glossary.
 
 ## Contents
 
 - [Who this is for](#who-this-is-for)
 - [What you can do](#what-you-can-do)
 - [Where you work](#where-you-work)
-- [Part A: The Asseta Supervisor app (phone)](#part-a-the-asseta-supervisor-app-phone)
+- [Part A: The Mzalendo Inv. Supervisor app (phone)](#part-a-the-mzalendo-inv-supervisor-app-phone)
 - [Part B: Working from a laptop (web console)](#working-from-a-laptop-web-console)
 - [Statuses and what they mean](#statuses-and-what-they-mean)
 - [Good practice](#good-practice)
@@ -19,8 +19,8 @@ This manual is for field supervisors: the people on site who look after hired ma
 
 You can do all of your work in either of two places:
 
-- The **Asseta Supervisor** app on an Android phone or an iPhone. The two apps work the same way, and the app keeps working **without a network**.
-- The **web console** at <https://asseta.co.tz> on a laptop. Its **Field work** menu has the same tasks. Use it when you are at the office or your phone is unavailable. The web console needs an internet connection.
+- The **Mzalendo Inv. Supervisor** app on an Android phone or an iPhone. The two apps work the same way, and the app keeps working **without a network**.
+- The **web console** at <https://mzalendoinvestment.com> on a laptop. Its **Field work** menu has the same tasks. Use it when you are at the office or your phone is unavailable. The web console needs an internet connection.
 
 ## What you can do
 
@@ -94,12 +94,12 @@ When you sign in to the web console you land on **My jobs**.
 
 ---
 
-## Part A: The Asseta Supervisor app (phone)
+## Part A: The Mzalendo Inv. Supervisor app (phone)
 
 ### A1. First sign-in
 
-1. Install **Asseta Supervisor** from your phone's app store, or from the link your company gives you.
-2. Open it and tap **Sign in**. The secure Asseta sign-in page opens in your phone's browser.
+1. Install **Mzalendo Inv. Supervisor** from your phone's app store, or from the link your company gives you.
+2. Open it and tap **Sign in**. The secure Mzalendo Investment sign-in page opens in your phone's browser.
 3. Enter the username and password your company gave you. On first sign-in you may be asked to set a new password.
 4. Choose your company in **Choose a company**. If you belong to only one company, it opens by itself.
 
@@ -145,7 +145,7 @@ Do this **before the machine starts work**.
 5. If the photo could not be read, the app asks you to **Retake photo** and tells you how many tries remain. After the allowed number of tries you may type the reading. The photo is still kept as evidence.
 6. At the same time the app gets a **fresh GPS location** ("Getting a fresh location fix…"). When it succeeds you see the coordinates and "Accuracy ± N m".
    - If there is no GPS fix, you see a message such as "No GPS fix within 20 seconds". You can tap **Try location again**, ideally outdoors with a clear view of the sky.
-   - **You can still save.** The reading is kept and marked for office review. Asseta never invents a location.
+   - **You can still save.** The reading is kept and marked for office review. Mzalendo Investment never invents a location.
 7. Tap **Save**.
 
 *What you'll see:* "Opening reading" now shows a value in the job Summary. The reading appears in the **Readings** tab with status **Waiting to sync**, and later **Synced**, then **Accepted** or **Provisional** (see [Statuses](#statuses-and-what-they-mean)).
@@ -216,7 +216,7 @@ The customer's representative confirms the work on your phone.
 
 *What you'll see:* the job moves to **Completed** and then appears under **Recently closed** (for 14 days). Its section says "No further actions on this job."
 
-Asseta will not complete a job without both the **closing reading** and the **customer acknowledgement**. You'll see "Capture the closing reading first." or "Get the customer acknowledgement first."
+Mzalendo Investment will not complete a job without both the **closing reading** and the **customer acknowledgement**. You'll see "Capture the closing reading first." or "Get the customer acknowledgement first."
 
 #### Seeing what is still on the phone
 
@@ -248,7 +248,7 @@ The form reminds you: "The owner sets the price and approves the job. You can st
 | Shown as | Meaning |
 |---|---|
 | **Waiting for approval (not yet sent)** | Saved on the phone, not yet synced. Sync when you have a connection. |
-| **Waiting for approval** | Received by Asseta and numbered (J-…). The owner has not decided yet. |
+| **Waiting for approval** | Received by Mzalendo Investment and numbered (J-…). The owner has not decided yet. |
 | **Declined** | The owner declined it. The reason is shown with the job. |
 
 When the owner decides, you get a notification:
@@ -276,19 +276,19 @@ Offline work never skips a check. The server applies every rule when the item ar
 - On Android, also in the background about every 15 minutes while a network is available.
 - On iPhone, background sync may happen occasionally but is not guaranteed. **Open the app** to be sure.
 
-Nothing is marked "Synced" until Asseta's server has confirmed it. Sending the same item twice never creates duplicates.
+Nothing is marked "Synced" until Mzalendo Investment's server has confirmed it. Sending the same item twice never creates duplicates.
 
 **The Sync status screen.** Tap the sync badge to open it. It shows:
 
 - **Synced**, **Not yet synced** and **Files waiting to upload** (photos, receipts and signatures upload separately).
 - **Last successful sync** and **Next automatic retry**.
-- **Offline use allowed until**: how long your phone may keep working without contacting Asseta. Your company sets this.
+- **Offline use allowed until**: how long your phone may keep working without contacting Mzalendo Investment. Your company sets this.
 - These groups:
   - **Waiting to sync** / **Sending**: normal. Nothing to do.
   - **Needs attention: rejected**: the server refused an item. The reason is shown as a code and message. Your original evidence stays on the phone. Fix the cause and tap **Retry**, or ask your office.
   - **Needs attention: conflicts**: the job changed on the server while you were offline, for example it was cancelled or reassigned. Nothing was overwritten. Your record is kept for the office to review.
   - This also covers money: a **cash collection, handover or hours sale** recorded while offline is **held for the office to review** if something changed on the server meanwhile (for example the invoice was paid off, a person became inactive, or a rule was switched on). The money is not lost and nothing is applied until someone reviews it.
-  - **Held: subscription read-only**: your company's Asseta subscription is restricted. The items are kept and sent automatically after reactivation. Nothing is lost.
+  - **Held: subscription read-only**: your company's Mzalendo Investment subscription is restricted. The items are kept and sent automatically after reactivation. Nothing is lost.
 
   Some refusals are explained in plain words, for example "Your company does not allow keeping cash, so this request was not accepted." or "This request to keep cash was already sent." The office sees conflicts and refused items on its **Sync conflicts** page and decides what happens to them.
 
@@ -447,7 +447,7 @@ Below the figures, the chips **Expenses / Collections / Handovers / Transfers** 
 
 ### A8. Request a meter reset
 
-Use this when the hour meter was **replaced**, **repaired** or **rolled over** (went back to zero). A reset tells Asseta that later readings start from a new value, so they are not flagged as "Reading lower than before".
+Use this when the hour meter was **replaced**, **repaired** or **rolled over** (went back to zero). A reset tells Mzalendo Investment that later readings start from a new value, so they are not flagged as "Reading lower than before".
 
 1. Open a reading (**Readings** tab), or a machine (**Jobs → My machines**), and tap **Request meter reset**.
 2. Check the **Reading before the reset** (filled in for you) and enter the **Reading after the reset**.
@@ -485,7 +485,7 @@ Finding names you may see:
 | Reading lower than before (office: **Possible meter reset (reading decreased)**) | Lower than the machine's previous reading | If the meter was replaced, request a meter reset |
 | Reading increased too much / Gap since the last reading | More hours than time allows, or a gap between jobs | Check the number; add a note to the office |
 | Photo used before | The same photo was already used | Always take a new photo |
-| Phone clock was wrong | Phone time differs from Asseta's time | Set the date and time to automatic |
+| Phone clock was wrong | Phone time differs from Mzalendo Investment's time | Set the date and time to automatic |
 | Capture rules could not be verified | The rules on the phone could not be confirmed | Sync regularly |
 | Hours beyond purchase | A prepaid job used more hours than the customer had active | Nothing; the office arranges more hours or reviews it |
 | Engine hours not yet explained | Engine hours outside any job are not yet explained | Tell the office what the machine did (maintenance, moving and so on) |
@@ -500,7 +500,7 @@ Finding names you may see:
 The **Inbox** tab has two parts:
 
 - **Needs attention**: your own items the office rejected or flagged, or that the server did not accept. Examples are a meter reading, expense, fuel event, cash collection, cash handover, job step or photo upload. Tap one to open it.
-- **Notifications** from Asseta and the office, for example:
+- **Notifications** from Mzalendo Investment and the office, for example:
   - "Expense approved" / "Expense rejected"
   - "Job J-… approved" / "Job J-… declined" for your job requests, and "New job J-… assigned to you"
   - "Job J-…: opening/closing reading missing"
@@ -520,12 +520,12 @@ Tap the person icon (top-left of the first screen of each tab):
 
 - **Switch company**: shown only if you work for more than one company.
 - **Notifications on this phone**: shows **On**, **Off — allow notifications in Settings**, or **Not registered yet** (tap **Turn on**).
-- **Change password**: opens the secure Asseta sign-in page. You need a connection, and you stay signed in. *What you'll see:* "Password changed."
+- **Change password**: opens the secure Mzalendo Investment sign-in page. You need a connection, and you stay signed in. *What you'll see:* "Password changed."
 - **Sign out**: asks **Sign out?** first, and warns you if items are not synced.
 
 ### A12. Daily readings, baselines and corrections
 
-These buttons appear when your company uses engine-hour accountability. Asseta accounts for every hour the engine runs, including hours outside jobs, so the meter must be read regularly.
+These buttons appear when your company uses engine-hour accountability. Mzalendo Investment accounts for every hour the engine runs, including hours outside jobs, so the meter must be read regularly.
 
 **Record a daily reading** (for example at the end of each working day):
 
@@ -790,7 +790,7 @@ The report detail also shows **Since last visit**, where this reading was taken 
 <a id="working-from-a-laptop-web-console"></a>
 ## Part B: Working from a laptop (web console)
 
-Everything above can also be done in the web console at <https://asseta.co.tz> under **Field work**. The web console needs a connection and does not work offline.
+Everything above can also be done in the web console at <https://mzalendoinvestment.com> under **Field work**. The web console needs a connection and does not work offline.
 
 Differences from the phone:
 
@@ -946,7 +946,7 @@ On the phone, a job request not yet sent shows **Waiting for approval (not yet s
 
 | Status | Meaning |
 |---|---|
-| Waiting to sync / Not synced / Synced | Phone-side: sent to Asseta or not yet |
+| Waiting to sync / Not synced / Synced | Phone-side: sent to Mzalendo Investment or not yet |
 | **Accepted** | Fine; no finding needing review |
 | **Provisional** (web: "Provisional — requires review") | Kept and counts for the job, but at least one finding must be reviewed. Invoicing waits until the review is done |
 | **Flagged** (phone) | The office is reviewing a finding on this reading |
@@ -1033,7 +1033,7 @@ Ask the office to link your login to your staff record before you request jobs.
 Read the owner's reason on the job. If the customer still wants the work, agree the details and request it again.
 
 **"Capture the opening reading first." / "Get the customer acknowledgement first."**
-Asseta enforces the order: opening reading → start → closing reading → acknowledgement → complete.
+Mzalendo Investment enforces the order: opening reading → start → closing reading → acknowledgement → complete.
 
 **"Stop the running work-log entry first."**
 A Work, Standby or Downtime entry is still running. Tap its **Stop** button.

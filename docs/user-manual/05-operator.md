@@ -1,26 +1,26 @@
-# Asseta user manual: Operator
+# Mzalendo Investment user manual: Operator
 
-> Part of the [Asseta user manual](README.md). Read the README first for signing in and the glossary.
+> Part of the [Mzalendo Investment user manual](README.md). Read the README first for signing in and the glossary.
 
 ## Who this is for
 
 This manual is for machine operators: the people who drive and operate the excavators, loaders, graders and other equipment.
 
-In Asseta, an operator is mainly a **record**, not a daily user:
+In Mzalendo Investment, an operator is mainly a **record**, not a daily user:
 
 - The office registers you as a **staff member** of kind *Operator* (**Operations → Staff**).
 - The office assigns you to machines with start and end dates (on the machine's **Staff assignments** tab).
 - Your name then appears on the fleet map and in the machine details as the machine's operator.
 
-You do **not** need to record readings, jobs, fuel or cash yourself. Your **supervisor** does that in the Asseta Supervisor app or the web console. There is no separate operator mobile app. If your company wants you to submit your own readings, the owner can add the group **Operator: submits own readings** to your login; see below.
+You do **not** need to record readings, jobs, fuel or cash yourself. Your **supervisor** does that in the Mzalendo Inv. Supervisor app or the web console. There is no separate operator mobile app. If your company wants you to submit your own readings, the owner can add the group **Operator: submits own readings** to your login; see below.
 
-Your company may also give you an Asseta login with the **Operator** role. This manual explains what that login lets you do.
+Your company may also give you an Mzalendo Investment login with the **Operator** role. This manual explains what that login lets you do.
 
 ## What you can do
 
 With an Operator login you can:
 
-- Sign in to the web console at <https://asseta.co.tz>.
+- Sign in to the web console at <https://mzalendoinvestment.com>.
 - Read your **notifications**.
 - Manage your own **sign-in and security**: change your password and see your access.
 - Submit your own **meter readings**, only if your company has added **Operator: submits own readings** to your login. You then work as a supervisor does for readings: see the [Supervisor manual](03-supervisor.md#a2-a-full-job-day-on-the-phone). By default the supervisor records readings for you.
@@ -29,7 +29,7 @@ You cannot see jobs, machines, money or reports. If you need any of these, ask y
 
 ### If you hold company cash
 
-You may collect cash from customers, or receive cash from a colleague, even without an Asseta login. If your company uses the cash accountability controls, Asseta still keeps your own record as a **cash custodian**:
+You may collect cash from customers, or receive cash from a colleague, even without an Mzalendo Investment login. If your company uses the cash accountability controls, Mzalendo Investment still keeps your own record as a **cash custodian**:
 
 - Your supervisor or manager records each collection, transfer and handover **on your behalf**, under your name.
 - When you hand cash to someone, they record the transfer and the **amount they actually received**. Until then the cash is still counted as yours.
@@ -55,12 +55,12 @@ If your company requires it, a collection must name **the purchase or invoice it
 
 ### Sign in for the first time
 
-1. Open <https://asseta.co.tz> in a web browser.
-2. Click to sign in. The secure Asseta sign-in page opens.
+1. Open <https://mzalendoinvestment.com> in a web browser.
+2. Click to sign in. The secure Mzalendo Investment sign-in page opens.
 3. Enter the username and temporary password your company gave you.
 4. If asked, choose a new password and confirm it.
 
-   *What you'll see:* the Asseta console with only a few menus. That is expected for this role.
+   *What you'll see:* the Mzalendo Investment console with only a few menus. That is expected for this role.
 
 ### Read your notifications
 
@@ -70,7 +70,7 @@ If your company requires it, a collection must name **the purchase or invoice it
 ### Change your password
 
 1. Open **My access**.
-2. Under **Sign-in & security**, choose to change your password. The secure Asseta sign-in page opens.
+2. Under **Sign-in & security**, choose to change your password. The secure Mzalendo Investment sign-in page opens.
 3. Enter your current password and the new one, then confirm.
 
 ### Sign out

@@ -136,7 +136,7 @@ public enum SupervisorShellTexts {
     }
 
     // Settings
-    public static func version(_ version: String) -> String { "Asseta Supervisor \(version)" }
+    public static func version(_ version: String) -> String { "Mzalendo Inv. Supervisor \(version)" }
 
     /// Server refusals of an hours sale, a payment or a credit-invoice payment (sync status, Inbox); nil for others. No
     /// "kept for review" tail: the sync status screen offers "Edit and send again" and "Remove from this phone".

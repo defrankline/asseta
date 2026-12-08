@@ -6,7 +6,7 @@ follow the order of the form. They are based on the release code (manifests, `mo
 
 Key facts behind the answers:
 
-- All traffic goes over HTTPS to the company's Asseta account on asseta.co.tz (operated by Crysalion Tech Company Ltd).
+- All traffic goes over HTTPS to the company's Mzalendo Investment account on mzalendoinvestment.com (operated by Crysalion Tech Company Ltd).
 - On the phone, data is in an SQLCipher database and AES-GCM encrypted files with Android Keystore keys; backups are
   off; sign-out wipes it except records not yet sent (kept encrypted until sent); account deletion wipes all of it.
 - No ads SDK, no advertising ID, no analytics SDK, no crash reporter. Firebase Messaging is compiled in but has no
@@ -31,7 +31,7 @@ Key facts behind the answers:
 | Does your app collect or share any of the required user data types? | **Yes** |
 | Is all of the user data collected by your app encrypted in transit? | **Yes** |
 | Which of the following methods of account creation does your app support? | **Username and password** (see note 1). Logins are created by the user's company, not by public sign-up. |
-| Do you provide a way for users to request that their data is deleted? / Delete account URL | **Yes.** URL: **https://asseta.co.tz/account-deletion** |
+| Do you provide a way for users to request that their data is deleted? / Delete account URL | **Yes.** URL: **https://mzalendoinvestment.com/account-deletion** |
 | Can users request that some or all of their data is deleted without deleting their account? | **Yes** (see note 2) |
 
 Deletion, as the page describes it: a user deletes their own login in the app or on the web (Delete my account: web My access, Supervisor account
@@ -54,9 +54,9 @@ account-deletion page covers deleting the login itself.
 ## Section 2: Data types
 
 For every type below: **Shared = No**, **Processed ephemerally = No**. "Collected" means it leaves the phone and is
-stored on the company's Asseta account (or, for ML Kit metrics, sent to Google).
+stored on the company's Mzalendo Investment account (or, for ML Kit metrics, sent to Google).
 
-### Asseta Supervisor (`com.asseta.supervisor`)
+### Mzalendo Inv. Supervisor (`com.asseta.supervisor`)
 
 | Category | Data type | Collected | Required or optional | Purposes |
 |---|---|---|---|---|
@@ -79,7 +79,7 @@ In-app search history, Installed apps, Other user actions), Web browsing, App in
 app performance data). If the Console's description of "Diagnostics" vs "Other app performance data" makes the ML Kit
 latency metrics fit better under "Other app performance data", tick that too with the same answers.
 
-### Asseta Owner (`com.asseta.owner`)
+### Mzalendo Inv. Owner (`com.asseta.owner`)
 
 | Category | Data type | Collected | Required or optional | Purposes |
 |---|---|---|---|---|
@@ -101,7 +101,7 @@ make and model as the push device label) for App functionality, and review Fireb
 
 ## Section 3: Review and submit
 
-Check the preview against `web/public/privacy.html` (served at https://asseta.co.tz/privacy): the policy states the
+Check the preview against `web/public/privacy.html` (served at https://mzalendoinvestment.com/privacy): the policy states the
 same types, purposes, no sharing, encryption in transit, and deletion.
 
 ## Points to double-check (uncertain)

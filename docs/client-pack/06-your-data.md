@@ -4,7 +4,7 @@
 >
 > This draft describes what the system does today. It makes no legal promise. The proposed statements below are suggestions for the Platform Owner to accept, change or remove, and should be reviewed by a lawyer before they are given to the company. Anything still to be filled in is shown in **[bold brackets]**.
 
-## What data the company has in Asseta
+## What data the company has in Mzalendo Investment
 
 | Kind | Examples |
 |---|---|
@@ -17,7 +17,7 @@
 
 **Proposed statement on ownership** *(draft wording, Platform Owner to confirm; have a lawyer review it before signing)*:
 
-> The company owns all data it records in Asseta, including its business records, ledgers, evidence files, tracking data, configuration and history. The Platform Owner holds and processes this data only to provide the service. The Platform Owner does not sell it, and does not use it for any other company. The Asseta software itself remains the property of the Platform Owner. The company can export its data at any time during the agreement using **Administration → Data export**.
+> The company owns all data it records in Mzalendo Investment, including its business records, ledgers, evidence files, tracking data, configuration and history. The Platform Owner holds and processes this data only to provide the service. The Platform Owner does not sell it, and does not use it for any other company. The Mzalendo Investment software itself remains the property of the Platform Owner. The company can export its data at any time during the agreement using **Administration → Data export**.
 
 ## How to export it
 
@@ -51,10 +51,10 @@ Every export request and every download is recorded in the audit log.
 | Account | Who holds it today |
 |---|---|
 | The company's logins | Held in the sign-in service run by the Platform Owner. New logins are created by the Platform Owner on request. The company can remove roles itself |
-| Company owner role | Held by the company. Asseta will not let the last owner be removed |
+| Company owner role | Held by the company. Mzalendo Investment will not let the last owner be removed |
 | Servers, domain, app store listings | Held by the Platform Owner |
 
-**Proposed position** *(draft, Platform Owner to confirm)*: Asseta is a shared service, so the servers, domain and app store listings stay with the Platform Owner and are not transferred. The company holds its own owner role, controls who has which role, and can take its data out at any time. If the company has its own SIM cards and trackers, those remain the company's property.
+**Proposed position** *(draft, Platform Owner to confirm)*: Mzalendo Investment is a shared service, so the servers, domain and app store listings stay with the Platform Owner and are not transferred. The company holds its own owner role, controls who has which role, and can take its data out at any time. If the company has its own SIM cards and trackers, those remain the company's property.
 
 ## How long data is kept
 
@@ -91,7 +91,7 @@ Every export request and every download is recorded in the audit log.
 | Time | A start date and an optional end date. Before or after those dates it gives no access |
 | One at a time | One active mandate per company |
 | Visibility | The company sees it in **Administration → Managed service**: the mandate, the staff, and the recent actions under it. A banner shows when staff are acting for the company |
-| Record | Every action under a mandate appears in the company's audit log, marked as done by Asseta staff under that mandate |
+| Record | Every action under a mandate appears in the company's audit log, marked as done by Mzalendo Investment staff under that mandate |
 | Ending | The company can click **Revoke mandate** at any time. Access stops at the next request |
 | Second-person rules | Still apply. Staff under a mandate cannot revoke it, and cannot decide their own requests |
 

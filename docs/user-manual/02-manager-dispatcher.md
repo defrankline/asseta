@@ -1,6 +1,6 @@
-# Asseta user manual: Manager / Dispatcher
+# Mzalendo Investment user manual: Manager / Dispatcher
 
-> Part of the [Asseta user manual](README.md). Read the README first for signing in and the glossary.
+> Part of the [Mzalendo Investment user manual](README.md). Read the README first for signing in and the glossary.
 
 ## Who this is for
 
@@ -11,7 +11,7 @@ This manual is for operations managers and dispatchers. You plan the work and ke
 - You manage machines, trackers, staff and job sites.
 - You watch alerts and investigations.
 
-You work mainly in the **web console** at <https://asseta.co.tz>.
+You work mainly in the **web console** at <https://mzalendoinvestment.com>.
 
 ## What you can do
 
@@ -41,7 +41,7 @@ What the Manager role does **not** include, by default:
 
 - Meter readings in the field (supervisors take them).
 - Hire invoices, payments and cash.
-- Users and roles, policies changes, data export and balance verification, and the company's Asseta subscription.
+- Users and roles, policies changes, data export and balance verification, and the company's Mzalendo Investment subscription.
 
 The **Tenant Owner** handles these. Your company may customise roles.
 
@@ -61,7 +61,7 @@ The **Tenant Owner** handles these. Your company may customise roles.
 
 The **Customer hours** menus appear only when your company has switched customer hours on in its policies. The **Engine hours** menus appear only with engine-hour controls on, and **Non-revenue hours**, **Daily machine sheet**, **Revenue differences** and **Revenue reasons** also need revenue checks. Your company can also switch off **Tracking**, **Investigations** and **Insights** ([Task 44 of the owner's manual](01-tenant-owner.md#44-five-per-company-switches)). **People scorecard**, **Site check-ins**, **Idle machines** and **Unbilled work** appear only when your company switches them on in its **Oversight** policy. The decisions you see depend on the permissions your role holds; the role setup above is an example your company can change.
 
-The **Asseta Owner** phone app can also be used by managers whose company gives them access. It covers the fleet map, jobs (including **New job** and approving or declining jobs), alerts and approvals on the go; see the [Tenant Owner manual](01-tenant-owner.md#the-asseta-owner-app). The buttons shown there depend on your role's permissions.
+The **Mzalendo Inv. Owner** phone app can also be used by managers whose company gives them access. It covers the fleet map, jobs (including **New job** and approving or declining jobs), alerts and approvals on the go; see the [Tenant Owner manual](01-tenant-owner.md#the-mzalendo-inv-owner-app). The buttons shown there depend on your role's permissions.
 
 ### Setting up a new company: the go-live checklist
 
@@ -156,7 +156,7 @@ The hourly price is fixed when the job is approved. The supervisor can then take
 
 When an office-created job is approved, its supervisor is notified "New job J-… assigned to you".
 
-**One active job per machine:** a machine can have only one approved or running job at a time. Otherwise Asseta says: "This machine already has an approved or running job; complete or cancel that job first."
+**One active job per machine:** a machine can have only one approved or running job at a time. Otherwise Mzalendo Investment says: "This machine already has an approved or running job; complete or cancel that job first."
 
 ### 4. Cancel a job
 
@@ -195,7 +195,7 @@ Machine actions:
 
 - **Take out of service**: for example, under repair. Use **Return to service** to bring it back.
 - **Retire (dispose)**: for machines sold, scrapped or returned. History is kept, and **Reinstate** is available.
-- **Enroll as billable asset**: adds the machine to your Asseta subscription. This is normally an owner action.
+- **Enroll as billable asset**: adds the machine to your Mzalendo Investment subscription. This is normally an owner action.
 
 **Assign staff to a machine:**
 
@@ -209,11 +209,11 @@ Assign each supervisor to the machines they look after. A supervisor can request
 
 1. Go to **Operations → Staff** and create a **New staff member**.
 2. Fill in **Full name**, **Employee code**, **Kind** (Supervisor or Operator) and **Phone**.
-3. To link the person to their Asseta login, fill in **Login subject (optional)**. The **App login** column then shows **Linked**.
+3. To link the person to their Mzalendo Investment login, fill in **Login subject (optional)**. The **App login** column then shows **Linked**.
 
 Linking matters. A supervisor's phone shows their jobs, and cash is credited to the right person, only when their staff record is linked to their login.
 
-Before you deactivate someone, Asseta asks you to:
+Before you deactivate someone, Mzalendo Investment asks you to:
 
 - Reassign or finish the jobs they supervise.
 - End their machine assignments.
@@ -223,7 +223,7 @@ Before you deactivate someone, Asseta asks you to:
 
 1. Go to **Fleet → Trackers** and click **Register tracker**.
 2. Fill in:
-   - **Approved tracker model** (only models approved by Asseta are listed)
+   - **Approved tracker model** (only models approved by Mzalendo Investment are listed)
    - **Label**
    - **External device id** (for example the IMEI)
    - **SIM ICCID**, **SIM MSISDN**, **Carrier**
@@ -334,9 +334,9 @@ A value outside the usual range is a prompt to look, not a conclusion about anyo
 
 ### 14. Customer hours: how it works
 
-Some customers buy machine hours **in advance** and use them over several days. Asseta keeps a chain of accountability for every such hour. This applies only if your company has switched **Customer hours** on (owner: [Set company policies](01-tenant-owner.md#3-set-company-policies)). If it is off, the **Customer hours** menus are hidden and jobs are invoiced as usual.
+Some customers buy machine hours **in advance** and use them over several days. Mzalendo Investment keeps a chain of accountability for every such hour. This applies only if your company has switched **Customer hours** on (owner: [Set company policies](01-tenant-owner.md#3-set-company-policies)). If it is off, the **Customer hours** menus are hidden and jobs are invoiced as usual.
 
-The rules Asseta applies:
+The rules Mzalendo Investment applies:
 
 - **One purchase, one machine.** Every purchase gets a unique number (HP-…) and names the customer, the hours and the specific machine.
 - **The price is never typed.** It comes from the rate card, less any **approved** customer discount in effect.
@@ -352,7 +352,7 @@ The rules Asseta applies:
 
 1. Click **New walk-in**. Enter the **Name** and **Phone (optional)**, then click **Create walk-in**.
 
-   *What you'll see:* "Walk-in customer created." Asseta gives them a WALK-… **Code**.
+   *What you'll see:* "Walk-in customer created." Mzalendo Investment gives them a WALK-… **Code**.
 2. When a walk-in becomes a regular, open the row menu and choose **Register as customer**. Fill in **Customer code**, **Name**, **Contact name**, **Contact email**, **Tax ID** and **Payment terms (days)**, then click **Register customer**.
 
    *What you'll see:* "<name> is now a registered customer (<code>)." Their history stays with them.
@@ -412,7 +412,7 @@ A job with **Billing** set to **Prepaid customer hours** draws on the customer's
 
 If your company takes prepaid hours **every day** (**Take prepaid hours from the balance** set to **Every day from the readings (final at completion)**), the balance goes down each day the machine works, not only at completion. See [Task 25](#25-prepaid-hours-used-over-days).
 
-If two supervisors offline use the same remaining hours, Asseta applies them one after the other when they sync. The second job gets what is left, and the rest is flagged as hours beyond purchase. Nothing is lost or double-counted.
+If two supervisors offline use the same remaining hours, Mzalendo Investment applies them one after the other when they sync. The second job gets what is left, and the rest is flagged as hours beyond purchase. Nothing is lost or double-counted.
 
 ### 19. Balances and the hours ledger
 
@@ -454,7 +454,7 @@ On your own request the **Decide** button is disabled: "Someone else must decide
 
 ### 23. Record cash for staff without a login
 
-Operators and other staff may hold company cash without having an Asseta login. If your company's policy allows **Recorders record for any custodian**, you can record their cash in **Field work → Cash**:
+Operators and other staff may hold company cash without having an Mzalendo Investment login. If your company's policy allows **Recorders record for any custodian**, you can record their cash in **Field work → Cash**:
 
 - **Record cash collection**: choose who it was **Collected by (custodian)**.
 - **Remit cash**: choose who it was **Handed over by (custodian)**.
@@ -472,7 +472,7 @@ These are described in the [Tenant Owner manual](01-tenant-owner.md#14-accountab
 
 ### 25. Prepaid hours used over days
 
-Customers often use prepaid hours over several days or weeks. Your company's **Customer hours** policy decides how Asseta follows them (owner: [Set company policies](01-tenant-owner.md#3-set-company-policies)).
+Customers often use prepaid hours over several days or weeks. Your company's **Customer hours** policy decides how Mzalendo Investment follows them (owner: [Set company policies](01-tenant-owner.md#3-set-company-policies)).
 
 **Daily drawdown.** With **Take prepaid hours from the balance** set to **Every day from the readings (final at completion)**:
 

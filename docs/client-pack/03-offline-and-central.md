@@ -4,11 +4,11 @@ Machines work where there is no internet. This document says exactly what can be
 
 **The principle: a phone records. The central system decides.** Whatever is entered offline arrives as a claim and goes through the same checks as if it had been typed in the office.
 
-Only the **Asseta Supervisor app** works offline. The **web console** always needs a connection. The **Asseta Owner app** can show saved screens offline, for up to 7 days and marked as old, but every decision needs a live connection.
+Only the **Mzalendo Inv. Supervisor app** works offline. The **web console** always needs a connection. The **Mzalendo Inv. Owner app** can show saved screens offline, for up to 7 days and marked as old, but every decision needs a live connection.
 
 An activity appears on a phone only if the person's role allows it and the company has that control switched on. The phone must also have connected at least once to load the customers, machines and company rules.
 
-## Field activities (Asseta Supervisor app)
+## Field activities (Mzalendo Inv. Supervisor app)
 
 | Activity (as shown in the app) | Can be done offline? | What needs central confirmation or approval |
 |---|---|---|

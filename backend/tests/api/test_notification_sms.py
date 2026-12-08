@@ -105,7 +105,7 @@ def test_wallet_metering_refusal_retry_and_refund(api: Api, tenant: dict[str, An
     assert dispatcher(api, sms).dispatch_due().sent == 1
     assert balance(tid) == 2  # retry does not debit again
     (to, text, reference) = sms.sent[0]
-    assert to == ("255712345678",) and reference == str(pending.id) and text.startswith("Asseta: Asseta invoice")
+    assert to == ("255712345678",) and reference == str(pending.id) and text.startswith("Mzalendo Investment: Mzalendo Investment invoice")
     assert dispatcher(api, sms).dispatch_due().sent == 0  # nothing left: exactly one send per delivery
 
     invoice_event(api, tid, 3)
@@ -194,7 +194,7 @@ def test_nextsms_request_shape_auth_from_settings_and_failure_retry(api: Api, te
     assert req.headers["Content-Type"] == "application/json" and req.headers["Accept"] == "application/json"
     body = json.loads(req.content)
     assert body == {"from": "ASSETA", "to": ["255712345678"], "text": body["text"], "reference": str(d.id)}
-    assert body["text"].startswith("Asseta: ") and json.loads(seen[0].content)["reference"] == str(d.id)
+    assert body["text"].startswith("Mzalendo Investment: ") and json.loads(seen[0].content)["reference"] == str(d.id)
     assert balance(tid) == 4
 
 

@@ -54,7 +54,7 @@ public final class PushCenter {
         let center = UNUserNotificationCenter.current()
         let granted = (try? await center.requestAuthorization(options: [.alert, .badge, .sound])) ?? false
         guard granted else {
-            statusText = "Notifications are turned off for Asseta Owner in iOS Settings"
+            statusText = "Notifications are turned off for Mzalendo Inv. Owner in iOS Settings"
             return
         }
         UIApplication.shared.registerForRemoteNotifications()

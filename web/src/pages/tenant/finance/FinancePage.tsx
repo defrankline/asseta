@@ -21,7 +21,7 @@ export function FinancePage() {
     <>
       <PageHeader
         title="Customer payments"
-        subtitle="Payments customers made for their hours and credit invoices. Separate from your Asseta subscription invoices."
+        subtitle="Payments customers made for their hours and credit invoices. Separate from your Mzalendo Investment subscription invoices."
         actions={
           hasPermission(PERMISSIONS.tenantFinanceRead) ? (
             <Button component={RouterLink} to={ROUTES.tenantCashCustody} variant="outlined">

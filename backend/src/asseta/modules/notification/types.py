@@ -6,6 +6,8 @@ WebSocket push accompanies every in-app notification. Mobile PUSH and EMAIL are 
 from dataclasses import dataclass
 from enum import StrEnum
 
+from asseta.core.brand import BRAND_NAME as _B
+
 
 class Severity(StrEnum):
     INFO = "INFO"
@@ -52,12 +54,12 @@ IN_APP_EMAIL = frozenset({Channel.IN_APP, Channel.EMAIL})
 
 _TYPES = (
     # Platform commerce
-    NotificationType("PLATFORM_INVOICE_ISSUED", "New Asseta invoice", Category.BILLING, Severity.INFO, T, True),
-    NotificationType("PLATFORM_INVOICE_DUE_SOON", "Asseta invoice due soon", Category.REMINDER, Severity.INFO, T, True),
+    NotificationType("PLATFORM_INVOICE_ISSUED", f"New {_B} invoice", Category.BILLING, Severity.INFO, T, True),
+    NotificationType("PLATFORM_INVOICE_DUE_SOON", f"{_B} invoice due soon", Category.REMINDER, Severity.INFO, T, True),
     NotificationType(
-        "PLATFORM_INVOICE_OVERDUE", "Asseta invoice overdue", Category.REMINDER, Severity.WARNING, BOTH, True, IN_APP
+        "PLATFORM_INVOICE_OVERDUE", f"{_B} invoice overdue", Category.REMINDER, Severity.WARNING, BOTH, True, IN_APP
     ),
-    NotificationType("PLATFORM_INVOICE_VOIDED", "Asseta invoice voided", Category.BILLING, Severity.WARNING, T, True),
+    NotificationType("PLATFORM_INVOICE_VOIDED", f"{_B} invoice voided", Category.BILLING, Severity.WARNING, T, True),
     NotificationType("PLATFORM_PAYMENT_AWAITING_VERIFICATION", "Payment to verify", Category.ACTION, Severity.INFO, P),
     NotificationType("PLATFORM_PAYMENT_VERIFIED", "Payment received", Category.BILLING, Severity.INFO, T, True),
     NotificationType(

@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from asseta.core.brand import BRAND_NAME
 from asseta.modules.expenses.models import ExpenseCategory, ExpenseFlag, ExpensePaidFrom, ExpenseStatus
 from asseta.modules.expenses.service import expense_list_query
 from asseta.modules.finance.cash_service import CashCustodyService
@@ -223,8 +224,8 @@ _SUBSCRIPTION_COLUMNS = (
 
 SUBSCRIPTION = ReportDefinition(
     code="subscription",
-    title="Asseta subscription",
-    description="Your Asseta invoices (latest period first) and billable machine enrollments",
+    title=f"{BRAND_NAME} subscription",
+    description=f"Your {BRAND_NAME} invoices (latest period first) and billable machine enrollments",
     scope=S.TENANT,
     permission="tenant.billing.read",
     columns=_SUBSCRIPTION_COLUMNS,

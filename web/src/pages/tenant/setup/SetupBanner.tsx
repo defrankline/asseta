@@ -33,7 +33,7 @@ export function SetupBanner() {
       }
     >
       <AlertTitle>Get ready to go live{progress}</AlertTitle>A few setup steps help the team start
-      working in Asseta with confidence.
+      working in Mzalendo Investment with confidence.
     </Alert>
   );
 }

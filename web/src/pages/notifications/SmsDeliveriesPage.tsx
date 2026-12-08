@@ -79,7 +79,7 @@ function TestSendDialog({ onClose, onSent }: { onClose: () => void; onSent: () =
       open
       title="Send a test notification"
       initialValues={{
-        title: 'Asseta test notification',
+        title: 'Mzalendo Investment test notification',
         body: 'If you can read this, notifications reach you.',
         msisdn: '',
       }}

@@ -1,10 +1,10 @@
-# Asseta platform guide: Platform Auditor
+# Mzalendo Investment platform guide: Platform Auditor
 
 > Platform operations guide (not part of the tenant user manual). Signing in and the glossary: [user manual](../user-manual/README.md).
 
 ## Who this is for
 
-This manual is for people who need to **inspect** the Asseta platform without changing anything. That includes internal or external auditors, finance reviewers and compliance staff.
+This manual is for people who need to **inspect** the Mzalendo Investment platform without changing anything. That includes internal or external auditors, finance reviewers and compliance staff.
 
 The **Platform Auditor** role sees the same platform console as the [Platform Owner](platform-owner.md), but **read-only**.
 
@@ -31,7 +31,7 @@ You cannot:
 
 ## Where you work
 
-The web console at <https://asseta.co.tz>, in the **Asseta platform** console:
+The web console at <https://mzalendoinvestment.com>, in the **Mzalendo Investment platform** console:
 
 | Group | Menus |
 |---|---|
@@ -64,14 +64,14 @@ Action buttons you are not allowed to use are **hidden**, not greyed out. Exampl
 ### 3. Check payments and segregation of duties
 
 1. Open **Billing → Payments**. Each payment shows who **Recorded** it, its **Status** (Recorded, Verified, Rejected) and what it was **Applied to**.
-2. A payment must be verified by someone other than the person who recorded it. Asseta enforces this, and the audit log shows both people.
+2. A payment must be verified by someone other than the person who recorded it. Mzalendo Investment enforces this, and the audit log shows both people.
 
 ### 4. Use the audit log
 
 1. Open **Administration → Audit log**.
 2. Filter by **Actor**, **Tenant**, **Action starts with**, **Record type**, **Record id**, **From** and **To**.
 3. Expand a row to see the **Before** and **After** values, source, actor roles and correlation id.
-4. Actions taken inside a tenant's account under a managed-service mandate are marked "By Asseta staff under {mandate}".
+4. Actions taken inside a tenant's account under a managed-service mandate are marked "By Mzalendo Investment staff under {mandate}".
 
 ### 5. Review model governance
 

@@ -1,6 +1,6 @@
 """Manual test send using the configured provider (`ASSETA_SMS_PROVIDER`; console by default, which sends nothing).
 
-cd backend && uv run python -m asseta.core.sms --to 0712345678 --text "Asseta test"
+cd backend && uv run python -m asseta.core.sms --to 0712345678 --text "Mzalendo Investment test"
 """
 
 import argparse
