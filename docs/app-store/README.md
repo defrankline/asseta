@@ -47,9 +47,9 @@ is `NO` in Info.plist, so no export-compliance question is asked.
 | Field | Value |
 |---|---|
 | Category | Primary **Business**, secondary **Productivity** |
-| Content rights | Does not contain third-party content |
+| Content rights | Yes, contains third-party content (map tiles) and has the rights |
 | Age rating | Answer **None / No** to every question → 4+ |
-| Price | Free, all countries (or only Tanzania, as on Play) |
+| Price | Free; available in Tanzania only (as on Play) |
 | Support URL | https://mzalendoinvestment.com |
 | Marketing URL | https://mzalendoinvestment.com |
 | Privacy policy URL | https://mzalendoinvestment.com/privacy |
@@ -121,7 +121,7 @@ iOS reads the meter with Apple Vision on the phone (no Google ML Kit), so there 
 
 ## 6. App Review information
 
-- **Sign-in required**: Yes. Enter the demo owner / demo supervisor username and password in the form (never in this
+- **Sign-in required**: Yes. Owner uses the demo accountant login, Supervisor the demo supervisor login; enter the password in the form (never in this
   repository), the same accounts as Play (`docs/play-store/app-access.md`).
 - **Notes**: the "Any other information" text for each app in `docs/play-store/app-access.md`.
 - **Contact**: Frank Kachinga, frank.kachinga@gmail.com, phone as you prefer.
@@ -132,7 +132,7 @@ The apps run on iPhone and iPad, so both sets are required (up to 10 each; at le
 
 | Device | Simulator | Size |
 |---|---|---|
-| iPhone 6.9" | iPhone 17 Pro Max | 1320 × 2868 |
+| iPhone (Dynamic Island, medium display) | iPhone 17 Pro Max, scaled | 1206 × 2622 (App Store Connect refused 1320 × 2868 in that slot) |
 | iPad 13" | iPad Pro 13-inch (M5) | 2064 × 2752 |
 
 Capture with `xcrun simctl io booted screenshot <file>.png` while signed in as the demo user; save to
