@@ -47,7 +47,7 @@ x-sms-env: &sms-env
 
 x-channel-env: &channel-env
   ASSETA_EMAIL_PROVIDER: ${ASSETA_EMAIL_PROVIDER:-console}
-  ASSETA_EMAIL_FROM: ${ASSETA_EMAIL_FROM:-Asseta <no-reply@asseta.co.tz>}
+  ASSETA_EMAIL_FROM: ${ASSETA_EMAIL_FROM:-Mzalendo Investment <no-reply@mzalendoinvestment.com>}
   ASSETA_EMAIL_SMTP_HOST: ${ASSETA_EMAIL_SMTP_HOST:-}
   ASSETA_EMAIL_SMTP_PORT: ${ASSETA_EMAIL_SMTP_PORT:-587}
   ASSETA_EMAIL_SMTP_USERNAME: ${ASSETA_EMAIL_SMTP_USERNAME:-}

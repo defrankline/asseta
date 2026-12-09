@@ -202,8 +202,14 @@ delete the bootstrap admin, update `KEYCLOAK_ADMIN_USER`/`KEYCLOAK_ADMIN_PASSWOR
 register your admin account right after the first deploy, then disable registration (Settings → Server →
 uncheck *Registration*).
 
-Keycloak e-mails (password reset, verify e-mail) are configured in the admin console (realm `asseta` → Realm
-settings → Email), separately from the app's SMTP variables.
+Keycloak e-mails (forgot password, verify e-mail) use the app's SMTP account: with `ASSETA_EMAIL_PROVIDER=smtp`,
+`scripts/deploy-live.sh` writes `ASSETA_EMAIL_*` into the `asseta` realm's mail settings on every deploy (the
+password goes through stdin to `kcadm.sh` inside the container). A change made by hand in the admin console is
+overwritten at the next deploy; change `.env.production` instead. With `console` the realm is left unchanged.
+
+Mail service: Brevo (`smtp-relay.brevo.com`, port 587, `starttls`). The sending domain `mzalendoinvestment.com`
+must carry Brevo's DKIM record, an SPF record that includes `spf.brevo.com`, and a DMARC record, or mail lands in
+spam.
 
 ### Keycloak admin console (through an SSH tunnel)
 

@@ -538,6 +538,54 @@ start_infra() {
   fi
 }
 
+json_str() {
+  local v="$1"
+  v="${v//\\/\\\\}"
+  v="${v//\"/\\\"}"
+  printf '"%s"' "$v"
+}
+
+# Sign-in e-mails (forgot password, verify e-mail) go through the same SMTP account as the app's notifications:
+# the realm's SMTP settings are rewritten from ASSETA_EMAIL_* on every deploy, so they never drift from the app's
+# and nobody sets them by hand. Uses the Keycloak bootstrap admin inside the container; the SMTP password travels
+# on stdin, never on a command line. With ASSETA_EMAIL_PROVIDER=console the realm is left as it is.
+sync_keycloak_email() {
+  if [[ "$(cfg ASSETA_EMAIL_PROVIDER console)" != "smtp" ]]; then
+    log "Sign-in e-mail: ASSETA_EMAIL_PROVIDER is not smtp; leaving Keycloak's mail settings unchanged"
+    return 0
+  fi
+  local from name address security host port user password ssl=false starttls=false auth=false body
+  from="$(cfg ASSETA_EMAIL_FROM "")"
+  if [[ "$from" =~ ^(.*[^[:space:]])[[:space:]]*\<([^>]+)\>$ ]]; then
+    name="${BASH_REMATCH[1]}"
+    address="${BASH_REMATCH[2]}"
+  else
+    name=""
+    address="$from"
+  fi
+  host="$(cfg ASSETA_EMAIL_SMTP_HOST "")"
+  port="$(cfg ASSETA_EMAIL_SMTP_PORT 587)"
+  user="$(cfg ASSETA_EMAIL_SMTP_USERNAME "")"
+  password="$(cfg ASSETA_EMAIL_SMTP_PASSWORD "")"
+  security="$(cfg ASSETA_EMAIL_SMTP_SECURITY starttls)"
+  [[ -n "$host" && -n "$address" ]] || { warn "Sign-in e-mail: SMTP host or sender missing; Keycloak not updated"; return 0; }
+  case "$security" in ssl) ssl=true ;; starttls) starttls=true ;; esac
+  [[ -n "$user" ]] && auth=true
+  body="{\"smtpServer\":{\"host\":$(json_str "$host"),\"port\":$(json_str "$port"),\"from\":$(json_str "$address"),"
+  body+="\"fromDisplayName\":$(json_str "$name"),\"ssl\":\"$ssl\",\"starttls\":\"$starttls\",\"auth\":\"$auth\","
+  body+="\"user\":$(json_str "$user"),\"password\":$(json_str "$password")}}"
+  # shellcheck disable=SC2016  # expanded inside the container
+  if printf '%s' "$body" | compose exec -T keycloak sh -c '
+      cfg=/tmp/kcadm-$$.config; trap "rm -f $cfg" EXIT
+      /opt/keycloak/bin/kcadm.sh config credentials --config "$cfg" --server http://localhost:8080/auth \
+        --realm master --user "$KC_BOOTSTRAP_ADMIN_USERNAME" --password "$KC_BOOTSTRAP_ADMIN_PASSWORD" >/dev/null &&
+      /opt/keycloak/bin/kcadm.sh update realms/asseta --config "$cfg" -f -' >/dev/null; then
+    log "Sign-in e-mail: Keycloak sends as $address through $host:$port"
+  else
+    warn "Sign-in e-mail: could not update Keycloak's SMTP settings; forgot-password e-mails may not send"
+  fi
+}
+
 run_migrations() {
   log "Running migrations + bootstrap (alembic upgrade head && asseta-bootstrap)"
   compose run --rm --no-deps migrate || fail "Migration failed; the running API and workers were left unchanged."
@@ -617,6 +665,7 @@ deploy() {
   issue_or_renew_certificate
 
   start_infra
+  sync_keycloak_email
   run_migrations
   roll_app
   state_write "$DEPLOY_IMAGE_TAG" "$PREVIOUS_IMAGE_TAG" "$ASSETA_PROXY_TRUSTED_IP" "$ASSETA_TRACCAR_DEVICE_BIND"
