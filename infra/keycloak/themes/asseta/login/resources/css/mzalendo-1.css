@@ -5,7 +5,7 @@
     --asseta-amber: #F5A300;
     --asseta-amber-hover: #FFB627;
     --asseta-offwhite: #F7F8FA;
-    --asseta-logo-url: url('../img/asseta-logo-light.svg');
+    --asseta-logo-url: url('../img/mzalendo-logo-light.svg');
     --keycloak-card-top-color: var(--asseta-amber);
     --pf-v5-global--primary-color--100: var(--asseta-slate);
     --pf-v5-global--primary-color--200: var(--asseta-slate-hover);
@@ -14,7 +14,7 @@
 }
 
 .pf-v5-theme-dark {
-    --asseta-logo-url: url('../img/asseta-logo-dark.svg');
+    --asseta-logo-url: url('../img/mzalendo-logo-dark.svg');
     --pf-v5-global--primary-color--100: var(--asseta-amber);
     --pf-v5-global--primary-color--200: var(--asseta-amber-hover);
     --pf-v5-global--link--Color: var(--asseta-amber);
