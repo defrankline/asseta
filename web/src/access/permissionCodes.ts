@@ -182,6 +182,10 @@ export const PERMISSIONS = {
   platformBalanceRead: 'platform.balance.read',
   platformBalanceVerify: 'platform.balance.verify',
   platformTenantGoLive: 'platform.tenant.go_live',
+  /** See a company's people (names, e-mails, roles) from the platform console. */
+  platformTenantMemberRead: 'platform.tenant.member.read',
+  /** E-mail a company member a reset link, or give them a one-time password (with a reason). */
+  platformTenantMemberPasswordReset: 'platform.tenant.member.password_reset',
   /** Close the company: read-only at once, all its data deleted after the waiting period (owner only). */
   tenantCompanyClose: 'tenant.company.close',
   /** See company deletion requests and their progress. */

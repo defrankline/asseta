@@ -17,6 +17,7 @@ import { CompanyPanel } from './CompanyPanel';
 import { EditTenantDialog } from './EditTenantDialog';
 import { EnrollmentsTab } from './EnrollmentsTab';
 import { PendingChargesTab } from './PendingChargesTab';
+import { PeoplePanel } from './PeoplePanel';
 import { RateVersionsTab } from './RateVersionsTab';
 import { SubscriptionPanel } from './SubscriptionPanel';
 import { TenantInvoicesTab } from './TenantInvoicesTab';
@@ -157,6 +158,9 @@ export function TenantDetailPage() {
         {(t) => (
           <Stack spacing={3}>
             <CompanyPanel tenant={t} onChanged={tenant.reload} />
+            <Can permission={PERMISSIONS.platformTenantMemberRead}>
+              <PeoplePanel tenantId={t.id} companyName={t.display_name} />
+            </Can>
             <Can permission={PERMISSIONS.platformSubscriptionRead}>
               <SubscriptionSection tenantId={t.id} onTenantChanged={tenant.reload} />
             </Can>

@@ -16,6 +16,7 @@ from asseta.modules.identity.catalog import KEYCLOAK_PERMISSION_ROLE_PREFIX, PLA
 from asseta.modules.identity.idp import CreatedUser, GroupMember, RoleGroup
 
 _RETRYABLE = {502, 503, 504}
+RESET_LINK_LIFESPAN_SECONDS = 24 * 3600  # a reset link mailed on someone's behalf stays usable for a day
 
 
 class KeycloakAdminClient:
@@ -242,6 +243,18 @@ class KeycloakAdminClient:
             204,
         )
         return temporary
+
+    def send_password_reset_email(self, subject: str) -> None:
+        # Keycloak mails an "update your password" link from the realm's SMTP settings (deploy-live.sh sets them).
+        self._ok(
+            self._request(
+                "PUT",
+                f"/users/{subject}/execute-actions-email",
+                json=["UPDATE_PASSWORD"],
+                params={"lifespan": str(RESET_LINK_LIFESPAN_SECONDS)},
+            ),
+            204,
+        )
 
     def logout_user(self, subject: str) -> None:
         self._ok(self._request("POST", f"/users/{subject}/logout"), 204, 404)

@@ -263,6 +263,8 @@ export type InviteIn = Schemas['InviteIn'];
 export type InviteResultDto = Schemas['InviteResultDto'];
 export type PasswordResetDto = Schemas['PasswordResetDto'];
 export type TenantRoleDto = Schemas['TenantRoleDto'];
+export type PlatformResetIn = Schemas['PlatformResetIn'];
+export type ResetEmailSentDto = Schemas['ResetEmailSentDto'];
 
 // ---- Record lifecycle (details, optimistic edit, deactivate / reactivate; never deleted) ----
 

@@ -103,6 +103,15 @@ _TYPES = (
         True,
         IN_APP_EMAIL,
     ),
+    # The platform reset a member's password (access-affecting: always also e-mailed to who manages access)
+    NotificationType(
+        "MEMBER_PASSWORD_RESET_BY_PLATFORM",
+        f"{_B} reset a password",
+        Category.INFO,
+        Severity.WARNING,
+        T,
+        mandatory=IN_APP_EMAIL,
+    ),
     NotificationType("COMPANY_DELETED", "Company data deleted", Category.INFO, Severity.WARNING, P, mandatory=IN_APP),
     NotificationType("ACCOUNT_DELETED", "Account deleted", Category.INFO, Severity.INFO, T, mandatory=IN_APP),
     # Operations: actions

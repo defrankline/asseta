@@ -1075,6 +1075,28 @@ def _sod(_: Session, e: DomainEvent) -> list[Intent]:
     ]
 
 
+@rule("MemberPasswordResetByPlatform")
+def _platform_password_reset(_: Session, e: DomainEvent) -> list[Intent]:
+    p = e.payload
+    how = (
+        "e-mailed them a link to choose a new password"
+        if p["method"] == "EMAIL_LINK"
+        else "gave them a one-time password and signed them out everywhere"
+    )
+    return [
+        Intent(
+            "MEMBER_PASSWORD_RESET_BY_PLATFORM",
+            (perm("tenant.access.manage"),),
+            f"Password reset for {p['member_name']}",
+            f"{BRAND_NAME} support {how}. Reason given: {p['reason']}",
+            _key(e),
+            "/tenant/access",
+            "app_user",
+            p["user_id"],
+        )
+    ]
+
+
 @rule("AnomalyDetected")
 def _anomaly(_: Session, e: DomainEvent) -> list[Intent]:
     p = e.payload

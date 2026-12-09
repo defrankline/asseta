@@ -134,15 +134,20 @@ def members(
     """ACTIVE: people with a role here now. INACTIVE: people deactivated here (no role now), with the roles they had
     when they were deactivated."""
     assert ctx.tenant_id is not None
+    return list_members(session, ctx.tenant_id, status)
+
+
+def list_members(session: Session, tenant_id: uuid.UUID, status: MemberStatusFilter) -> list[MemberDto]:
+    """The company's people (shared with the platform console); the session must be in this company's scope."""
     rows = session.execute(
         select(AppUser, Role.key, TenantMembership.effective_from, TenantMembership.effective_to)
         .join(TenantMembership, TenantMembership.user_id == AppUser.id)
         .join(Role, Role.id == TenantMembership.role_id)
-        .where(TenantMembership.tenant_id == ctx.tenant_id, AppUser.deleted_at.is_(None))
+        .where(TenantMembership.tenant_id == tenant_id, AppUser.deleted_at.is_(None))
         .order_by(AppUser.email, Role.key)
     ).all()
-    mandated = _mandated(session, ctx.tenant_id)
-    approving = _approving_roles(session, ctx.tenant_id)
+    mandated = _mandated(session, tenant_id)
+    approving = _approving_roles(session, tenant_id)
     by_user: dict[uuid.UUID, tuple[AppUser, list[tuple[str, datetime, datetime | None]]]] = {}
     for user, key, since, until in rows:
         by_user.setdefault(user.id, (user, []))[1].append((key, since, until))

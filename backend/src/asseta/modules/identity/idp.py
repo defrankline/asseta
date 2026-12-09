@@ -51,6 +51,10 @@ class IdentityProviderAdmin(Protocol):
         """Sets a new one-time password (to be changed at the next sign-in) and returns it."""
         ...
 
+    def send_password_reset_email(self, subject: str) -> None:
+        """E-mails the person a link to choose a new password; their current password keeps working until then."""
+        ...
+
     def logout_user(self, subject: str) -> None:
         """Ends all the user's sessions, including the apps' offline sessions."""
         ...

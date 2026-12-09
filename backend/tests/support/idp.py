@@ -21,6 +21,7 @@ class InMemoryIdp:
         self.names: dict[str, tuple[str, str]] = {}  # subject -> (first, last)
         self.passwords: dict[str, str] = {}  # subject -> current one-time password
         self.logouts: list[str] = []  # subjects signed out everywhere, in order
+        self.reset_emails: list[str] = []  # subjects sent a reset-password e-mail, in order
 
     def ensure_permission_roles(self, codes: list[str], descriptions: dict[str, str]) -> None:
         self.permission_roles |= set(codes)
@@ -56,6 +57,9 @@ class InMemoryIdp:
     def reset_password(self, subject: str) -> str:
         self.passwords[subject] = secrets.token_urlsafe(12)
         return self.passwords[subject]
+
+    def send_password_reset_email(self, subject: str) -> None:
+        self.reset_emails.append(subject)
 
     def logout_user(self, subject: str) -> None:
         self.logouts.append(subject)

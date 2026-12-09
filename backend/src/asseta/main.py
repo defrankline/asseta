@@ -35,6 +35,7 @@ from asseta.modules.hours import router as hours_router
 from asseta.modules.identity import access as identity_access
 from asseta.modules.identity import account_deletion as identity_account_deletion
 from asseta.modules.identity import directory as identity_directory
+from asseta.modules.identity import platform_people as identity_platform_people
 from asseta.modules.identity import router as identity_router
 from asseta.modules.identity.authz_sync import AuthzSyncService
 from asseta.modules.identity.idp import IdentityProviderAdmin
@@ -153,6 +154,7 @@ def create_app(
         geospatial_router.router,
         fleet_photos.router,
         identity_access.router,
+        identity_platform_people.router,
         identity_directory.router,
         customers_router.router,
         meter_router.router,
